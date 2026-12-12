@@ -120,7 +120,19 @@ function selectTab(tab){
  $("tabRhythms").setAttribute("aria-selected",String(rhythms));
  $("tabPrograms").setAttribute("tabindex",rhythms?"-1":"0");
  $("tabRhythms").setAttribute("tabindex",rhythms?"0":"-1");
- if(rhythms&&!$("rhythmFrame").getAttribute("src"))$("rhythmFrame").src="./rhythms.html?embedded=1";
+ if(rhythms){
+  var frame=$("rhythmFrame");
+  if(!frame.getAttribute("src")){
+   // First opening loads the child, which performs the initial safe read.
+   frame.src="./rhythms.html?embedded=1";
+  }else{
+   // Subsequent openings refresh current rhythm without navigating or
+   // creating another Bluetooth connection.
+   try{var api=frame.contentWindow&&frame.contentWindow.RD2000RhythmsAPI;
+    if(api&&api.activate)api.activate();
+   }catch(e){log("Rhythm tab refresh could not start: "+e.message)}
+  }
+ }
  if(window.scrollTo)window.scrollTo({top:0,behavior:"instant"});
 }
 $("tabPrograms").addEventListener("click",function(){selectTab("programs")});
