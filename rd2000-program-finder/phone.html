@@ -77,6 +77,7 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 #rhythmPane #rt-tapTempo:active{background:#22689f;transform:scale(.995)}
 #rhythmPane #rt-tapTempo:disabled{opacity:.5}
 #rhythmPane #rt-tapTempoStatus{text-align:center;font-size:12px;color:var(--dim);margin:7px 0 0;min-height:19px}
+.inline-error{color:#ffb0a5;background:#40242e;border:1px solid #945360;border-radius:9px;padding:8px 10px;margin:8px 0 0;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
 .tempo-adjust input{flex:1;min-width:0;width:85px;padding:7px 3px;text-align:center;font-size:25px;font-weight:750}
 .volume-slider{margin-top:10px}
 .volume-slider input{width:100%;padding:0}
@@ -113,11 +114,11 @@ details.summary-note summary{cursor:pointer}
  <button id="tabRhythms" role="tab" type="button" aria-controls="rhythmPane" aria-selected="false" tabindex="-1">Rhythms</button>
 </nav>
 <section class="panel" id="bluetoothPanel" aria-label="Shared Bluetooth connection">
-<div class="row" id="connectionFallback"><button id="pair" hidden>Pair MD-BT01</button><button id="scanAll" hidden>Find adapter</button><button id="disconnect" hidden>Disconnect</button></div>
+<div class="row" id="connectionFallback"><button id="pair" hidden>Pair MD-BT01</button><button id="scanAll" hidden>Find adapter</button></div>
 <div id="connection" role="status" aria-live="polite" class="connectionStatus">Looking for a previously authorized MD-BT01…</div>
-<div class="row" id="programChannelRow" style="margin-top:10px"><label for="channel">Program Control Channel</label><select id="channel" aria-label="MIDI channel"></select></div>
 </section>
 <div id="programPane" role="tabpanel" aria-labelledby="tabPrograms">
+<div class="row" id="programChannelRow" style="margin:12px 2px 0"><label for="channel" style="font-size:12px">Program Control Channel</label><select id="channel" aria-label="MIDI channel"></select></div>
 <section class="panel" style="background:#10283a;border-color:#356c87"><div class="top"><div><strong>Import your real Program names</strong><div class="sub">Read names from the RD-2000 over Bluetooth, or import an RDS backup.</div></div><a href="./sync.html" style="font-weight:750;white-space:nowrap">Sync names ›</a></div></section>
 <section class="pending" id="pendingBox" hidden aria-live="polite"><strong>Program rename awaiting WRITE verification</strong><p id="pendingText"></p><div class="row"><button class="primary" id="resumePending">I pressed WRITE · verify saved name</button><button class="primary" id="retryPending" hidden>Resend name</button><button id="reopenPending">View rename</button><button id="discardPending">Dismiss pending rename</button></div></section>
 <div class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Song, memo, keyword, A-01…" autocomplete="off" spellcheck="false" aria-label="Find program"><button id="clearSearch" aria-label="Clear search">✕</button></div>
@@ -139,7 +140,7 @@ details.summary-note summary{cursor:pointer}
 </div>
 <div id="rhythmPane" role="tabpanel" aria-labelledby="tabRhythms" hidden>
 <section class="panel" aria-label="Current rhythm and controls">
- <div class="space"><h2>Rhythm &amp; controls</h2><div class="row"><span class="pill" id="rt-readFlag">Not read yet</span></div></div>
+ <div class="space"><h2>Rhythm &amp; controls</h2><span id="rt-readFlag" hidden>Not read yet</span></div>
  <div class="current-pattern">
   <div>
    <label>Current pattern</label>
@@ -147,6 +148,7 @@ details.summary-note summary{cursor:pointer}
    <p id="rt-selectedKit" class="guide">Current pattern reads automatically when you open Rhythms.</p>
   </div>
  </div>
+ <p id="rt-patternError" class="inline-error" role="alert" hidden></p>
  <div class="compact-controls">
   <div class="control">
    <div class="space"><label for="rt-tempo">Tempo</label><small>BPM · 5–300</small></div>
@@ -156,18 +158,19 @@ details.summary-note summary{cursor:pointer}
     <button id="rt-tempoPlus" aria-label="Increase tempo. Hold to repeat and accelerate" disabled>+</button>
    </div>
    <p class="hint">Tap ±1 or hold to repeat. After 3 sec: ±5; after 6 sec: ±10 per step. Type BPM and press Done.</p>
+   <p id="rt-tempoError" class="inline-error" role="alert" hidden></p>
   </div>
   <div class="tap-tempo-panel">
    <button type="button" id="rt-tapTempo" aria-label="Tap repeatedly to set tempo from your tapping speed" disabled>TAP TEMPO</button>
-   <p id="rt-tapTempoStatus" role="status" aria-live="polite">Tap 3 or more beats. The final BPM is sent when you stop.</p>
+   <p id="rt-tapTempoStatus" class="inline-error" role="alert" hidden></p>
   </div>
   <div class="control">
    <div class="space"><label for="rt-volume">Rhythm volume</label><strong id="rt-volumeValue">—</strong></div>
    <div class="volume-slider"><input id="rt-volume" type="range" min="0" max="127" step="1" value="75" aria-label="Rhythm volume" disabled></div>
    <p class="hint">Release slider to send one change.</p>
+   <p id="rt-volumeError" class="inline-error" role="alert" hidden></p>
   </div>
  </div>
- <div class="status" id="rt-actionStatus" role="status" aria-live="polite">Opening Rhythms reads the current pattern and controls automatically. Changes are verified by readback.</div>
  <details class="summary-note">
   <summary>Saving settings &amp; playback limitations</summary>
   <p>Changes affect temporary Program settings. Use WRITE on the RD-2000 to save. Different Programs may recall different rhythm settings depending on the keyboard's Rhythm Mode setting.</p>
@@ -183,6 +186,7 @@ details.summary-note summary{cursor:pointer}
   <label><input type="checkbox" id="rt-favoritesOnly"> Favorites only</label>
  </div>
  <p class="guide" style="margin-bottom:12px">Tap a rhythm to select its pattern on the keyboard. It does not start playback automatically. The official factory names are not editable.</p>
+ <p id="rt-libraryError" class="inline-error" role="alert" hidden></p>
  <div id="rt-results"></div>
 </section>
 </div>
@@ -220,7 +224,6 @@ function syncBluetoothButtons(){
  // Once connected, the top status button is sufficient: remove the extra
  // Bluetooth/Disconnect panel until a connection needs attention again.
  $("bluetoothPanel").hidden=online;
- $("disconnect").hidden=true;
  $("connectionCheck").disabled=checking;
 }
 function status(msg,mode){
@@ -487,13 +490,6 @@ $("reloadPage").addEventListener("click",function(){
 });
 $("pair").addEventListener("click",function(){connect(false)});
 $("scanAll").addEventListener("click",function(){connect(true)});
-$("disconnect").addEventListener("click",function(){
- wantsReconnect=false;stopReconnect();
- try{localStorage.setItem(BT_AUTO_KEY,"false")}catch(e){}
- characteristic=null;cancelRead("Disconnected by user");
- if(device&&device.gatt&&device.gatt.connected)device.gatt.disconnect();
- status("Disconnected manually. Tap Check connection or Pair MD-BT01 to resume.");
-});
 async function sendProgram(i){
  if(busy)return;
  if(pendingRename){alert("Complete or dismiss pending WRITE verification for "+slot(pendingRename.index)+" before changing sounds.");return}
@@ -696,5 +692,5 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 })();
 </script>
 <script src="./rhythm-catalog.js?v=20261211e"></script>
-<script src="./rhythm-tab.js?v=20261211k"></script>
+<script src="./rhythm-tab.js?v=20261211m"></script>
 </body></html>
