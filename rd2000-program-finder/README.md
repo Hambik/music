@@ -34,10 +34,10 @@ The RD-2000 is the **source of truth** for Program names. The phone is a searcha
 3. Otherwise it sends the new name through Roland DT1 SysEx, then reads back the **temporary** name. This does **not** make it permanent.
 4. The phone shows a recoverable **Pending WRITE verification** notice and retains the *old saved name* in the search index.
 5. Press **WRITE** and confirm saving into **the same Program slot** on the RD-2000.
-6. Tap **I pressed WRITE · verify saved name**. The app **recalls the saved slot** and rereads its name. Only when it matches the requested name is the rename marked complete and copied into the phone index.
-7. A mismatch keeps the pending rename visible, updates the phone to what the saved keyboard slot actually contains, and lets you retry or dismiss.
+6. Tap **I pressed WRITE · verify saved name**. The app **briefly loads another Program, returns to the requested slot** to force fresh temporary memory from the stored Program, and rereads its name. Only a match commits the name to the phone index.
+7. A mismatch keeps the pending rename visible, updates the phone to what the saved keyboard slot actually contains, and requires **Resend name** before another WRITE attempt; a previously attempted temporary rename has been discarded by the reload.
 
-For an out-of-band keyboard change, tapping a Program row selects it and requests its actual name for the phone cache. The pencil also includes **Reload this Program's saved name**. For a full refresh, use [Sync Names](sync.html) to read every Program.
+For an out-of-band keyboard change, tapping a Program row selects it and requests its currently loaded name. The pencil also includes **Reload this Program's saved name**, which forces a different-slot reload and restores the target Program from stored memory. For a full refresh, use [Sync Names](sync.html) to read every Program. **Do not perform a forced reload while playing or while unsaved keyboard edits matter.**
 
 **Limitations:** No documented remote MIDI command performs the RD-2000's persistent Program WRITE; the piano's physical WRITE confirmation is necessary. The web app cannot detect a keyboard edit while disconnected or in the background. It therefore shows the **last-read timestamp**, and a previously read name must be treated as cached until refreshed. Importing JSON/RDS is a snapshot, not verified live instrument data. Stage memos, tags, and favorites remain phone-only and do not claim to be RD-2000 parameters.
 
@@ -62,7 +62,8 @@ References: [Roland MIDI Implementation](https://static.roland.com/assets/media/
 |---|---|---|
 | [`RD2000ProgramFinder/`](RD2000ProgramFinder/) | SwiftUI iPhone app; CoreMIDI BLE selection, catalog editing, search, favorites, JSON import/export | Source complete, hardware validation pending |
 | [`RD2000ProgramFinder.xcodeproj/`](RD2000ProgramFinder.xcodeproj/) | Native Xcode project | Must be compiled on a Mac |
-| [`index.html`](index.html) / [`program-catalog.html`](program-catalog.html) | Browser catalog; optional Web MIDI or experimental BLE in Bluefy | Search/editor functional, MIDI hardware testing pending |
+| [`phone.html`](phone.html) | Supported iPhone/Bluefy interface with one keyboard-owned name field, BLE MIDI rename and saved-memory verification | Program change and name-read hardware tested; name-write still pending actual hardware test |
+| [`index.html`](index.html) / [`program-catalog.html`](program-catalog.html) | Redirects to the mirror-aware phone app. Former editable catalog preserved at [`prototypes/legacy-program-catalog.html`](prototypes/legacy-program-catalog.html). | Deprecated to prevent divergent names |
 | [`prototypes/scene-finder/`](prototypes/scene-finder/) | Original local Wi-Fi Python MIDI bridge prototype | Historical fallback, not recommended for public hosting |
 | [`tests/test_mapping.py`](tests/test_mapping.py) | MIDI mapping regression check | Passing |
 
