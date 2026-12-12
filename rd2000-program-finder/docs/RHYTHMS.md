@@ -21,9 +21,9 @@ https://hambik.github.io/music/rd2000-program-finder/rhythms.html
 4. Tap **Read current settings**. Check that the pattern, BPM, volume, mode, and output agree with the RD-2000.
 5. If the RD-2000 reports SONG mode, optionally tap **Switch to RHYTHM mode** and accept the confirmation.
 6. Tap a pattern, such as **000 Metronome** or **197 Metro (6/8)**. The page sends the current temporary Program's Rhythm Pattern parameter and reads it back. It does **not** start playback.
-7. Set a tempo, e.g. 120 BPM, and tap **Apply tempo**. The value changes only on Apply, not while typing.
-8. Adjust rhythm volume and tap **Apply volume**, again checking readback.
-9. Avoid testing SUB output unless a suitable connected output is available. MAIN/SUB changes can redirect the rhythm away from the speakers you normally use.
+7. The compact **Tempo** control shows the current verified BPM. Tap **−** or **+** to send a 1-BPM change immediately; alternatively, type a BPM and press Done/finish editing to send it. Every change is checked by MIDI readback.
+8. The compact **Rhythm volume** slider displays its current value. Drag to preview a value; release to send **one** MIDI update and verify it. It does not stream every intermediate slider position.
+9. The compact **Output** dropdown changes MAIN/SUB directly. Switching to SUB requires confirmation because it may redirect audio away from your main speakers. The mode indicator displays SONG or RHYTHM with a confirmed switch button when relevant.
 10. Changes are made in **temporary Program memory**. To preserve them in the RD-2000's saved Program, use the physical **WRITE** workflow. We do not claim a remote Program WRITE command.
 
 On the RD-2000, the System **Rhythm Mode = PROGRAM/REMAIN** setting affects whether rhythm changes survive a Program recall. The app does not alter this System setting without a separate feature and confirmation.
@@ -88,3 +88,9 @@ These are protocol/interface tests, not confirmation of real hardware behavior.
 - [Roland RD-2000 MIDI Implementation PDF](https://static.roland.com/assets/media/pdf/RD-2000_MIDI_Imple_eng01_W.pdf), Program Address Map and Program Song/Rhythm subsections, printed pages 9–11.
 - [Roland RD-2000 Sound List PDF](https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf), Rhythm Pattern List, printed pages 18–19.
 - [Roland RD-2000 support: drum-kit/rhythm parameter limitations](https://support.roland.com/hc/en-us/articles/18705585933595-RD-2000-Can-I-change-drum-kit-sounds-for-rhythm-patterns).
+
+## Compact live rhythm controls
+
+The former separate **Current Rhythm** and **Rhythm Controls** panels are now one compact **Rhythm & Controls** panel. The pattern appears once at the top. Tempo is a numeric display/input with immediate ±1 buttons, volume is a single preview-on-drag/apply-on-release slider, output is a direct selector with a confirmation for SUB, and SONG/RHYTHM mode is displayed beside its action. There are no separate Apply buttons. Changes are read back from the RD-2000; the verified response replaces preview values. Controls stay disabled until the first successful **Read current settings** response, and failed changes require a fresh read before another write. Built-in playback Start/Stop is still not exposed.
+
+A simulated MD-BT01 test verified +1 BPM, typed tempo, no MIDI during volume dragging, one write + readback on slider release, canceled SUB output, and confirmed SUB output. The original rhythm parameter protocol is unchanged; hardware control has previously worked for the user, but this revised interface has not yet been tested on the iPhone.
