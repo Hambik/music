@@ -304,9 +304,10 @@ function encode(key,val){
 }
 function setBusy(flag){
  busy=flag;
- for(const id of ["readCurrent","applyTempo","applyVolume","applyOutput","enableRhythm","connect","disconnect"]){
+ for(const id of ["readCurrent","applyTempo","applyVolume","applyOutput","connect","disconnect"]){
   $(id).disabled=flag;
  }
+ $("enableRhythm").disabled=flag||(hasRead&&current.mode===1);
  for(const b of document.querySelectorAll(".pick"))b.disabled=flag;
 }
 function applyRead(p){
@@ -323,12 +324,15 @@ function applyRead(p){
  $("enableRhythm").disabled=p.mode===1;
  render();
 }
-async function runAction(label,job){
+async function runAction(label,job,isWrite=false){
  if(busy)return;
  if(!connected()){status("actionStatus","Connect MD-BT01 first.",false);return}
  setBusy(true);
  try{status("actionStatus",label+"…");await job()}
- catch(e){status("actionStatus","Operation failed: "+e.message,false)}
+ catch(e){
+  if(isWrite){hasRead=false;$("readFlag").textContent="Unverified · read again"}
+  status("actionStatus","Operation failed: "+e.message+(isWrite?". Values may have changed; tap Read current settings before another write.":""),false);
+ }
  finally{setBusy(false)}
 }
 $("readCurrent").onclick=()=>runAction("Reading current rhythm",async()=>{
@@ -353,8 +357,9 @@ async function change(key,value,label){
   if(received!==value)throw Error("Readback was "+received+" rather than "+value+". Changes not confirmed.");
   current[key]=value;
   applyRead({...current});
-  status("actionStatus",label+" set to "+(key==="pattern"?(catalog[value]?.name||value):value)+". Readback confirmed. Temporary memory only; WRITE on RD-2000 to save.",true);
- });
+  const displayValue=key==="pattern"?(catalog[value]?.name||value):key==="output"?(value===0?"MAIN":"SUB"):key==="mode"?(value===1?"RHYTHM":"SONG"):value;
+  status("actionStatus",label+" set to "+displayValue+". Readback confirmed. Temporary memory only; WRITE on RD-2000 to save.",true);
+ },true);
 }
 $("enableRhythm").onclick=()=>{
  if(!hasRead){status("actionStatus","Read the RD-2000 settings first.",false);return}
