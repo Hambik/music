@@ -25,15 +25,15 @@ See **[phone-only setup and testing](PHONE_ONLY_SETUP.md)** for pairing, RD-2000
 
 ## Built-in rhythm browser (new experimental feature)
 
-**[Open Rhythms](rhythms.html)** in Bluefy: https://hambik.github.io/music/rd2000-program-finder/rhythms.html
+**[Open the combined Programs + Rhythms app](phone.html)** in Bluefy: https://hambik.github.io/music/rd2000-program-finder/phone.html — use the **Programs** and **Rhythms** tabs. The stand-alone [rhythms.html](rhythms.html) remains as a fallback.
 
 - Browse the official indexed **201 factory rhythms** with search by pattern number, name, genre, and drum set. Factory rhythm names stay read-only; phone-only favorites are supported.
 - On demand, **Read current settings** uses BLE MIDI SysEx to fetch Pattern (000–200), Tempo (5–300 BPM), Volume (0–127), Song/Rhythm mode, and MAIN/SUB output.
 - **Compact controls:** the active rhythm and controls share one panel. Tempo ± buttons send instantly (or type BPM and finish editing); the volume slider sends once when released; MAIN/SUB output changes directly, with confirmation for SUB. There are no separate Apply buttons. Each change is verified by readback.
 - **Explicit controls only:** apply a pattern, tempo, volume, or output, then check the resulting value with a fresh MIDI readback. Opening the page or connecting Bluetooth sends **no rhythm MIDI requests**.
-- The device can reconnect to a previously authorized MD-BT01 when Bluefy supports restoring Bluetooth permissions; manual reconnect may still be needed after navigation, browser lock, or iOS suspension.
+- Both tabs use the **same BLE MIDI connection owned by the Programs page**. Rhythms runs as a same-origin embedded view and delegates MIDI reads/writes to the connection owner; switching tabs does **not** navigate away or reconnect. iOS may still suspend Bluetooth when Bluefy is backgrounded or locked.
 - **No undocumented Play/Stop control** and **no automatic WRITE**. All parameter changes affect temporary Program settings; permanently save via RD-2000 WRITE as needed.
-- **Validation:** simulated Bluetooth MIDI read/write completed for pattern 197, tempo 156 BPM, volume 60, output SUB. Real-hardware rhythm-control validation still pending, and the original Program Finder is unchanged except for its link to Rhythms.
+- **Validation:** the user confirmed the original rhythm-control page worked on their RD-2000. The new shared-transport tab implementation passed simulated switching and MIDI read/write tests; the tabbed layout has not yet been tested on the physical iPhone.
 
 Full protocol, safety and first-use guidance: **[docs/RHYTHMS.md](docs/RHYTHMS.md)**.
 
