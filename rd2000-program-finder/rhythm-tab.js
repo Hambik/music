@@ -16,7 +16,7 @@ let device=null,ch=null,connectingPromise=null,wantsReconnect=true,reconnectAtte
 let observedDevices=new WeakSet(),observedChars=new WeakSet(),pending=null,rxSysex=[],inSysex=false,busy=false,hasRead=false;
 let current={mode:null,volume:null,pattern:null,tempo:null},favorites=new Set();
 let tempoHold=null; // one exclusive BLE session per continuous press; requests are coalesced
-let tapSession=null;
+let tapSession=null,tapApplying=null;
 const TAP_MIN_INTERVAL_MS=190,TAP_MAX_GAP_MS=2500;
 const TEMPO_REPEAT_DELAY=380,TEMPO_REPEAT_MS=260;
 function tempoStep(elapsedMs){return elapsedMs<3000?1:elapsedMs<6000?5:10}
@@ -113,7 +113,8 @@ function updateControls(){
   $(id).disabled=inactive&&!holdActive;
  for(const id of ["tempo","volume"])
   $(id).disabled=inactive;
- $("tapTempo").disabled=inactive||!!tempoHold;
+ // Tap timing is local: accept taps during other short MIDI reads and queue final BPM.
+ $("tapTempo").disabled=!hasRead||!connected()||!!tempoHold||!!tapApplying;
  
  
  for(const b of document.querySelectorAll("#rt-results .rt-pick"))b.disabled=inactive;
@@ -365,28 +366,86 @@ function estimateTapTempo(times){
   interval:average
  };
 }
+// Serializes one final tempo update with the shared BLE lease; no MIDI per tap.
+// Readback is retried on slow or missing responses, then an idempotent resend.
+async function applyTapTempoBpm(bpm,task){
+ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ const deadline=performance.now()+4500;
+ let leased=false;
+ try{
+  while(!leased){
+   if(task.canceled||!rhythmTabIsVisible())throw Error("Tap tempo canceled when leaving Rhythms");
+   if(!connected())throw Error("MD-BT01 disconnected");
+   if(bridge.hasPendingRename?.())throw Error("Complete the pending Program rename first");
+   if(!busy&&bridge.acquire(false)){leased=true;break}
+   if(performance.now()>=deadline)throw Error("Bluetooth is busy; could not apply tap tempo");
+   $("tapTempoStatus").textContent=bpm+" BPM measured · waiting for MIDI…";
+   await sleep(120);
+  }
+  setBusy(true);
+  let errors=[];
+  for(let attempt=0;attempt<2;attempt++){
+   if(task.canceled||!rhythmTabIsVisible()||!connected())throw Error("Bluetooth connection or Rhythms view changed");
+   $("tapTempoStatus").textContent="Sending "+bpm+" BPM"+(attempt?" (retry)":"")+" · verifying…";
+   try{
+    await write(packet(message(0x12,addresses.tempo,encode("tempo",bpm))));
+    await sleep(190);
+    for(let readAttempt=0;readAttempt<2;readAttempt++){
+     if(task.canceled||!connected())throw Error("Tap tempo canceled or Bluetooth disconnected");
+     try{
+      const verified=await readParameter("tempo");
+      if(verified===bpm){
+       current.tempo=bpm;
+       applyRead({...current});
+       status("actionStatus","Tap tempo "+bpm+" BPM · confirmed on RD-2000.",true);
+       return true;
+      }
+      errors.push("Readback "+verified+" BPM instead of "+bpm);
+     }catch(error){errors.push(error.message)}
+     if(readAttempt===0)await sleep(240);
+    }
+   }catch(error){errors.push(error.message)}
+   if(attempt===0)await sleep(300);
+  }
+  throw Error(errors.slice(-2).join("; ")||"Readback did not confirm the tempo");
+ }catch(error){
+  hasRead=false;
+  $("readFlag").textContent="Tempo unverified";
+  status("actionStatus","Tap Tempo "+bpm+" BPM not confirmed: "+error.message+". Reopen Rhythms to reread the instrument.",false);
+  return false;
+ }finally{
+  if(leased){bridge.release();setBusy(false)}
+ }
+}
 async function commitTapTempo(session){
  if(tapSession!==session)return;
  if(session.timer!==null)clearTimeout(session.timer);
+ if(session.times.length<3){resetTapTempo("Tap at least 3 beats to set tempo.");return}
  const {bpm}=estimateTapTempo(session.times);
  tapSession=null;
- if(!rhythmTabIsVisible()||!connected()||!hasRead||busy){
-  resetTapTempo("Tap tempo not sent: the MIDI connection or rhythm view changed.");
+ if(!rhythmTabIsVisible()||!connected()||!hasRead){
+  resetTapTempo("Tap Tempo not sent: check Bluetooth and reopen Rhythms.");
   return;
  }
+ const task={canceled:false};
+ tapApplying=task;
  $("tapTempo").textContent="SENDING "+bpm+" BPM…";
- $("tapTempoStatus").textContent="Applying "+bpm+" BPM to the RD-2000 and verifying…";
- const verified=await change("tempo",bpm,"Tap tempo");
+ $("tapTempoStatus").textContent="Measured "+bpm+" BPM · applying and checking the instrument…";
+ updateControls();
+ const verified=await applyTapTempoBpm(bpm,task);
+ if(tapApplying===task)tapApplying=null;
  $("tapTempo").textContent="TAP TEMPO";
- if(verified&&hasRead&&current.tempo===bpm){
-  $("tapTempoStatus").textContent=bpm+" BPM confirmed on RD-2000. Tap again for a new tempo.";
- }else{
-  $("tapTempoStatus").textContent="Could not verify tap tempo. Reopen Rhythms to reread the keyboard.";
- }
+ $("tapTempoStatus").textContent=verified
+  ?bpm+" BPM confirmed on RD-2000. Tap again for a new tempo."
+  :"Tempo not confirmed. Reopen Rhythms and try again.";
  updateControls();
 }
 function tapAt(time){
- if(!hasRead||!connected()||busy||tempoHold||!rhythmTabIsVisible())return;
+ if(tapApplying){
+  $("tapTempoStatus").textContent="Finishing the previous BPM update; tap again after confirmation.";
+  return;
+ }
+ if(!hasRead||!connected()||tempoHold||!rhythmTabIsVisible())return;
  if(!Number.isFinite(time))return;
  let session=tapSession,previous=session?.times[session.times.length-1];
  const interval=previous===undefined?null:time-previous;
@@ -541,6 +600,7 @@ if(bridge){
   const recovered=on&&!wasConnected;wasConnected=on;
   if(!on){
    if(tapSession)resetTapTempo("Bluetooth disconnected; tap tempo was not sent.");
+    if(tapApplying)tapApplying.canceled=true;
    hasRead=false;$("readFlag").textContent="Offline";updateControls()
   }
   if(recovered&&rhythmTabIsVisible())activate();
@@ -548,6 +608,9 @@ if(bridge){
 }else status("actionStatus","Shared Bluetooth transport unavailable; reload Controller.",false);
 window.RD2000RhythmsAPI=Object.freeze({
  activate,
- deactivate:function(){if(tapSession)resetTapTempo("Tap sequence canceled on leaving Rhythms.")}
+ deactivate:function(){
+  if(tapSession)resetTapTempo("Tap sequence canceled on leaving Rhythms.");
+  if(tapApplying)tapApplying.canceled=true;
+ }
 });
 })();
