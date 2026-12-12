@@ -45,7 +45,7 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 <div id="connection" role="status" aria-live="polite" class="connectionStatus">Not connected. Open this page in <strong>Bluefy</strong>, turn on the RD-2000 with both MD-BT01 plugs connected, then tap Connect.</div>
 <div class="row" style="margin-top:10px"><label for="channel">Program Control Channel</label><select id="channel" aria-label="MIDI channel"></select></div>
 </section>
-<section class="pending" id="pendingBox" hidden aria-live="polite"><strong>Program rename awaiting WRITE verification</strong><p id="pendingText"></p><div class="row"><button class="primary" id="resumePending">I pressed WRITE · verify saved name</button><button id="reopenPending">View rename</button><button id="discardPending">Dismiss pending rename</button></div></section>
+<section class="pending" id="pendingBox" hidden aria-live="polite"><strong>Program rename awaiting WRITE verification</strong><p id="pendingText"></p><div class="row"><button class="primary" id="resumePending">I pressed WRITE · verify saved name</button><button class="primary" id="retryPending" hidden>Resend name</button><button id="reopenPending">View rename</button><button id="discardPending">Dismiss pending rename</button></div></section>
 <div class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Song, memo, keyword, A-01…" autocomplete="off" spellcheck="false" aria-label="Find program"><button id="clearSearch" aria-label="Clear search">✕</button></div>
 <div class="toolbar"><label><input id="favoritesOnly" type="checkbox"> Favorites only</label><span id="count">300 programs</span></div>
 <div id="results" aria-label="Programs"></div>
@@ -125,8 +125,16 @@ function render(){
 }
 function showPending(){
  var box=$("pendingBox"),p=pendingRename;box.hidden=!p;
- if(p){$("pendingText").textContent=slot(p.index)+" → '"+p.name+"'. Press WRITE on RD-2000, save into the same slot, then verify the stored name by reloading it. Until verified the previous name remains in the phone index."}
- if(editIndex!==null){$("verifyName").hidden=!(p&&p.index===editIndex)}
+ if(p){
+  if(p.stage==="needs-resend"){
+   $("pendingText").textContent=slot(p.index)+" was NOT saved as '"+p.name+"'. Verification reloaded the old stored name and discarded temporary edits. You must RESEND before pressing WRITE again.";
+  }else{
+   $("pendingText").textContent=slot(p.index)+" → '"+p.name+"'. Press WRITE on RD-2000, save into the same slot, then verify the stored name by reloading it. Until verified the previous saved name remains in the phone index.";
+  }
+ }
+ $("retryPending").hidden=!(p&&p.stage==="needs-resend");
+ $("resumePending").hidden=!(p&&p.stage!=="needs-resend");
+ if(editIndex!==null){$("verifyName").hidden=!(p&&p.index===editIndex&&p.stage!=="needs-resend")}
 }
 function persistPending(){try{if(pendingRename)localStorage.setItem(PENDING_KEY,JSON.stringify(pendingRename));else localStorage.removeItem(PENDING_KEY)}catch(e){log("Failed to persist pending rename: "+e.message)}showPending()}
 function openEdit(i){
@@ -137,7 +145,7 @@ function openEdit(i){
  $("editName").value=pendingRename&&pendingRename.index===i?pendingRename.name:p.name;
  $("editMemo").value=p.memo;$("editTags").value=p.tags;$("editFav").checked=p.favorite;
  $("nameProvenance").textContent=p.nameVerifiedAt?"Last read from RD-2000: "+new Date(p.nameVerifiedAt).toLocaleString():"Cached name. Use Reload to read the actual stored name.";
- $("rdNameStatus").textContent=pendingRename&&pendingRename.index===i?"Awaiting WRITE and saved-name verification.":"The keyboard is the source of truth. Save changes checks for external renames before transmitting.";
+ $("rdNameStatus").textContent=pendingRename&&pendingRename.index===i?(pendingRename.stage==="needs-resend"?"Saved name mismatch. Tap Resend name in the pending banner.":"Awaiting WRITE and saved-name verification."):"The keyboard is the source of truth. Save changes checks for external renames before transmitting.";
  $("editor").classList.add("open");showPending();$("editName").focus();
 }
 function closeEdit(){if(busy)return;$("editor").classList.remove("open");editIndex=null;showPending()}
@@ -330,6 +338,7 @@ async function refreshProgramName(i){
 }
 async function verifySavedName(){
  if(busy||!pendingRename)return;
+ if(pendingRename.stage==="needs-resend"){alert("First tap Resend name, then WRITE on the RD-2000 before verifying again.");return}
  if(!connected()){alert("Connect MD-BT01 first, then retry verifying.");return}
  var p=pendingRename;
  if(!confirm("Did you press WRITE and save the Program into "+slot(p.index)+" on the RD-2000?\n\nThis verification recalls that slot from SAVED memory. It discards unsaved temporary keyboard edits."))return;
@@ -343,8 +352,9 @@ async function verifySavedName(){
    status("Verified saved Program "+slot(p.index)+" = '"+result+"'. Phone index updated from RD-2000.","on");
    if(editIndex===p.index){$("editName").value=result;$("rdNameStatus").textContent="Saved name verified from RD-2000. Phone and keyboard match."; $("editor").classList.remove("open");editIndex=null}
   }else{
-   $("pendingText").textContent="RD-2000 saved Program "+slot(p.index)+" is '"+result+"', not '"+p.name+"'. Phone name has been corrected to the keyboard. Save into the intended slot using WRITE, or dismiss/retry.";
-   if(editIndex===p.index)$("rdNameStatus").textContent="Saved memory reads '"+result+"'. The desired rename '"+p.name+"' was NOT saved in this slot. Try again or dismiss.";
+   pendingRename.stage="needs-resend";persistPending();
+   $("pendingText").textContent="RD-2000 saved "+slot(p.index)+" is '"+result+"', not '"+p.name+"'. Verification has discarded the temporary rename. Tap Resend name to start a new attempt.";
+   if(editIndex===p.index)$("rdNameStatus").textContent="The name '"+p.name+"' was NOT saved in "+slot(p.index)+". Re-send it before pressing WRITE again.";
    status("Saved Program differs from requested rename. The phone now shows the keyboard name.","err");
   }
  }catch(err){
@@ -356,6 +366,14 @@ async function verifySavedName(){
 $("resumePending").addEventListener("click",verifySavedName);
 $("verifyName").addEventListener("click",verifySavedName);
 $("reopenPending").addEventListener("click",function(){if(pendingRename)openEdit(pendingRename.index)});
+$("retryPending").addEventListener("click",function(){
+ if(!pendingRename||pendingRename.stage!=="needs-resend"||busy)return;
+ var pending=pendingRename;
+ pendingRename=null;persistPending();
+ openEdit(pending.index);
+ $("editName").value=pending.name;
+ $("rdNameStatus").textContent="Ready to retry. Tap Save changes to send the name again, then press WRITE on the RD-2000. No write has occurred yet.";
+});
 $("discardPending").addEventListener("click",function(){
  if(!pendingRename||busy)return;
  if(!confirm("Dismiss pending rename for "+slot(pendingRename.index)+"? The phone will not assume the name was saved. This does not undo any unsaved changes still in the keyboard. Use Reload to resynchronize."))return;
