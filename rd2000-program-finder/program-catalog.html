@@ -1,75 +1,14 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>RD-2000 Program Finder · Catalog</title>
-<style>
-:root{color-scheme:dark;--b:#0a0d13;--panel:#141923;--line:#28313d;--text:#eef4ff;--muted:#94a3b8;--accent:#5b9fff;--green:#50d5a1;--radius:16px}*{box-sizing:border-box}body{margin:0;background:var(--b);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:780px;margin:0 auto;padding:28px 16px 90px}header{display:flex;align-items:center;justify-content:space-between;gap:16px}h1{font-size:23px;margin:0}h2{margin:0 0 13px;font-size:17px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.19em;color:var(--accent);text-transform:uppercase}p{color:var(--muted)}.pill{display:inline-flex;border:1px solid #4d4455;border-radius:30px;color:#dbc8e2;padding:5px 10px;font-size:11px;white-space:nowrap}.hero{margin:20px 0 22px;background:linear-gradient(120deg,#192535,#142031 60%,#122c28);border:1px solid #304257;border-radius:20px;padding:21px}.hero strong{font-size:28px;letter-spacing:-.03em}.hero p{margin:7px 0 0;font-size:13px}.stack{display:flex;gap:10px;flex-wrap:wrap}button{border:1px solid var(--line);background:#202a39;color:var(--text);border-radius:12px;padding:11px 14px;font:inherit;font-weight:600;cursor:pointer}button.primary{background:var(--accent);border-color:var(--accent);color:#081523}.search{display:flex;gap:10px;border:1px solid #40546e;background:#151e2b;border-radius:15px;padding:12px 14px;margin:14px 0}input,textarea{background:transparent;color:var(--text);border:0;outline:none;font:inherit;min-width:0}input::placeholder,textarea::placeholder{color:#708096}.search input{flex:1;font-size:17px}#results{display:grid;gap:9px;margin-top:16px}.program{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 12px;cursor:pointer;text-align:left;min-width:0}.program:hover{border-color:#6080ab}.program .meta{flex:1;min-width:0}.program .name{font-size:16px;font-weight:650;overflow-wrap:anywhere}.program .memo{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.slot{font:700 12px ui-monospace,monospace;color:#88baff}.star{color:#ffc86c;background:transparent;border:0;font-size:19px;min-width:36px;padding:6px}.status{color:var(--muted);font-size:12px;margin:8px 2px}select{border:1px solid var(--line);background:#202a39;color:var(--text);border-radius:12px;padding:10px;max-width:100%;font:inherit}.connection{border:1px solid #34465e;background:#101925;padding:14px;border-radius:14px;margin:14px 0}.connection #connStatus{margin:7px 0 0;font-size:12px;color:#9bb3c9}.send{white-space:nowrap;background:#173b36;color:#97f1d0;border:1px solid #296459;border-radius:10px;font-size:12px;padding:8px 11px}.sectioncontrols{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.sectioncontrols small{color:var(--muted)}.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:14px;z-index:20}.modal.open{display:flex}.dialog{width:min(100%,510px);max-height:92vh;overflow-y:auto;background:#131c2a;border:1px solid #47617b;border-radius:19px;padding:21px;box-shadow:0 12px 70px #0007}.field{display:grid;gap:6px;margin:16px 0}.field label{font-size:13px;color:#aac1d7;font-weight:600}.field input,.field textarea{width:100%;border:1px solid #405069;background:#0c131f;border-radius:11px;padding:12px;outline:none;resize:vertical}.field textarea{min-height:75px}#details{font:12px ui-monospace,monospace;background:#0c131c;border:1px solid #34465e;color:#a3bfd6;border-radius:10px;padding:11px;margin:14px 0}.dialog footer{display:flex;justify-content:flex-end;gap:10px;margin-top:17px}#favoriteOnly{display:flex;align-items:center;gap:8px}#favoriteOnly input{accent-color:var(--accent)}@media(max-width:500px){main{padding-top:20px}h1{font-size:19px}button{padding:9px 12px}.hero strong{font-size:23px}}
-</style></head><body><main>
-<header><div><div class="eyebrow">ROLAND RD-2000</div><h1>Program Finder</h1></div><span class="pill">CATALOG MODE</span></header>
-<div class="hero"><div class="eyebrow">Organize your live set</div><strong>Find the right sound. Fast.</strong><p>Label all 300 Program slots, attach song memos, and search instantly. Export a catalog that the native Bluetooth MIDI app can import.</p></div>
-<div class="connection"><div class="eyebrow" style="margin-bottom:8px">MIDI connectivity · optional</div>
-<div class="stack"><button id="connectBLE">◉ Connect WIDI · Bluetooth</button><button id="connectUSB">♧ Connect USB MIDI · desktop</button><select id="midiOutput" hidden aria-label="Choose MIDI output"></select><select id="midiChannel" aria-label="MIDI channel"><option value="16">Channel 16</option></select></div>
-<div id="connStatus">Disconnected. Bluetooth requires a Web Bluetooth browser (e.g. Bluefy on iPhone) and HTTPS hosting. Regular Safari won't connect.</div></div>
-<div class="stack"><button class="primary" id="export">⇧ Export JSON</button><button id="import">⇩ Import JSON</button><button id="clear">Clear labels</button><input type="file" id="file" accept=".json,application/json" hidden></div>
-<div class="search"><span>⌕</span><input id="search" placeholder="Search name, memo, keyword, A-12…" autocomplete="off" autofocus><button id="clearSearch" aria-label="Clear search" style="padding:2px 6px;background:transparent;border:0">×</button></div>
-<div class="sectioncontrols"><label id="favoriteOnly"><input type="checkbox" id="favOnly"> Favorites only</label><small id="count">300 programs</small></div>
-<div class="status">Tap a Program name to edit. Tap SEND to transmit if Bluetooth or USB MIDI is connected. The Bluetooth web route is experimental; the native iOS app is preferred for gigs.</div>
-<div id="results"></div>
-<div class="modal" id="modal"><div class="dialog" role="dialog" aria-modal="true" aria-label="Edit program"><div class="eyebrow" id="editSlot">Program A-01</div><h2 style="margin-top:5px">Name and search memo</h2><div class="field"><label>Program name / song title</label><input id="editName" placeholder="e.g. Yerevan Is Us · Piano"></div><div class="field"><label>Memo / stage cue</label><textarea id="editMemo" placeholder="e.g. Chorus, brighter piano, full keyboard"></textarea></div><div class="field"><label>Search keywords</label><input id="editTags" placeholder="e.g. yerevan chorus piano"></div><label><input type="checkbox" id="editFavorite"> Add to favorites</label><div id="details">MSB 84 · LSB 64 · PC 0</div><footer><button id="cancel">Cancel</button><button class="primary" id="save">Save changes</button></footer></div></div>
-</main><script>
-const KEY='rd2000_catalog_v1';let programs=[];let editIndex=null;
-const slot=i=>String.fromCharCode(65+Math.floor(i/20))+'-'+String(i%20+1).padStart(2,'0');
-const blank=()=>Array.from({length:300},(_,index)=>({index,name:'',memo:'',tags:'',favorite:false}));
-function validate(p){if(!p||typeof p.index!=='number'||p.index<0||p.index>299||!Number.isInteger(p.index))return null;return {index:p.index,name:String(p.name||''),memo:String(p.memo||''),tags:String(p.tags||''),favorite:!!p.favorite}}
-function read(){let items=blank();try{let j=JSON.parse(localStorage.getItem(KEY)||'null');if(j?.version===1&&Array.isArray(j.programs)){for(let p of j.programs){let e=validate(p);if(e)items[e.index]=e}}}catch(e){}programs=items}
-function store(){try{localStorage.setItem(KEY,JSON.stringify({version:1,programs}))}catch(e){alert('Could not save in browser storage. Export your catalog to a JSON file.')}}
-function match(p,q){let t=(slot(p.index)+' '+(p.name||'')+' '+(p.memo||'')+' '+(p.tags||'')).toLocaleLowerCase();return q.split(/\s+/).every(w=>t.includes(w))}
-function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function render(){let q=document.getElementById('search').value.trim().toLocaleLowerCase();let f=document.getElementById('favOnly').checked;let arr=programs.filter(p=>(!f||p.favorite)&&match(p,q)).sort((a,b)=>Number(b.favorite)-Number(a.favorite)||a.index-b.index);document.getElementById('count').textContent=arr.length+' / 300 programs';let root=document.getElementById('results');root.innerHTML=arr.slice(0,300).map(p=>`<div class="program" data-id="${p.index}" role="button" tabindex="0"><div class="meta"><span class="slot">${slot(p.index)}</span><div class="name">${escapeHTML(p.name.trim()||'Program '+slot(p.index))}</div>${p.memo?`<div class="memo">${escapeHTML(p.memo)}</div>`:''}</div><button class="send" data-send="${p.index}" title="Send Program Change">▶ SEND</button><button class="star" data-star="${p.index}" title="Favorite" aria-label="Favorite">${p.favorite?'★':'☆'}</button><span style="color:#6d849f">›</span></div>`).join('')||'<p>No matching programs.</p>';root.querySelectorAll('.program').forEach(el=>{el.onclick=()=>openEdit(+el.dataset.id);el.onkeydown=e=>{if(e.key==='Enter')openEdit(+el.dataset.id)}});root.querySelectorAll('.send').forEach(b=>b.onclick=e=>{e.stopPropagation();sendProgram(+b.dataset.send)});root.querySelectorAll('.star').forEach(b=>b.onclick=e=>{e.stopPropagation();programs[+b.dataset.star].favorite=!programs[+b.dataset.star].favorite;store();render()})}
-function openEdit(i){editIndex=i;let p=programs[i];document.getElementById('editSlot').textContent='PROGRAM '+slot(i);for(let [id,key] of [['editName','name'],['editMemo','memo'],['editTags','tags']])document.getElementById(id).value=p[key];document.getElementById('editFavorite').checked=p.favorite;document.getElementById('details').textContent=`Bank MSB 84 · LSB ${64+Math.floor(i/128)} · Program Change ${i%128} (MIDI 0-based) · Channel set in native app`;document.getElementById('modal').classList.add('open');document.getElementById('editName').focus()}
-function closeEdit(){document.getElementById('modal').classList.remove('open');editIndex=null}
-document.getElementById('cancel').onclick=closeEdit;document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')closeEdit()};document.getElementById('save').onclick=()=>{if(editIndex===null)return;let p=programs[editIndex];p.name=document.getElementById('editName').value;p.memo=document.getElementById('editMemo').value;p.tags=document.getElementById('editTags').value;p.favorite=document.getElementById('editFavorite').checked;store();closeEdit();render()};
-document.getElementById('search').oninput=render;document.getElementById('favOnly').onchange=render;document.getElementById('clearSearch').onclick=()=>{document.getElementById('search').value='';render()};
-document.getElementById('export').onclick=()=>{let blob=new Blob([JSON.stringify({version:1,programs},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='RD2000-Programs.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
-document.getElementById('import').onclick=()=>document.getElementById('file').click();document.getElementById('file').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let j=JSON.parse(await file.text());if(j.version!==1||!Array.isArray(j.programs))throw new Error('Wrong catalog format');let next=blank();for(let p of j.programs){let val=validate(p);if(val)next[val.index]=val}programs=next;store();render()}catch(err){alert('Import failed: '+err.message)}e.target.value=''};
-document.getElementById('clear').onclick=()=>{if(confirm('Clear every Program name, memo and favorite? Export first to keep a backup.')){programs=blank();store();render()}};
-// BLE MIDI protocol: UUIDs from MIDI Association; all 3 messages share one 13-bit timestamp.
-const BLE_SERVICE='03b80e5a-ede8-4b33-a751-6ce34ec4c700', BLE_CHAR='7772e5db-3868-4112-a1a9-f2669d106bf3';
-let bleDevice=null,bleCharacteristic=null,midiAccess=null,midiUSBOutput=null;
-const connStatus=s=>document.getElementById('connStatus').textContent=s;
-const channel=()=>Math.max(1,Math.min(16,+document.getElementById('midiChannel').value||16));
-function midiBytes(i){let st=0xB0+(channel()-1),pc=0xC0+(channel()-1);return [[st,0,84],[st,32,64+Math.floor(i/128)],[pc,i%128]]}
-function blePacket(i,timeMS){let time=Math.floor(timeMS)%8192,head=0x80|((time>>7)&0x3f),low=0x80|(time&0x7f),msg=midiBytes(i);return Uint8Array.from([head,low,...msg[0],low,...msg[1],low,...msg[2]])}
-async function connectBLE(){
-  if(!navigator.bluetooth){alert('Web Bluetooth is unavailable. For iPhone, try the Bluefy browser and host this page at an HTTPS address. Standard Safari is unsupported.');return}
-  try{connStatus('Selecting Bluetooth MIDI device…');bleDevice=await navigator.bluetooth.requestDevice({filters:[{services:[BLE_SERVICE]}],optionalServices:[BLE_SERVICE]});
-    bleDevice.addEventListener('gattserverdisconnected',()=>{bleCharacteristic=null;connStatus('Bluetooth disconnected; reconnect before sending.')});
-    let gatt=await bleDevice.gatt.connect(),service=await gatt.getPrimaryService(BLE_SERVICE);
-    bleCharacteristic=await service.getCharacteristic(BLE_CHAR);
-    connStatus('Connected via Web Bluetooth to '+(bleDevice.name||'BLE MIDI device')+'. Tap ▶ SEND to select a Program.');
-  }catch(err){bleCharacteristic=null;connStatus('Bluetooth connection failed: '+err.message)}
-}
-async function connectUSB(){
-  if(!navigator.requestMIDIAccess){alert('Web MIDI is unavailable in this browser. Try Chrome on a desktop with a USB-MIDI connection.');return}
-  try{midiAccess=await navigator.requestMIDIAccess({sysex:false});let select=document.getElementById('midiOutput');select.innerHTML='';
-    for(let o of midiAccess.outputs.values()){let opt=document.createElement('option');opt.value=o.id;opt.textContent=o.name;select.appendChild(opt)}
-    select.hidden=false; if(!select.options.length){connStatus('No USB MIDI outputs found. Connect the keyboard and refresh.');return}
-    select.onchange=()=>{midiUSBOutput=midiAccess.outputs.get(select.value);connStatus('USB MIDI ready: '+midiUSBOutput.name)};select.onchange();
-  }catch(err){connStatus('USB MIDI failed: '+err.message)}
-}
-async function sendProgram(i){
- const p=programs[i];
- try{
-   if(bleCharacteristic){let packet=blePacket(i,performance.now());
-     if(typeof bleCharacteristic.writeValueWithoutResponse==='function')await bleCharacteristic.writeValueWithoutResponse(packet);
-     else if(typeof bleCharacteristic.writeValue==='function')await bleCharacteristic.writeValue(packet);
-     else throw new Error('Browser cannot write BLE MIDI characteristic');
-     connStatus('BLE MIDI sent: '+slot(i)+' ('+(p.name||'unnamed')+'). Keyboard acknowledgment not available.');return;
-   }
-   if(midiUSBOutput){for(let bytes of midiBytes(i))midiUSBOutput.send(bytes);connStatus('USB MIDI sent: '+slot(i)+'. Keyboard acknowledgment not available.');return;}
-   alert('No MIDI connection. Use Connect WIDI in Bluefy (iPhone, HTTPS site) or Connect USB MIDI in desktop Chrome. You can edit and search names without MIDI.');
- }catch(err){connStatus('MIDI send failed: '+err.message)}
-}
-let ch=document.getElementById('midiChannel');ch.innerHTML=Array.from({length:16},(_,i)=>'<option value="'+(i+1)+'"'+(i===15?' selected':'')+'>Ch '+(i+1)+'</option>').join('');
-document.getElementById('connectBLE').onclick=connectBLE;
-document.getElementById('connectUSB').onclick=connectUSB;
-read();render();
-</script></body></html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="0; url=./phone.html">
+<title>RD-2000 Program Finder · Current app</title>
+<script>window.location.replace("./phone.html");</script>
+</head>
+<body>
+<h1>RD-2000 Program Finder</h1>
+<p>The old local-only name editor has been retired to protect the one-name-per-Program invariant.</p>
+<p><a href="./phone.html">Continue to the RD-2000 keyboard-synchronized Program Finder</a>.</p>
+<p>To send MIDI on an iPhone, open the link in the Bluefy Bluetooth browser.</p>
+</body>
+</html>
