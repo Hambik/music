@@ -39,6 +39,10 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 <div class="tiny"><span id="dot" class="statusDot"></span><span id="connectedLabel">Offline</span></div>
 </header>
 <section class="panel" style="background:#10283a;border-color:#356c87"><div class="top"><div><strong>Import your real Program names</strong><div class="sub">Read names from the RD-2000 over Bluetooth, or import an RDS backup.</div></div><a href="./sync.html" style="font-weight:750;white-space:nowrap">Sync names ›</a></div></section>
+<section class="panel" style="background:#101f30;border-color:#42627d">
+ <div class="top"><div><strong>Rhythm library & controls</strong><div class="sub">Browse 201 built-in patterns · set tempo, volume, output</div></div><a href="./rhythms.html" style="font-weight:750;white-space:nowrap">Rhythms ›</a></div>
+ <p class="sub" style="margin-top:8px">Experimental. Opening Rhythms may reconnect Bluetooth in Bluefy. Pattern changes do not start/stop playback.</p>
+</section>
 <section class="panel" aria-label="Bluetooth connection">
 <div class="row"><button class="primary" id="pair">Connect Bluetooth MIDI</button><button id="scanAll">Find adapter</button><button id="disconnect">Disconnect</button></div>
 <div id="connection" role="status" aria-live="polite" class="connectionStatus">Connecting to a previously authorized MD-BT01 when available. Otherwise tap Connect Bluetooth MIDI in Bluefy.</div>
