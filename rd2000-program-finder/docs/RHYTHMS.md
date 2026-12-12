@@ -1,5 +1,18 @@
 # RD-2000 Rhythms on iPhone — BLE MIDI prototype
 
+## Current phone controller (December 11, 2026)
+
+The **Programs** and **Rhythms** tabs remain in the same `phone.html` page and share one MD-BT01 Bluetooth connection. The active Rhythms tab contains a selected-pattern display, **Tempo ± / typed BPM**, a full-width **TAP TEMPO directly below Tempo**, a **Rhythm volume** slider, and the searchable rhythm catalog. The old **Output MAIN/SUB** and **Song / Rhythm mode** panels are no longer shown or controlled directly.
+
+Opening Rhythms now automatically reads only **mode (internal), pattern, tempo, and volume**; no manual rhythm-read button is needed. If the instrument reports SONG mode when the user selects a pattern, the controller asks for confirmation to switch to RHYTHM mode before changing the pattern. This avoids a hidden-mode dead end; the app never changes modes without that confirmation.
+
+The header now has a small clickable **Connected / Check connection** status and a separate **↻ Reload** button. On page load and on Bluefy foreground return, the app first uses Web Bluetooth `getDevices()` to attempt silent GATT reconnection to the previously authorized MD-BT01. It keeps the previous exponential retry behavior for interrupted known connections. If the browser has no accessible authorized device, the page shows **Pair MD-BT01** and **Find adapter** as explicit fallbacks; it never opens a pairing prompt on its own. An intentional Disconnect still suspends automatic reconnect until Check connection or Pair is tapped.
+
+Reload appends a cache-busting URL parameter to fetch the current HTML; it will interrupt the current GATT session, then attempt to reestablish it on the fresh page. It is blocked during active MIDI operations. Bluefy or iOS may still require an explicit pairing choice; background reconnection cannot be guaranteed.
+
+The sections below document both historical implementation stages and earlier test work; where they conflict, this current section describes the live integrated phone page.
+
+
 **Primary page:** [Programs + Rhythms tabs](../phone.html). The [standalone Rhythms page](../rhythms.html) remains available as a fallback.
 
 **Live GitHub Pages URL (when deployed from main/root):**
@@ -123,7 +136,7 @@ A simulated Bluefy MIDI device test validated one-step tapping, accelerated 1/5/
 
 ## Full-width Tap Tempo (current)
 
-The Rhythms panel now contains a full-width, touch-safe **TAP TEMPO** button beneath its compact four controls. Tap at least three consecutive beats; after the second tap a provisional BPM appears, and after the third the button keeps updating the BPM while tapping continues. The estimator uses the last five intertap intervals, dropping the shortest and longest if there are four or more, to reduce the effect of uneven taps. Double events under 190 ms are ignored; pauses over 2.5 seconds start a new tap sequence. The result is clamped to the RD-2000 tempo range of 5–300 BPM.
+The Rhythms panel now contains a full-width, touch-safe **TAP TEMPO** button directly under Tempo and above Rhythm volume. Tap at least three consecutive beats; after the second tap a provisional BPM appears, and after the third the button keeps updating the BPM while tapping continues. The estimator uses the last five intertap intervals, dropping the shortest and longest if there are four or more, to reduce the effect of uneven taps. Double events under 190 ms are ignored; pauses over 2.5 seconds start a new tap sequence. The result is clamped to the RD-2000 tempo range of 5–300 BPM.
 
 **No MIDI is sent during tapping.** After the last valid tap, the app waits approximately 1.2–3.8 seconds, proportional to the inferred beat interval, to avoid prematurely sending before the next beat. It then sends exactly one DT1 tempo write and performs an RQ1 readback on the shared BLE MIDI connection. The displayed numeric tempo becomes authoritative only after a matching reply. A failed or blocked write never claims verified success.
 
