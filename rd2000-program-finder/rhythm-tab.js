@@ -135,17 +135,18 @@ function applyRead(p){
  render();
 }
 async function runAction(label,job,isWrite=false){
- if(busy)return;
+ if(busy)return false;
  if(tapSession)resetTapTempo("Tap sequence canceled by another operation.");
- if(!connected()){status("actionStatus","Bluetooth is disconnected. Return to Programs and tap Connect.",false);return}
+ if(!connected()){status("actionStatus","Bluetooth is disconnected. Return to Programs and tap Connect.",false);return false}
  if(bridge&&!bridge.acquire(!isWrite)){
-  status("actionStatus",bridge.hasPendingRename()?"Finish pending Program-name WRITE verification before changing rhythms.":"The MIDI connection is busy with another operation. Retry.",false);return;
+  status("actionStatus",bridge.hasPendingRename()?"Finish pending Program-name WRITE verification before changing rhythms.":"The MIDI connection is busy with another operation. Retry.",false);return false;
  }
  setBusy(true);
- try{status("actionStatus",label+"…");await job()}
+ try{status("actionStatus",label+"…");await job();return true}
  catch(e){
-  if(isWrite||label==="Reading current rhythm"){hasRead=false;$("readFlag").textContent="Unverified · read again"}
-  status("actionStatus","Operation failed: "+e.message+(isWrite?". Values may have changed; tap Read current settings before another write.":""),false);
+  if(isWrite||label==="Reading current rhythm"){hasRead=false;$("readFlag").textContent="Unverified · reopen Rhythms"}
+  status("actionStatus","Operation failed: "+e.message+(isWrite?". The actual keyboard value may have changed; reopen Rhythms to verify.":""),false);
+  return false;
  }
  finally{setBusy(false);if(bridge)bridge.release()}
 }
@@ -186,11 +187,11 @@ function refreshVisibleRhythm(){
 }
 if(bridge)window.RD2000RhythmsAPI=Object.freeze({activate:refreshVisibleRhythm});
 async function change(key,value,label){
- if(!hasRead){status("actionStatus","First tap Read current settings to establish the keyboard state.",false);return}
+ if(!hasRead){status("actionStatus","Reopen Rhythms to read the current keyboard settings first.",false);return false}
  if(key==="pattern"&&current.mode!==1){
-  status("actionStatus","The RD-2000 is in SONG mode. Tap Switch to RHYTHM mode first.",false);return;
+  status("actionStatus","The RD-2000 is in SONG mode. Tap Switch to RHYTHM mode first.",false);return false;
  }
- await runAction("Updating "+label,async()=>{
+ return await runAction("Updating "+label,async()=>{
   await write(packet(message(0x12,addresses[key],encode(key,value))));
   await new Promise(resolve=>setTimeout(resolve,190));
   const received=await readParameter(key);
@@ -392,9 +393,9 @@ async function commitTapTempo(session){
  }
  $("tapTempo").textContent="SENDING "+bpm+" BPM…";
  $("tapTempoStatus").textContent="Applying "+bpm+" BPM to the RD-2000 and verifying…";
- await change("tempo",bpm,"Tap tempo");
+ const verified=await change("tempo",bpm,"Tap tempo");
  $("tapTempo").textContent="TAP TEMPO";
- if(hasRead&&current.tempo===bpm){
+ if(verified&&hasRead&&current.tempo===bpm){
   $("tapTempoStatus").textContent=bpm+" BPM confirmed on RD-2000. Tap again for a new tempo.";
  }else{
   $("tapTempoStatus").textContent="Could not verify tap tempo. Reopen Rhythms to reread the keyboard.";
@@ -404,13 +405,13 @@ async function commitTapTempo(session){
 function tapAt(time){
  if(!hasRead||!connected()||busy||tempoHold||!rhythmTabIsVisible())return;
  if(!Number.isFinite(time))return;
- if(tapSession&&tapSession.timer!==null)clearTimeout(tapSession.timer);
  let session=tapSession,previous=session?.times[session.times.length-1];
  const interval=previous===undefined?null:time-previous;
  if(interval!==null&&interval<TAP_MIN_INTERVAL_MS){
-  // Ignore duplicate touch/click events or accidental rapid touches.
+  // Ignore duplicate touch/click events without cancelling the commit timer.
   return;
  }
+ if(session?.timer!==null&&session?.timer!==undefined)clearTimeout(session.timer);
  if(!session||interval>TAP_MAX_GAP_MS){
   session={times:[],timer:null};
   tapSession=session;
@@ -420,12 +421,18 @@ function tapAt(time){
  if(session.times.length===1){
   $("tapTempo").textContent="TAP AGAIN";
   $("tapTempoStatus").textContent="First beat recorded. Tap at least twice more.";
+  session.timer=setTimeout(()=>{
+   if(tapSession===session)resetTapTempo("Tap 3 or more steady beats to set tempo.");
+  },4200);
   return;
  }
  const {bpm,interval:beatInterval}=estimateTapTempo(session.times);
  $("tapTempo").textContent="TAP TEMPO · "+bpm+" BPM";
  if(session.times.length<3){
   $("tapTempoStatus").textContent="About "+bpm+" BPM · tap once more to set the tempo.";
+  session.timer=setTimeout(()=>{
+   if(tapSession===session)resetTapTempo("Tap 3 or more steady beats to set tempo.");
+  },4200);
   return;
  }
  $("tapTempoStatus").textContent="Estimated "+bpm+" BPM · keep tapping or stop to send.";
