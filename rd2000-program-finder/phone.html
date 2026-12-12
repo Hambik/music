@@ -32,22 +32,32 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 .rdRename .field{margin:9px 0}.rdRename #rdNameStatus{font-size:12px;color:#bed4e6;white-space:pre-wrap}
 .rdRename #renameRD:disabled{opacity:.55}
 .note{color:var(--yellow)}a{color:#8bbdff}
+[hidden]{display:none!important}
+.mainTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px;padding:5px;border:1px solid var(--line);background:#101d2e;border-radius:15px;position:sticky;top:0;z-index:3}
+.mainTabs button{border:0;background:transparent;border-radius:10px;color:var(--dim);font-size:16px;font-weight:750;min-height:43px;padding:9px}
+.mainTabs button[aria-selected="true"]{background:#2679c8;color:#fff;box-shadow:0 2px 9px #0004}
+#rhythmPane{margin-top:8px}
+#rhythmFrame{display:block;border:0;width:100%;height:1100px;min-height:550px;background:var(--bg);border-radius:14px;overflow:hidden}
+#programChannelRow[hidden]{display:none!important}
+
+
 </style></head>
 <body><main>
 <header class="top">
-<div><div class="eyebrow">ROLAND RD-2000</div><h1>Program Finder</h1><p class="sub">Phone-only · Yamaha MD-BT01 · Bluefy</p></div>
+<div><div class="eyebrow">ROLAND RD-2000</div><h1>RD-2000 Controller</h1><p class="sub">Programs &amp; Rhythms · Yamaha MD-BT01 · Bluefy</p></div>
 <div class="tiny"><span id="dot" class="statusDot"></span><span id="connectedLabel">Offline</span></div>
 </header>
-<section class="panel" style="background:#10283a;border-color:#356c87"><div class="top"><div><strong>Import your real Program names</strong><div class="sub">Read names from the RD-2000 over Bluetooth, or import an RDS backup.</div></div><a href="./sync.html" style="font-weight:750;white-space:nowrap">Sync names ›</a></div></section>
-<section class="panel" style="background:#101f30;border-color:#42627d">
- <div class="top"><div><strong>Rhythm library & controls</strong><div class="sub">Browse 201 built-in patterns · set tempo, volume, output</div></div><a href="./rhythms.html" style="font-weight:750;white-space:nowrap">Rhythms ›</a></div>
- <p class="sub" style="margin-top:8px">Experimental. Opening Rhythms may reconnect Bluetooth in Bluefy. Pattern changes do not start/stop playback.</p>
-</section>
-<section class="panel" aria-label="Bluetooth connection">
+<nav class="mainTabs" role="tablist" aria-label="RD-2000 functions">
+ <button id="tabPrograms" role="tab" type="button" aria-controls="programPane" aria-selected="true" tabindex="0">Programs</button>
+ <button id="tabRhythms" role="tab" type="button" aria-controls="rhythmPane" aria-selected="false" tabindex="-1">Rhythms</button>
+</nav>
+<section class="panel" aria-label="Shared Bluetooth connection">
 <div class="row"><button class="primary" id="pair">Connect Bluetooth MIDI</button><button id="scanAll">Find adapter</button><button id="disconnect">Disconnect</button></div>
-<div id="connection" role="status" aria-live="polite" class="connectionStatus">Connecting to a previously authorized MD-BT01 when available. Otherwise tap Connect Bluetooth MIDI in Bluefy.</div>
-<div class="row" style="margin-top:10px"><label for="channel">Program Control Channel</label><select id="channel" aria-label="MIDI channel"></select></div>
+<div id="connection" role="status" aria-live="polite" class="connectionStatus">Reconnecting to an authorized MD-BT01 when supported. Otherwise tap Connect in Bluefy.</div>
+<div class="row" id="programChannelRow" style="margin-top:10px"><label for="channel">Program Control Channel</label><select id="channel" aria-label="MIDI channel"></select></div>
 </section>
+<div id="programPane" role="tabpanel" aria-labelledby="tabPrograms">
+<section class="panel" style="background:#10283a;border-color:#356c87"><div class="top"><div><strong>Import your real Program names</strong><div class="sub">Read names from the RD-2000 over Bluetooth, or import an RDS backup.</div></div><a href="./sync.html" style="font-weight:750;white-space:nowrap">Sync names ›</a></div></section>
 <section class="pending" id="pendingBox" hidden aria-live="polite"><strong>Program rename awaiting WRITE verification</strong><p id="pendingText"></p><div class="row"><button class="primary" id="resumePending">I pressed WRITE · verify saved name</button><button class="primary" id="retryPending" hidden>Resend name</button><button id="reopenPending">View rename</button><button id="discardPending">Dismiss pending rename</button></div></section>
 <div class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Song, memo, keyword, A-01…" autocomplete="off" spellcheck="false" aria-label="Find program"><button id="clearSearch" aria-label="Clear search">✕</button></div>
 <div class="toolbar"><label><input id="favoritesOnly" type="checkbox"> Favorites only</label><span id="count">300 programs</span></div>
@@ -65,6 +75,10 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 <p class="note">This Web Bluetooth route is experimental until confirmed on your MD-BT01. Don't rely on it as the only switching method during a live show.</p>
 </details>
 </section>
+</div>
+<div id="rhythmPane" role="tabpanel" aria-labelledby="tabRhythms" hidden>
+ <iframe id="rhythmFrame" title="RD-2000 Rhythm library and controls" loading="eager" scrolling="no"></iframe>
+</div>
 <footer class="sub" style="margin-top:20px">RD-2000 Program Finder · BLE MIDI test · <a href="https://github.com/Hambik/music/tree/main/rd2000-program-finder">Source on GitHub</a></footer>
 </main>
 <div class="modal" id="editor"><div class="dialog" role="dialog" aria-modal="true" aria-label="Edit program">
@@ -88,12 +102,49 @@ var KEY="rd2000_catalog_v1", CH_KEY="rd2000_phone_channel_v1", PENDING_KEY="rd20
 var SERVICE="03b80e5a-ede8-4b33-a751-6ce34ec4c700";
 var CHARACTERISTIC="7772e5db-3868-4112-a1a9-f2669d106bf3";
 var $=function(id){return document.getElementById(id)};
-var data=[],device=null,characteristic=null,busy=false,editIndex=null,pendingRename=null,pendingRead=null,rxSysex=[],rxInSysex=false,selectionId=0,autoRefreshTimer=null,connectingPromise=null,reconnectTimer=null,reconnectAttempt=0,wantsReconnect=true,observedDevices=new WeakSet(),observedCharacteristics=new WeakSet();
+var data=[],device=null,characteristic=null,busy=false,editIndex=null,pendingRename=null,pendingRead=null,rxSysex=[],rxInSysex=false,selectionId=0,autoRefreshTimer=null,connectingPromise=null,reconnectTimer=null,reconnectAttempt=0,wantsReconnect=true,observedDevices=new WeakSet(),observedCharacteristics=new WeakSet(),rhythmListeners=new Set(),rhythmStatusListeners=new Set(),rhythmLease=false;
 var slot=function(i){return String.fromCharCode(65+Math.floor(i/20))+"-"+String(i%20+1).padStart(2,"0")};
 var empty=function(){return Array.from({length:COUNT},function(_,i){return {index:i,name:"",memo:"",tags:"",favorite:false,nameVerifiedAt:0,nameSource:"unknown"}})};
 var valid=function(p){if(!p||!Number.isInteger(p.index)||p.index<0||p.index>=COUNT)return null;return {index:p.index,name:String(p.name||""),memo:String(p.memo||""),tags:String(p.tags||""),favorite:!!p.favorite,nameVerifiedAt:Number.isFinite(p.nameVerifiedAt)?p.nameVerifiedAt:0,nameSource:p.nameSource==="keyboard"?"keyboard":p.nameSource==="backup"?"backup":"unknown"}};
 function log(s){if(typeof console!=="undefined"&&console.debug)console.debug("[RD-2000]",s)}
-function status(msg,mode){$("connection").textContent=msg;$("dot").className="statusDot"+(mode==="on"?" on":mode==="err"?" err":"");$("connectedLabel").textContent=mode==="on"?"Connected":mode==="err"?"Check connection":"Offline";log(msg)}
+function status(msg,mode){$("connection").textContent=msg;$("dot").className="statusDot"+(mode==="on"?" on":mode==="err"?" err":"");$("connectedLabel").textContent=mode==="on"?"Connected":mode==="err"?"Check connection":"Offline";log(msg);signalRhythmConnection()}
+function signalRhythmConnection(){for(const fn of rhythmStatusListeners){try{fn(connected())}catch(e){log("Rhythm connection subscriber failed: "+e.message)}}}
+function selectTab(tab){
+ if(tab!=="programs"&&tab!=="rhythms")return;
+ if(busy)return; // Keep the same MIDI owner during an active transfer.
+ var rhythms=tab==="rhythms";
+ $("programPane").hidden=rhythms;
+ $("rhythmPane").hidden=!rhythms;
+ $("programChannelRow").hidden=rhythms;
+ $("tabPrograms").setAttribute("aria-selected",String(!rhythms));
+ $("tabRhythms").setAttribute("aria-selected",String(rhythms));
+ $("tabPrograms").setAttribute("tabindex",rhythms?"-1":"0");
+ $("tabRhythms").setAttribute("tabindex",rhythms?"0":"-1");
+ if(rhythms&&!$("rhythmFrame").getAttribute("src"))$("rhythmFrame").src="./rhythms.html?embedded=1";
+ if(window.scrollTo)window.scrollTo({top:0,behavior:"instant"});
+}
+$("tabPrograms").addEventListener("click",function(){selectTab("programs")});
+$("tabRhythms").addEventListener("click",function(){selectTab("rhythms")});
+for(const item of [["tabPrograms","programs","rhythms"],["tabRhythms","rhythms","programs"]]){
+ $(item[0]).addEventListener("keydown",function(evt){
+  if(evt.key==="ArrowLeft"||evt.key==="ArrowRight"){
+   evt.preventDefault();
+   var next=evt.key==="ArrowRight"?item[2]:item[2];
+   selectTab(next);
+   $(next==="rhythms"?"tabRhythms":"tabPrograms").focus();
+  }
+ });
+}
+window.RD2000Bridge=Object.freeze({
+ connected:function(){return connected()},
+ connect:function(){return connect(false)},
+ write:function(packet){return writeMidi(packet)},
+ subscribe:function(fn){rhythmListeners.add(fn);return function(){rhythmListeners.delete(fn)}},
+ subscribeConnection:function(fn){rhythmStatusListeners.add(fn);return function(){rhythmStatusListeners.delete(fn)}},
+ acquire:function(){if(busy||pendingRename||!connected())return false;busy=true;rhythmLease=true;return true},
+ release:function(){if(rhythmLease){busy=false;rhythmLease=false}},
+ hasPendingRename:function(){return !!pendingRename}
+});
 function load(){data=empty();try{var j=JSON.parse(localStorage.getItem(KEY)||"null");if(j&&j.version===1&&Array.isArray(j.programs))j.programs.forEach(function(p){var v=valid(p);if(v)data[v.index]=v})}catch(e){log("Cannot read saved labels: "+e.message)}
 try{var channel=Number(localStorage.getItem(CH_KEY));if(channel>=1&&channel<=16)$("channel").value=String(channel)}catch(e){}
 try{var pending=JSON.parse(localStorage.getItem(PENDING_KEY)||"null");if(pending&&Number.isInteger(pending.index)&&pending.index>=0&&pending.index<300&&typeof pending.name==="string")pendingRename=pending}catch(e){log("Pending rename restore failed: "+e.message)}
@@ -349,6 +400,7 @@ function readCurrentName(timeoutMs){
  });
 }
 function onNotify(event){
+ for(const fn of rhythmListeners){try{fn(event)}catch(e){log("Rhythm MIDI listener failed: "+e.message)}}
  var val=event.target.value,bytes=new Uint8Array(val.buffer,val.byteOffset,val.byteLength),p=1;
  // BLE MIDI framing: timestamp header followed by an optional timestamp-low.
  if(!rxInSysex&&bytes.length>1&&(bytes[1]&0x80))p=2;
