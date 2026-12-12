@@ -11,7 +11,7 @@
 main{max-width:700px;margin:auto;padding:18px 14px calc(60px + env(safe-area-inset-bottom))}
 h1{font-size:25px;margin:0 0 3px;letter-spacing:-.025em}h2{font-size:16px;margin:0 0 9px}.sub{color:var(--dim);font-size:12px;margin:0}
 .panel{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:14px;margin-top:14px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px}.connectionActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}.connectionActions button{min-height:39px;padding:8px 9px;font-size:12px}.connectionCheck{border-color:#436488;background:#162e46;white-space:nowrap}.reloadButton{white-space:nowrap}.eyebrow{font-size:10px;color:var(--blue);font-weight:800;letter-spacing:.18em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.connectionActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}.connectionActions button{min-height:39px;padding:8px 9px;font-size:12px}.connectionCheck{border-color:#436488;background:#162e46;white-space:nowrap}.reloadButton{white-space:nowrap}.eyebrow{font-size:10px;color:var(--blue);font-weight:800;letter-spacing:.18em}
 .statusDot{width:9px;height:9px;border-radius:50%;background:#7e879a;display:inline-block;margin-right:5px}.statusDot.on{background:#51d8a0}.statusDot.err{background:#f0a26b}
 button,select,input,textarea{font:inherit;color:var(--ink);border-radius:11px}button{background:var(--card2);border:1px solid var(--line);padding:12px 13px;cursor:pointer;min-height:44px}button:disabled{opacity:.6}button.primary{background:#287dcb;border-color:#358adc;color:white;font-weight:750}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row>*{flex-shrink:0}.fill{flex:1}.tiny{font-size:12px}.connectionStatus{font-size:13px;color:var(--dim);margin:10px 0 0;overflow-wrap:anywhere}.connectionStatus strong{color:var(--ink)}
 .search{border:1px solid #52759b;background:#101d2e;border-radius:14px;padding:8px 11px;margin:16px 0 9px;display:flex;align-items:center;gap:9px}.search input{border:0;background:none;outline:none;flex:1;width:100%;font-size:19px;min-width:0;padding:7px 0}.search button{padding:5px;min-height:30px;border:0;background:none}
@@ -434,9 +434,10 @@ async function connect(unfiltered){
    var next=await navigator.bluetooth.requestDevice(options);
    await attachDevice(next);
   }catch(err){
-   characteristic=null;status("Connection failed: "+err.message+". Tap Connect to retry.","err");
+   characteristic=null;status("Connection failed: "+err.message+". Tap Pair MD-BT01 to retry.","err");
   }
  })();
+ syncBluetoothButtons();
  try{await connectingPromise}finally{connectingPromise=null;syncBluetoothButtons();if(wantsReconnect&&!connected()&&device)scheduleReconnect()}
 }
 async function reconnectKnownDevice(){
@@ -457,6 +458,7 @@ async function reconnectKnownDevice(){
    await attachDevice(found);
   }catch(e){characteristic=null;status("Bluetooth adapter not ready; retrying while Bluefy is open. Use Check connection to retry now.","err")}
  })();
+ syncBluetoothButtons();
  try{await connectingPromise}finally{connectingPromise=null;syncBluetoothButtons();
   if(wantsReconnect&&!connected()&&device)scheduleReconnect()
  }
