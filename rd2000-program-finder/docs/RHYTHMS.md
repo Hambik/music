@@ -120,3 +120,13 @@ The button's `touch-action: none`, disabled text selection/touch callout, pointe
 The controller holds the **single shared MIDI lease** during a continuous press, performs one Roland DT1 write followed by RQ1 readback at a time, and coalesces successive desired values while Bluetooth commands are in flight. After release, it flushes and verifies the last desired BPM before releasing the lease. This keeps writes bounded and avoids concurrent BLE packets even during accelerated input. If a response fails, it marks rhythm state unverified and requests a fresh read on reopening Rhythms.
 
 A simulated Bluefy MIDI device test validated one-step tapping, accelerated 1/5/10 phases, touchmove cancellation, final target verification, packet length limits, and zero disconnections. The touch behavior should still be checked on the actual iPhone because physical iOS gesture handling cannot be fully simulated.
+
+## Full-width Tap Tempo (current)
+
+The Rhythms panel now contains a full-width, touch-safe **TAP TEMPO** button beneath its compact four controls. Tap at least three consecutive beats; after the second tap a provisional BPM appears, and after the third the button keeps updating the BPM while tapping continues. The estimator uses the last five intertap intervals, dropping the shortest and longest if there are four or more, to reduce the effect of uneven taps. Double events under 190 ms are ignored; pauses over 2.5 seconds start a new tap sequence. The result is clamped to the RD-2000 tempo range of 5–300 BPM.
+
+**No MIDI is sent during tapping.** After the last valid tap, the app waits approximately 1.2–3.8 seconds, proportional to the inferred beat interval, to avoid prematurely sending before the next beat. It then sends exactly one DT1 tempo write and performs an RQ1 readback on the shared BLE MIDI connection. The displayed numeric tempo becomes authoritative only after a matching reply. A failed or blocked write never claims verified success.
+
+Touch interactions use Pointer Events with touch fallback. Touch scrolling, text selection, browser gestures and long-press callouts are suppressed on the button. The sequence is canceled without writing when leaving Rhythms, losing Bluetooth, using the ± buttons, or starting another operation. Fewer than three taps expire without sending a tempo. The controller retains its existing hold-to-accelerate tempo buttons and typed BPM input.
+
+Simulated tests covered a steady 120-BPM sequence, no MIDI writes while tapping, duplicate event rejection without losing the send timer, a single final DT1 + RQ1 verification, tab-exit cancellation, and unchanged shared Bluetooth connectivity. Real iPhone/Bluefy touch testing is still required.
