@@ -4,6 +4,15 @@
 
 **Status:** Source prototype (not yet compiled with Xcode or verified on a physical RD-2000/Bluetooth adapter).
 
+
+## iPhone-only: no Xcode required (experimental)
+
+**[Open phone-first program selector](phone.html)** — searchable list, favorites, large one-tap Program selection, and direct Yamaha MD-BT01 BLE-MIDI support in the **Bluefy** browser. When GitHub Pages publishes from main/root, the expected HTTPS URL is:
+
+https://hambik.github.io/music/rd2000-program-finder/phone.html
+
+See **[phone-only setup and testing](PHONE_ONLY_SETUP.md)** for pairing, RD-2000 Program Control Channel, and troubleshooting. The browser path is **not yet verified against a physical MD-BT01 and RD-2000**, and GitHub Pages publication must be enabled/configured separately.
+
 ## Start here
 
 - [Requirements](docs/REQUIREMENTS.md) — original problem, supported scope and acceptance criteria.
