@@ -42,7 +42,12 @@ label{font-size:12px;color:var(--muted)}small{font-size:12px;color:var(--muted)}
 details.summary-note{font-size:12px;color:var(--muted);margin-top:10px}
 details.summary-note summary{cursor:pointer}
 @media(max-width:390px){.compact-controls{grid-template-columns:1fr}.tempo-adjust input{width:90px}}
-@media(min-width:550px){main{padding-top:25px}}
+.embedded .header,.embedded section[aria-label="Bluetooth MIDI"]{display:none}
+html.embedded,html.embedded body{overflow:hidden}
+.embedded body,.embedded main{background:var(--bg)}
+.embedded main{padding:2px 0 35px;max-width:100%}
+.embedded .panel:first-of-type{margin-top:2px}
+@media(min-width:550px){main{padding-top:25px}.embedded main{padding-top:2px}}
 </style>
 </head>
 <body><main>
@@ -120,6 +125,11 @@ details.summary-note summary{cursor:pointer}
 <script>
 (function(){
 "use strict";
+// In Program Finder, this screen runs in a same-origin iframe and uses the
+// parent page's BLE-MIDI session. Never open a second GATT connection.
+const embedded=(()=>{try{return window.parent!==window&&!!window.parent.RD2000Bridge}catch(e){return false}})();
+const bridge=embedded?window.parent.RD2000Bridge:null;
+if(embedded)document.documentElement.classList.add("embedded");
 const $=id=>document.getElementById(id);
 const SERVICE="03b80e5a-ede8-4b33-a751-6ce34ec4c700";
 const CHAR="7772e5db-3868-4112-a1a9-f2669d106bf3";
@@ -139,7 +149,7 @@ function connection(on,msg){
  if(msg)status("connection",msg,on);
  updateControls();
 }
-function connected(){return !!(device&&device.gatt&&device.gatt.connected&&ch)}
+function connected(){return bridge?bridge.connected():!!(device&&device.gatt&&device.gatt.connected&&ch)}
 function stopReconnect(){if(reconnectTimer!==null){clearTimeout(reconnectTimer);reconnectTimer=null}}
 function scheduleReconnect(){
  if(!wantsReconnect||connected()||connectingPromise||reconnectTimer!==null||document.visibilityState==="hidden")return;
@@ -174,6 +184,7 @@ async function attach(d){
  connection(true,"Connected. Select Read current settings to inspect the rhythm. No commands have been sent.");
 }
 async function connect(){
+ if(bridge)return bridge.connect();
  if(connected()||connectingPromise)return;
  if(!navigator.bluetooth?.requestDevice){connection(false,"Web Bluetooth unavailable. Open this page in the Bluefy browser.");return}
  wantsReconnect=true;stopReconnect();
@@ -184,6 +195,7 @@ async function connect(){
  try{await connectingPromise}finally{connectingPromise=null;if(wantsReconnect&&!connected()&&device)scheduleReconnect()}
 }
 async function reconnectKnownDevice(){
+ if(bridge)return;
  if(!wantsReconnect||connected()||connectingPromise||busy||document.visibilityState==="hidden")return;
  connectingPromise=(async()=>{
   try{
@@ -201,6 +213,7 @@ async function reconnectKnownDevice(){
 }
 $("connect").onclick=connect;
 $("disconnect").onclick=()=>{
+ if(bridge){status("actionStatus","Use Disconnect in Program Finder to close the shared Bluetooth connection.");return}
  wantsReconnect=false;stopReconnect();try{localStorage.setItem(BT_AUTO_KEY,"false")}catch(e){}
  ch=null;cancelPending("Disconnected by user");
  if(device?.gatt?.connected)device.gatt.disconnect();
@@ -219,6 +232,7 @@ function message(command,address,data){
  bytes.push(sum(address.concat(data)),0xf7);return bytes;
 }
 async function write(packetData){
+ if(bridge)return bridge.write(packetData);
  if(!connected())throw Error("MD-BT01 disconnected");
  if(ch.properties.writeWithoutResponse&&ch.writeValueWithoutResponse)await ch.writeValueWithoutResponse(packetData);
  else if(ch.properties.write&&ch.writeValueWithResponse)await ch.writeValueWithResponse(packetData);
@@ -316,14 +330,17 @@ function applyRead(p){
 }
 async function runAction(label,job,isWrite=false){
  if(busy)return;
- if(!connected()){status("actionStatus","Connect MD-BT01 first.",false);return}
+ if(!connected()){status("actionStatus","Bluetooth is disconnected. Return to Programs and tap Connect.",false);return}
+ if(bridge&&!bridge.acquire()){
+  status("actionStatus",bridge.hasPendingRename()?"Finish pending Program-name WRITE verification before changing rhythms.":"The MIDI connection is busy with another operation. Retry.",false);return;
+ }
  setBusy(true);
  try{status("actionStatus",label+"…");await job()}
  catch(e){
   if(isWrite||label==="Reading current rhythm"){hasRead=false;$("readFlag").textContent="Unverified · read again"}
   status("actionStatus","Operation failed: "+e.message+(isWrite?". Values may have changed; tap Read current settings before another write.":""),false);
  }
- finally{setBusy(false)}
+ finally{setBusy(false);if(bridge)bridge.release()}
 }
 $("readCurrent").onclick=()=>runAction("Reading current rhythm",async()=>{
  const p={};
@@ -433,7 +450,32 @@ if(typeof document.addEventListener==="function")document.addEventListener("visi
 if(typeof window.addEventListener==="function")window.addEventListener("pageshow",()=>{
  if(wantsReconnect&&!connected())reconnectKnownDevice();
 });
-if(wantsReconnect)reconnectKnownDevice();
+if(bridge){
+ // The owner page remains alive when switching tabs, maintaining one BLE session.
+ // Fit the embedded view to its contents so the phone uses one scroll surface.
+ const resizeParentFrame=()=>{
+  try{
+   const frame=window.frameElement,content=document.querySelector("main");
+   if(frame&&content){
+    const measured=Math.max(content.scrollHeight,content.getBoundingClientRect().height);
+    if(Number.isFinite(measured)&&measured>100)frame.style.height=Math.ceil(measured+18)+"px";
+   }
+  }catch(e){log("Cannot resize embedded rhythm view: "+e.message)}
+ };
+ if(typeof ResizeObserver!=="undefined"){
+  const watcher=new ResizeObserver(resizeParentFrame);
+  watcher.observe(document.querySelector("main"));
+ }
+ if(window.addEventListener)window.addEventListener("load",resizeParentFrame);
+ setTimeout(resizeParentFrame,40);
+ // Parent forwards notifications to this view; no second GATT connection is made.
+ bridge.subscribe(notify);
+ bridge.subscribeConnection(function(on){
+  if(!on){hasRead=false;$("readFlag").textContent="Reconnect · read again"}
+  connection(on,on?"Using shared MD-BT01 connection. Tap Read current settings.":"Bluetooth disconnected. Return to Programs to connect.");
+ });
+ connection(bridge.connected(),bridge.connected()?"Using the Program Finder Bluetooth connection.":"Return to Programs and connect the MD-BT01.");
+}else if(wantsReconnect)reconnectKnownDevice();
 })();
 </script>
 </body></html>
