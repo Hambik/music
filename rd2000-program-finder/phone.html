@@ -236,6 +236,10 @@ function selectTab(tab){
  $("tabRhythms").setAttribute("aria-selected",String(rhythms));
  $("tabPrograms").setAttribute("tabindex",rhythms?"-1":"0");
  $("tabRhythms").setAttribute("tabindex",rhythms?"0":"-1");
+ if(!rhythms){
+  var rhythmAPI=window.RD2000RhythmsAPI;
+  if(rhythmAPI&&typeof rhythmAPI.deactivate==="function")rhythmAPI.deactivate();
+ }
  if(rhythms){
   // Rhythm controls are now in THIS document. Auto-read via our single MIDI
   // connection; neither an iframe nor page navigation is involved.
