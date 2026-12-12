@@ -23,6 +23,19 @@ Live page (when GitHub Pages deploys from main/root): https://hambik.github.io/m
 
 References: [Roland MIDI Implementation, pp. 9–10 and 16](https://static.roland.com/assets/media/pdf/RD-2000_MIDI_Imple_eng01_W.pdf), [Roland Sound List factory names](https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf), [RD-2000 RDS file format community reverse engineering](https://rolandclan.com/forum/t/59409-rd-2000-sysex-vs-rds-file), [RD-2000 Editor name-fetch demonstration](https://stuartpryer.co.uk/rd2000.pdf).
 
+## Rename a Program from the phone (experimental)
+
+In [phone.html](phone.html), tap the pencil next to a Program. The editor has two different name fields:
+
+- **Song / Program name**: local search label, can be longer than 16 characters, stored only on the phone.
+- **Keyboard name**: 1–16 printable ASCII characters sent to the RD-2000 temporary Program memory over the working Yamaha MD-BT01 connection.
+
+Tap **Send name to keyboard** after connecting Bluetooth. The app confirms before recalling the slot, because recalling another Program discards unsaved temporary keyboard changes. It then transmits four Roland Data Set 1 (DT1) SysEx messages, each containing four name bytes, sized for 20-byte BLE MIDI packets. This is an **experimental, untested hardware write**; verify the name on a noncritical Program before relying on it.
+
+**IMPORTANT:** This operation is **not a permanent save**. To save it in the RD-2000 Program memory, press the RD-2000's physical **WRITE** button and confirm the destination and confirmation dialogs. There is **no documented remote Program WRITE SysEx command**. After saving, use [sync.html](sync.html) to read the keyboard name back, confirming the stored Program reflects the change. Press **Save** in the phone editor separately if you also edited the local search label or memo.
+
+References: [Roland MIDI Implementation](https://static.roland.com/assets/media/pdf/RD-2000_MIDI_Imple_eng01_W.pdf), and the [Roland Clan discussion of hardware WRITE](https://rolandclan.com/forum/t/55731-windows-and-mac-editor-for-rd2000?page=7).
+
 ## Start here
 
 - [Requirements](docs/REQUIREMENTS.md) — original problem, supported scope and acceptance criteria.
