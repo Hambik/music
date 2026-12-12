@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>RD-2000 · Phone Program Selector</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--card:#162235;--card2:#1c2b41;--line:#31405a;--ink:#f3f6fa;--dim:#9eafc6;--blue:#6eb0ff;--green:#83e6ae;--yellow:#f5ce76;--red:#ff9e9e}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:700px;margin:auto;padding:18px 14px calc(60px + env(safe-area-inset-bottom))}
+h1{font-size:25px;margin:0 0 3px;letter-spacing:-.025em}h2{font-size:16px;margin:0 0 9px}.sub{color:var(--dim);font-size:12px;margin:0}
+.panel{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:14px;margin-top:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}.eyebrow{font-size:10px;color:var(--blue);font-weight:800;letter-spacing:.18em}
+.statusDot{width:9px;height:9px;border-radius:50%;background:#7e879a;display:inline-block;margin-right:5px}.statusDot.on{background:#51d8a0}.statusDot.err{background:#f0a26b}
+button,select,input,textarea{font:inherit;color:var(--ink);border-radius:11px}button{background:var(--card2);border:1px solid var(--line);padding:12px 13px;cursor:pointer;min-height:44px}button:disabled{opacity:.6}button.primary{background:#287dcb;border-color:#358adc;color:white;font-weight:750}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row>*{flex-shrink:0}.fill{flex:1}.tiny{font-size:12px}.connectionStatus{font-size:13px;color:var(--dim);margin:10px 0 0;overflow-wrap:anywhere}.connectionStatus strong{color:var(--ink)}
+.search{border:1px solid #52759b;background:#101d2e;border-radius:14px;padding:8px 11px;margin:16px 0 9px;display:flex;align-items:center;gap:9px}.search input{border:0;background:none;outline:none;flex:1;width:100%;font-size:19px;min-width:0;padding:7px 0}.search button{padding:5px;min-height:30px;border:0;background:none}
+#results{display:grid;gap:9px}.item{border:1px solid var(--line);background:var(--card);border-radius:15px;display:flex;min-height:75px;align-items:stretch;overflow:hidden}
+.pick{flex:1;min-width:0;text-align:left;border:0;border-radius:0;background:transparent;padding:12px;display:flex;gap:10px;align-items:center}
+.slot{font:800 12px ui-monospace,monospace;color:var(--blue);border:1px solid #426184;border-radius:8px;padding:7px 6px;min-width:52px;text-align:center}
+.info{min-width:0;flex:1}.name{font-size:17px;font-weight:700;line-height:1.22;overflow-wrap:anywhere}.memo{font-size:12px;color:var(--dim);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:320px;margin-top:4px}.arrow{font-weight:800;color:var(--green);font-size:19px}
+.tools{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:5px 8px;gap:3px;border-left:1px solid var(--line)}.tools button{min-height:28px;border:0;background:none;padding:1px 6px;font-size:19px}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:7px 1px 12px;color:var(--dim);font-size:12px}label{color:var(--dim)}input[type=checkbox]{accent-color:#68b4ff}
+small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:pointer;color:#c2d8f4;padding:6px 0}details p{margin:8px 0}
+.modal{position:fixed;inset:0;background:#000d;z-index:5;display:none;align-items:center;justify-content:center;padding:14px}.modal.open{display:flex}.dialog{width:100%;max-width:480px;max-height:92vh;overflow:auto;border-radius:18px;background:#172338;border:1px solid #506181;padding:18px}.field{display:grid;gap:5px;margin:12px 0}.field input,.field textarea{width:100%;border:1px solid #405875;background:#0d1729;padding:12px}.field textarea{resize:vertical;min-height:72px}.dialog footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+#log{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 ui-monospace,monospace;color:#97a9bf;max-height:140px;overflow-y:auto}
+.note{color:var(--yellow)}a{color:#8bbdff}
+</style></head>
+<body><main>
+<header class="top">
+<div><div class="eyebrow">ROLAND RD-2000</div><h1>Program Finder</h1><p class="sub">Phone-only · Yamaha MD-BT01 · Bluefy</p></div>
+<div class="tiny"><span id="dot" class="statusDot"></span><span id="connectedLabel">Offline</span></div>
+</header>
+<section class="panel" aria-label="Bluetooth connection">
+<div class="row"><button class="primary" id="pair">Connect Bluetooth MIDI</button><button id="scanAll">Scan all devices</button><button id="disconnect">Disconnect</button></div>
+<div id="connection" role="status" aria-live="polite" class="connectionStatus">Not connected. Open this page in <strong>Bluefy</strong>, turn on the RD-2000 with both MD-BT01 plugs connected, then tap Connect.</div>
+<div class="row" style="margin-top:10px"><label for="channel">Program Control Channel</label><select id="channel" aria-label="MIDI channel"></select></div>
+</section>
+<div class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Song, memo, keyword, A-01…" autocomplete="off" spellcheck="false" aria-label="Find program"><button id="clearSearch" aria-label="Clear search">✕</button></div>
+<div class="toolbar"><label><input id="favoritesOnly" type="checkbox"> Favorites only</label><span id="count">300 programs</span></div>
+<div id="results" aria-label="Programs"></div>
+<section class="panel">
+<h2>Catalog backup and editing</h2><div class="row"><button id="export">Export JSON</button><button id="import">Import JSON</button><input hidden type="file" accept=".json,application/json" id="file"><button id="reset">Clear my labels</button></div>
+<p class="sub" style="margin-top:9px">Tap a Program row to send it. Use the pencil to edit its searchable name and memo. Labels are stored on this phone in Bluefy, not in the piano.</p>
+</section>
+<section class="panel">
+<details><summary>Keyboard setup & first test</summary>
+<p>1. Connect the Yamaha MD-BT01 to the RD-2000's MIDI IN and MIDI OUT terminals, following Yamaha's arrow markings, and power on the piano.</p>
+<p>2. On the RD-2000, set <strong>MENU → SYSTEM → Program Control Channel = 16</strong> (or match the channel selected above), then WRITE to save.</p>
+<p>3. Turn on iPhone Bluetooth. In <strong>Bluefy</strong>, open this HTTPS page. Tap <strong>Connect Bluetooth MIDI</strong> and choose MD-BT01. If it doesn't appear, try <strong>Scan all devices</strong>.</p>
+<p>4. Tap <strong>A-01</strong>, then <strong>A-02</strong>. Watch the RD-2000's display for the Program change. Sending MIDI is not confirmation that the keyboard received it.</p>
+<p class="note">This Web Bluetooth route is experimental until confirmed on your MD-BT01. Don't rely on it as the only switching method during a live show.</p>
+</details>
+<details><summary>Diagnostic log</summary><div id="log">Ready.</div></details>
+</section>
+<footer class="sub" style="margin-top:20px">RD-2000 Program Finder · BLE MIDI test · <a href="https://github.com/Hambik/music/tree/main/rd2000-program-finder">Source on GitHub</a></footer>
+</main>
+<div class="modal" id="editor"><div class="dialog" role="dialog" aria-modal="true" aria-label="Edit program">
+<div class="eyebrow" id="editSlot">A-01</div><h2 style="margin-top:6px">Name your Program</h2>
+<div class="field"><label for="editName">Song / Program name</label><input id="editName" maxlength="140"></div>
+<div class="field"><label for="editMemo">Stage cue or memo</label><textarea id="editMemo" maxlength="3000"></textarea></div>
+<div class="field"><label for="editTags">Search keywords</label><input id="editTags" maxlength="400"></div>
+<label><input type="checkbox" id="editFav"> Favorite</label>
+<footer><button id="cancel">Cancel</button><button class="primary" id="save">Save</button></footer>
+</div></div>
+<script>
+(function(){
+"use strict";
+var KEY="rd2000_catalog_v1", CH_KEY="rd2000_phone_channel_v1", COUNT=300;
+var SERVICE="03b80e5a-ede8-4b33-a751-6ce34ec4c700";
+var CHARACTERISTIC="7772e5db-3868-4112-a1a9-f2669d106bf3";
+var $=function(id){return document.getElementById(id)};
+var data=[],device=null,characteristic=null,busy=false,editIndex=null;
+var slot=function(i){return String.fromCharCode(65+Math.floor(i/20))+"-"+String(i%20+1).padStart(2,"0")};
+var empty=function(){return Array.from({length:COUNT},function(_,i){return {index:i,name:"",memo:"",tags:"",favorite:false}})};
+var valid=function(p){if(!p||!Number.isInteger(p.index)||p.index<0||p.index>=COUNT)return null;return {index:p.index,name:String(p.name||""),memo:String(p.memo||""),tags:String(p.tags||""),favorite:!!p.favorite}};
+function log(s){var line=new Date().toLocaleTimeString()+"  "+s;console.log(line);var el=$("log");el.textContent=line+"\n"+el.textContent.slice(0,2700)}
+function status(msg,mode){$("connection").textContent=msg;$("dot").className="statusDot"+(mode==="on"?" on":mode==="err"?" err":"");$("connectedLabel").textContent=mode==="on"?"Connected":mode==="err"?"Check connection":"Offline";log(msg)}
+function load(){data=empty();try{var j=JSON.parse(localStorage.getItem(KEY)||"null");if(j&&j.version===1&&Array.isArray(j.programs))j.programs.forEach(function(p){var v=valid(p);if(v)data[v.index]=v})}catch(e){log("Cannot read saved labels: "+e.message)}
+try{var channel=Number(localStorage.getItem(CH_KEY));if(channel>=1&&channel<=16)$("channel").value=String(channel)}catch(e){}}
+function saveCatalog(){try{localStorage.setItem(KEY,JSON.stringify({version:1,programs:data}))}catch(e){alert("Browser storage unavailable; export your catalog to a file.")}}
+function matches(p,q){var s=(slot(p.index)+" "+p.name+" "+p.memo+" "+p.tags).toLocaleLowerCase();return q.split(/\s+/).every(function(token){return s.indexOf(token)!==-1})}
+function render(){
+ var q=$("search").value.trim().toLocaleLowerCase(), fav=$("favoritesOnly").checked;
+ var items=data.filter(function(p){return (!fav||p.favorite)&&matches(p,q)}).sort(function(a,b){return Number(b.favorite)-Number(a.favorite)||a.index-b.index});
+ $("count").textContent=items.length+" / 300";
+ var root=$("results");root.textContent="";
+ if(!items.length){var emptyP=document.createElement("p");emptyP.textContent="No matching programs.";root.appendChild(emptyP);return}
+ var frag=document.createDocumentFragment();
+ items.forEach(function(p){
+  var item=document.createElement("div");item.className="item";
+  var pick=document.createElement("button");pick.className="pick";pick.type="button";pick.setAttribute("aria-label","Send Program "+slot(p.index));
+  var label=document.createElement("span");label.className="slot";label.textContent=slot(p.index);
+  var inf=document.createElement("span");inf.className="info";
+  var name=document.createElement("div");name.className="name";name.textContent=p.name.trim()||"Program "+slot(p.index);
+  inf.appendChild(name);
+  if(p.memo){var memo=document.createElement("div");memo.className="memo";memo.textContent=p.memo;inf.appendChild(memo)}
+  var arr=document.createElement("span");arr.className="arrow";arr.textContent="▶";
+  pick.appendChild(label);pick.appendChild(inf);pick.appendChild(arr);
+  pick.addEventListener("click",function(){$("search").blur();sendProgram(p.index)});
+  var tools=document.createElement("div");tools.className="tools";
+  var star=document.createElement("button");star.type="button";star.textContent=p.favorite?"★":"☆";star.setAttribute("aria-label","Toggle favorite "+slot(p.index));star.addEventListener("click",function(){p.favorite=!p.favorite;saveCatalog();render()});
+  var edit=document.createElement("button");edit.type="button";edit.textContent="✎";edit.setAttribute("aria-label","Edit "+slot(p.index));edit.addEventListener("click",function(){openEdit(p.index)});
+  tools.appendChild(star);tools.appendChild(edit);item.appendChild(pick);item.appendChild(tools);frag.appendChild(item);
+ });root.appendChild(frag);
+}
+function openEdit(i){editIndex=i;var p=data[i];$("editSlot").textContent="PROGRAM "+slot(i);$("editName").value=p.name;$("editMemo").value=p.memo;$("editTags").value=p.tags;$("editFav").checked=p.favorite;$("editor").classList.add("open");$("editName").focus()}
+function closeEdit(){$("editor").classList.remove("open");editIndex=null}
+$("save").addEventListener("click",function(){if(editIndex===null)return;var p=data[editIndex];p.name=$("editName").value;p.memo=$("editMemo").value;p.tags=$("editTags").value;p.favorite=$("editFav").checked;saveCatalog();closeEdit();render()});
+$("cancel").addEventListener("click",closeEdit);$("editor").addEventListener("click",function(e){if(e.target===$("editor"))closeEdit()});
+$("search").addEventListener("input",render);$("favoritesOnly").addEventListener("change",render);
+$("clearSearch").addEventListener("click",function(){$("search").value="";render()});
+$("channel").innerHTML=Array.from({length:16},function(_,i){return '<option value="'+(i+1)+'"'+(i===15?' selected':'')+'>Channel '+(i+1)+'</option>'}).join("");
+$("channel").addEventListener("change",function(){try{localStorage.setItem(CH_KEY,$("channel").value)}catch(e){}});
+function channel(){return Number($("channel").value)||16}
+function midiMessages(i){return [[0xb0+channel()-1,0,84],[0xb0+channel()-1,32,64+Math.floor(i/128)],[0xc0+channel()-1,i%128]]}
+function blePacket(i){
+ var ms=Math.floor(performance.now())%8192;
+ var head=0x80|((ms>>7)&0x3f),low=0x80|(ms&0x7f),m=midiMessages(i);
+ return new Uint8Array([head,low,m[0][0],m[0][1],m[0][2],low,m[1][0],m[1][1],m[1][2],low,m[2][0],m[2][1]]);
+}
+async function connect(unfiltered){
+ if(!navigator.bluetooth||!navigator.bluetooth.requestDevice){status("Web Bluetooth isn't available here. Open this HTTPS page inside the Bluefy iPhone browser.", "err");return}
+ try{
+  status("Choose your Yamaha MD-BT01 in the Bluetooth picker…");
+  var options=unfiltered?{acceptAllDevices:true,optionalServices:[SERVICE]}:{filters:[{services:[SERVICE]}],optionalServices:[SERVICE]};
+  var next=await navigator.bluetooth.requestDevice(options);
+  if(device&&device.gatt&&device.gatt.connected)device.gatt.disconnect();
+  device=next;device.addEventListener("gattserverdisconnected",function(){if(device===next){characteristic=null;status("Bluetooth disconnected. Tap Connect to reconnect.","err")}});
+  status("Connecting to "+(device.name||"Bluetooth MIDI device")+"…");
+  var server=await device.gatt.connect();
+  var service=await server.getPrimaryService(SERVICE);
+  characteristic=await service.getCharacteristic(CHARACTERISTIC);
+  if(!characteristic.properties.write&&!characteristic.properties.writeWithoutResponse)throw Error("Bluetooth MIDI characteristic is not writable");
+  status("Bluetooth connected to "+(device.name||"MD-BT01")+". Tap a Program to send it.","on");
+ }catch(err){characteristic=null;status("Connection failed: "+err.message,"err")}
+}
+$("pair").addEventListener("click",function(){connect(false)});
+$("scanAll").addEventListener("click",function(){connect(true)});
+$("disconnect").addEventListener("click",function(){if(device&&device.gatt&&device.gatt.connected)device.gatt.disconnect();characteristic=null;status("Disconnected.")});
+async function sendProgram(i){
+ if(busy)return;
+ if(!characteristic||!device||!device.gatt||!device.gatt.connected){status("Connect your MD-BT01 in Bluefy before selecting a Program.","err");return}
+ busy=true;
+ try{
+  var packet=blePacket(i);
+  if(characteristic.properties.writeWithoutResponse&&typeof characteristic.writeValueWithoutResponse==="function"){await characteristic.writeValueWithoutResponse(packet)}
+  else if(characteristic.properties.write&&typeof characteristic.writeValueWithResponse==="function"){await characteristic.writeValueWithResponse(packet)}
+  else if(typeof characteristic.writeValue==="function"){await characteristic.writeValue(packet)}
+  else throw Error("Browser does not support characteristic write");
+  status("Sent "+slot(i)+(data[i].name?" · "+data[i].name:"")+" (Ch "+channel()+"). Check the piano display; MIDI has no acknowledgment.","on");
+ }catch(err){status("Could not send "+slot(i)+": "+err.message,"err")}
+ finally{busy=false}
+}
+$("export").addEventListener("click",function(){
+ var blob=new Blob([JSON.stringify({version:1,programs:data},null,2)],{type:"application/json"});
+ var u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download="RD2000-Programs.json";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},3000);
+});
+$("import").addEventListener("click",function(){$("file").click()});
+$("file").addEventListener("change",async function(e){
+ var file=e.target.files&&e.target.files[0];if(!file)return;
+ try{var j=JSON.parse(await file.text());if(j.version!==1||!Array.isArray(j.programs))throw Error("Invalid v1 catalog");
+  var next=empty();j.programs.forEach(function(p){var v=valid(p);if(v)next[v.index]=v});
+  data=next;saveCatalog();render();status("Imported catalog from "+file.name+".");
+ }catch(err){alert("Import failed: "+err.message)}e.target.value="";
+});
+$("reset").addEventListener("click",function(){if(confirm("Clear all 300 local Program names, memos and favorites? Export first if needed.")){data=empty();saveCatalog();render()}});
+load();render();
+log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+Boolean(window.isSecureContext));
+})();
+</script></body></html>
