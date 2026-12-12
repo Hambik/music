@@ -54,7 +54,7 @@
     return "Standard 1";
   }
   function groupAt(i){
-    if(i>=190)return "Metronome";
+    if(i===0||i>=190)return "Metronome";
     if(i>=183)return "Waltz & Polka";
     if(i>=166)return "Electronic & Hip-Hop";
     if(i>=151)return "Latin & Reggae";
