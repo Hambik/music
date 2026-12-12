@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1220">
-<title>RD-2000 · Phone Program Selector</title>
+<title>RD-2000 · Programs &amp; Rhythms</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--card:#162235;--card2:#1c2b41;--line:#31405a;--ink:#f3f6fa;--dim:#9eafc6;--blue:#6eb0ff;--green:#83e6ae;--yellow:#f5ce76;--red:#ff9e9e}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -36,9 +36,50 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 .mainTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px;padding:5px;border:1px solid var(--line);background:#101d2e;border-radius:15px;position:sticky;top:0;z-index:3}
 .mainTabs button{border:0;background:transparent;border-radius:10px;color:var(--dim);font-size:16px;font-weight:750;min-height:43px;padding:9px}
 .mainTabs button[aria-selected="true"]{background:#2679c8;color:#fff;box-shadow:0 2px 9px #0004}
-#rhythmPane{margin-top:8px}
-#rhythmFrame{display:block;border:0;width:100%;height:1100px;min-height:550px;background:var(--bg);border-radius:14px;overflow:hidden}
 #programChannelRow[hidden]{display:none!important}
+/* Same-document rhythm layout: no iframe and no second BLE connection. */
+#rhythmPane{margin-top:8px}
+#rhythmPane .space{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#rhythmPane .pill{background:#22364c;border:1px solid #476485;border-radius:999px;color:#c9dafa;padding:5px 9px;font-size:11px}
+#rhythmPane .guide{font-size:12px;color:var(--dim);margin:7px 0}
+#rhythmPane .status{border-radius:11px;padding:12px;background:#101c2e;color:var(--dim);font-size:13px;margin-top:12px;overflow-wrap:anywhere}
+#rhythmPane .status.ok{color:#92e5b3}
+#rhythmPane .status.err{color:#ffaf9e}
+#rhythmPane .compact-controls{margin-top:10px}
+.current-pattern{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#101e30;border:1px solid #2b4360;border-radius:12px;padding:12px;margin:11px 0}
+.current-pattern strong{display:block;font-size:20px;line-height:1.2;margin:3px 0}
+.current-pattern .guide{margin:0}
+.compact-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.control{min-width:0;background:#101e30;border:1px solid #30445e;border-radius:12px;padding:12px}
+.control label{font-size:12px}
+.control strong{font-size:17px;font-variant-numeric:tabular-nums}
+.control select{max-width:100%;min-width:0}
+.control .hint{font-size:11px;color:var(--muted);margin-top:6px}
+.tempo-adjust{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:7px}
+.tempo-adjust button{padding:6px 10px;flex:0 0 42px;font-size:21px;font-weight:650}
+.tempo-adjust input{flex:1;min-width:0;width:85px;padding:7px 3px;text-align:center;font-size:25px;font-weight:750}
+.volume-slider{margin-top:10px}
+.volume-slider input{width:100%;padding:0}
+.mode-control{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
+.mode-control button{font-size:12px;min-height:38px;padding:7px 10px}
+details.summary-note{font-size:12px;color:var(--muted);margin-top:10px}
+details.summary-note summary{cursor:pointer}
+@media(max-width:390px){.compact-controls{grid-template-columns:1fr}.tempo-adjust input{width:90px}}
+
+#rhythmPane .rt-searchbar{display:flex;gap:8px;margin:10px 0}
+#rhythmPane .rt-searchbar input{flex:1;min-width:0;padding:10px;background:#0e1b2d;border:1px solid #435775;border-radius:10px}
+#rhythmPane .rt-searchbar button{padding:6px 11px}
+#rt-results{display:grid;gap:8px;max-height:650px;overflow-y:auto}
+#rhythmPane .rt-rhythm{display:flex;gap:8px;align-items:stretch;background:#132237;border:1px solid #31445d;border-radius:13px;min-height:62px;overflow:hidden}
+#rhythmPane .rt-rhythm.selected{border-color:#56adad;background:#183344}
+#rhythmPane .rt-rhythm .rt-pick{display:flex;flex:1;min-width:0;align-items:center;gap:10px;text-align:left;background:none;border:0;border-radius:0;padding:10px}
+#rhythmPane .rt-number{color:#8bbdf9;font:800 12px ui-monospace,monospace;min-width:32px}
+#rhythmPane .rt-info{min-width:0;flex:1}
+#rhythmPane .rt-name{display:block;font-size:15px;font-weight:710;overflow-wrap:anywhere}
+#rhythmPane .rt-kit{display:block;font-size:11px;color:var(--dim);margin-top:3px}
+#rhythmPane .rt-selected{color:var(--green)}
+#rhythmPane .rt-star{border:0;background:transparent;font-size:23px;padding:8px 12px}
+
 
 
 </style></head>
@@ -77,7 +118,58 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 </section>
 </div>
 <div id="rhythmPane" role="tabpanel" aria-labelledby="tabRhythms" hidden>
- <iframe id="rhythmFrame" title="RD-2000 Rhythm library and controls" loading="eager" scrolling="no"></iframe>
+<section class="panel" aria-label="Current rhythm and controls">
+ <div class="space"><h2>Rhythm &amp; controls</h2><div class="row"><span class="pill" id="rt-readFlag">Not read yet</span></div></div>
+ <div class="current-pattern">
+  <div>
+   <label>Current pattern</label>
+   <strong id="rt-selectedName">—</strong>
+   <p id="rt-selectedKit" class="guide">Current pattern reads automatically when you open Rhythms.</p>
+  </div>
+ </div>
+ <div class="compact-controls">
+  <div class="control">
+   <div class="space"><label for="rt-tempo">Tempo</label><small>BPM · 5–300</small></div>
+   <div class="tempo-adjust">
+    <button id="rt-tempoMinus" aria-label="Decrease tempo by 1 BPM" disabled>−</button>
+    <input id="rt-tempo" type="number" min="5" max="300" step="1" placeholder="—" inputmode="numeric" aria-label="Tempo in BPM" disabled>
+    <button id="rt-tempoPlus" aria-label="Increase tempo by 1 BPM" disabled>+</button>
+   </div>
+   <p class="hint">± sends instantly. Type BPM and press Done.</p>
+  </div>
+  <div class="control">
+   <div class="space"><label for="rt-volume">Rhythm volume</label><strong id="rt-volumeValue">—</strong></div>
+   <div class="volume-slider"><input id="rt-volume" type="range" min="0" max="127" step="1" value="75" aria-label="Rhythm volume" disabled></div>
+   <p class="hint">Release slider to send one change.</p>
+  </div>
+  <div class="control">
+   <div class="space"><label for="rt-output">Output</label><select id="rt-output" aria-label="Rhythm audio output" disabled><option value="0">MAIN</option><option value="1">SUB</option></select></div>
+   <p class="hint">Changing to SUB may redirect audio away from main speakers.</p>
+  </div>
+  <div class="control">
+   <label>Song / Rhythm mode</label>
+   <div class="mode-control"><strong id="rt-modeDisplay">—</strong><button id="rt-enableRhythm" disabled>Switch to RHYTHM…</button></div>
+   <p class="hint">Mode changes require confirmation.</p>
+  </div>
+ </div>
+ <div class="status" id="rt-actionStatus" role="status" aria-live="polite">Opening Rhythms reads the current pattern and controls automatically. Changes are verified by readback.</div>
+ <details class="summary-note">
+  <summary>Saving settings &amp; playback limitations</summary>
+  <p>Changes affect temporary Program settings. Use WRITE on the RD-2000 to save. Different Programs may recall different rhythm settings depending on the keyboard's Rhythm Mode setting.</p>
+  <p>Start and stop playback using the RD-2000 itself. Incoming rhythm Play/Stop commands are not verified, so this page does not send them.</p>
+ </details>
+</section>
+
+<section class="panel">
+ <div class="space"><h2>Rhythm library</h2><span class="pill" id="rt-count">201 patterns</span></div>
+ <div class="rt-searchbar"><input id="rt-search" type="search" placeholder="Search Swing, Blues, 6/8, 107…" autocomplete="off" spellcheck="false"><button id="rt-clear" aria-label="Clear rhythm search">×</button></div>
+ <div class="row" style="margin:4px 0 12px">
+  <select id="rt-category" aria-label="Rhythm category"><option value="">All styles</option></select>
+  <label><input type="checkbox" id="rt-favoritesOnly"> Favorites only</label>
+ </div>
+ <p class="guide" style="margin-bottom:12px">Tap a rhythm to select its pattern on the keyboard. It does not start playback automatically. The official factory names are not editable.</p>
+ <div id="rt-results"></div>
+</section>
 </div>
 <footer class="sub" style="margin-top:20px">RD-2000 Program Finder · BLE MIDI test · <a href="https://github.com/Hambik/music/tree/main/rd2000-program-finder">Source on GitHub</a></footer>
 </main>
@@ -121,16 +213,13 @@ function selectTab(tab){
  $("tabPrograms").setAttribute("tabindex",rhythms?"-1":"0");
  $("tabRhythms").setAttribute("tabindex",rhythms?"0":"-1");
  if(rhythms){
-  var frame=$("rhythmFrame");
-  if(!frame.getAttribute("src")){
-   // First opening loads the child, which performs the initial safe read.
-   frame.src="./rhythms.html?embedded=1";
-  }else{
-   // Subsequent openings refresh current rhythm without navigating or
-   // creating another Bluetooth connection.
-   try{var api=frame.contentWindow&&frame.contentWindow.RD2000RhythmsAPI;
-    if(api&&api.activate)api.activate();
-   }catch(e){log("Rhythm tab refresh could not start: "+e.message)}
+  // Rhythm controls are now in THIS document. Auto-read via our single MIDI
+  // connection; neither an iframe nor page navigation is involved.
+  var api=window.RD2000RhythmsAPI;
+  if(api&&typeof api.activate==="function")api.activate();
+  else{
+   var msg=document.getElementById("rt-actionStatus");
+   if(msg)msg.textContent="Rhythm controller did not load. Refresh the Controller in Bluefy.";
   }
  }
  if(window.scrollTo)window.scrollTo({top:0,behavior:"instant"});
@@ -153,7 +242,7 @@ window.RD2000Bridge=Object.freeze({
  write:function(packet){return writeMidi(packet)},
  subscribe:function(fn){rhythmListeners.add(fn);return function(){rhythmListeners.delete(fn)}},
  subscribeConnection:function(fn){rhythmStatusListeners.add(fn);return function(){rhythmStatusListeners.delete(fn)}},
- acquire:function(){if(busy||pendingRename||!connected())return false;busy=true;rhythmLease=true;return true},
+ acquire:function(readOnly){if(busy||(!readOnly&&pendingRename)||!connected())return false;busy=true;rhythmLease=true;return true},
  release:function(){if(rhythmLease){busy=false;rhythmLease=false}},
  hasPendingRename:function(){return !!pendingRename}
 });
@@ -550,4 +639,7 @@ try{wantsReconnect=localStorage.getItem(BT_AUTO_KEY)!=="false"}catch(e){}
 if(wantsReconnect)reconnectKnownDevice();
 log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+Boolean(window.isSecureContext));
 })();
-</script></body></html>
+</script>
+<script src="./rhythm-catalog.js?v=20261211e"></script>
+<script src="./rhythm-tab.js?v=20261211e"></script>
+</body></html>
