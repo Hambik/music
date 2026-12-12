@@ -2,7 +2,7 @@
 
 > Search **Roland RD-2000 Programs** by song title, memo, tags or Program slot, then select one over MIDI from your iPhone.
 
-**Status:** Source prototype (not yet compiled with Xcode or verified on a physical RD-2000/Bluetooth adapter).
+**Status:** iPhone + Bluefy + Yamaha MD-BT01 Program selection **and SysEx Program-name reading were confirmed on real RD-2000 hardware**. New temporary SysEx name-writing + physical WRITE verification workflow is implemented and simulated, but still needs real-hardware validation. Native Xcode app remains uncompiled/untested.
 
 
 ## iPhone-only: no Xcode required (experimental)
@@ -11,7 +11,7 @@
 
 https://hambik.github.io/music/rd2000-program-finder/phone.html
 
-See **[phone-only setup and testing](PHONE_ONLY_SETUP.md)** for pairing, RD-2000 Program Control Channel, and troubleshooting. The browser path is **not yet verified against a physical MD-BT01 and RD-2000**, and GitHub Pages publication must be enabled/configured separately.
+See **[phone-only setup and testing](PHONE_ONLY_SETUP.md)** for pairing, RD-2000 Program Control Channel, and troubleshooting. The browser Program selector works on the user's actual MD-BT01 + RD-2000; the live page is published through GitHub Pages.
 
 ## Read real RD-2000 Program names (NEW)
 
@@ -19,22 +19,33 @@ See **[phone-only setup and testing](PHONE_ONLY_SETUP.md)** for pairing, RD-2000
 
 Live page (when GitHub Pages deploys from main/root): https://hambik.github.io/music/rd2000-program-finder/sync.html
 
-**Safety:** Test *Read current name* before the scan. Full scan necessarily recalls Programs one by one, so first save unsaved keyboard edits and do not run during a performance. The scan populates names in local browser storage while preserving memos, keywords, and favorites. Export JSON as a backup. SysEx read and RDS parsing were built from published documentation but still need confirmation on the physical RD-2000 and MD-BT01; only the existing Program Change sender has been verified by the user.
+**Safety:** Test *Read current name* before the scan. Full scan necessarily recalls Programs one by one, so first save unsaved keyboard edits and do not run during a performance. The scan populates names in local browser storage while preserving memos, keywords, and favorites. Export JSON as a backup. Bluetooth SysEx name-reading and Program Change are confirmed working on the actual MD-BT01/RD-2000. RDS import remains experimental.
 
 References: [Roland MIDI Implementation, pp. 9–10 and 16](https://static.roland.com/assets/media/pdf/RD-2000_MIDI_Imple_eng01_W.pdf), [Roland Sound List factory names](https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf), [RD-2000 RDS file format community reverse engineering](https://rolandclan.com/forum/t/59409-rd-2000-sysex-vs-rds-file), [RD-2000 Editor name-fetch demonstration](https://stuartpryer.co.uk/rd2000.pdf).
 
-## Rename a Program from the phone (experimental)
+## One name per Program: keyboard-backed mirror (current implementation)
 
-In [phone.html](phone.html), tap the pencil next to a Program. The editor has two different name fields:
+The RD-2000 is the **source of truth** for Program names. The phone is a searchable, last-verified copy. The pencil editor has exactly **one** Program name field (1–16 printable ASCII characters), plus phone-only stage memo, tags, and favorite controls.
 
-- **Song / Program name**: local search label, can be longer than 16 characters, stored only on the phone.
-- **Keyboard name**: 1–16 printable ASCII characters sent to the RD-2000 temporary Program memory over the working Yamaha MD-BT01 connection.
+**Rename and save:**
 
-Tap **Send name to keyboard** after connecting Bluetooth. The app confirms before recalling the slot, because recalling another Program discards unsaved temporary keyboard changes. It then transmits four Roland Data Set 1 (DT1) SysEx messages, each containing four name bytes, sized for 20-byte BLE MIDI packets. This is an **experimental, untested hardware write**; verify the name on a noncritical Program before relying on it.
+1. Connect the Yamaha MD-BT01 in Bluefy and tap the pencil for the Program. Enter the new name, then tap **Save changes**.
+2. The app recalls that Program and reads its existing name *before* writing. If the keyboard's name differs from the local cache, it refreshes the phone and stops so you can review the difference.
+3. Otherwise it sends the new name through Roland DT1 SysEx, then reads back the **temporary** name. This does **not** make it permanent.
+4. The phone shows a recoverable **Pending WRITE verification** notice and retains the *old saved name* in the search index.
+5. Press **WRITE** and confirm saving into **the same Program slot** on the RD-2000.
+6. Tap **I pressed WRITE · verify saved name**. The app **recalls the saved slot** and rereads its name. Only when it matches the requested name is the rename marked complete and copied into the phone index.
+7. A mismatch keeps the pending rename visible, updates the phone to what the saved keyboard slot actually contains, and lets you retry or dismiss.
 
-**IMPORTANT:** This operation is **not a permanent save**. To save it in the RD-2000 Program memory, press the RD-2000's physical **WRITE** button and confirm the destination and confirmation dialogs. There is **no documented remote Program WRITE SysEx command**. After saving, use [sync.html](sync.html) to read the keyboard name back, confirming the stored Program reflects the change. Press **Save** in the phone editor separately if you also edited the local search label or memo.
+For an out-of-band keyboard change, tapping a Program row selects it and requests its actual name for the phone cache. The pencil also includes **Reload this Program's saved name**. For a full refresh, use [Sync Names](sync.html) to read every Program.
 
-References: [Roland MIDI Implementation](https://static.roland.com/assets/media/pdf/RD-2000_MIDI_Imple_eng01_W.pdf), and the [Roland Clan discussion of hardware WRITE](https://rolandclan.com/forum/t/55731-windows-and-mac-editor-for-rd2000?page=7).
+**Limitations:** No documented remote MIDI command performs the RD-2000's persistent Program WRITE; the piano's physical WRITE confirmation is necessary. The web app cannot detect a keyboard edit while disconnected or in the background. It therefore shows the **last-read timestamp**, and a previously read name must be treated as cached until refreshed. Importing JSON/RDS is a snapshot, not verified live instrument data. Stage memos, tags, and favorites remain phone-only and do not claim to be RD-2000 parameters.
+
+**Safety:** Save keyboard edits before any phone-triggered Program recall: recall discards unsaved temporary edits. Do not run the 300-Program scan while playing. Export your existing catalog before changes. The new write/verify flow has passed simulated device tests, but **has not yet been confirmed on a real keyboard**.
+
+Technical design and acceptance tests: [Mirror model](docs/MIRROR_MODEL.md).
+
+References: [Roland MIDI Implementation](https://static.roland.com/assets/media/pdf/RD-2000_MIDI_Imple_eng01_W.pdf) and [Roland Program WRITE](https://static.roland.com/assets/media/pdf/RD-2000_eng04_W.pdf).
 
 ## Start here
 
