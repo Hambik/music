@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>RD-2000 · Rhythms</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#172437;--panel2:#1c2c42;--line:#364962;--ink:#f3f7fb;--muted:#a0b2c8;--blue:#84bdff;--green:#82e8b6;--amber:#ffd08a}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);margin:0;font:15px/1.42 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{margin:auto;max-width:700px;padding:18px 14px calc(65px + env(safe-area-inset-bottom))}
+h1{font-size:27px;line-height:1.2;letter-spacing:-.02em;margin:5px 0}h2{font-size:17px;margin:0 0 10px}
+p{color:var(--muted);margin:8px 0}a{color:var(--blue)}button,input,select{font:inherit;color:var(--ink)}button{border:1px solid var(--line);background:#243853;border-radius:11px;min-height:43px;padding:10px 12px;cursor:pointer}
+button.primary{background:#267ac8;border-color:#429ad6;color:#fff;font-weight:700}button:disabled{opacity:.52;cursor:not-allowed}
+input,select{border:1px solid var(--line);background:#0e1b2d;border-radius:10px;padding:10px}
+input[type=number]{width:95px;text-align:center;font-size:23px;font-weight:750}
+input[type=range]{accent-color:#73b8f4;width:100%;min-height:30px}input[type=search]{width:100%;font-size:18px}
+label{font-size:12px;color:var(--muted)}small{font-size:12px;color:var(--muted)}
+.header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.eyebrow{font-size:10px;letter-spacing:.17em;font-weight:800;color:var(--blue)}
+.panel{border:1px solid var(--line);background:var(--panel);padding:15px;border-radius:17px;margin-top:14px}
+.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.space{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.status{font-size:13px;color:var(--muted);background:#101c2d;border:1px solid #283d58;padding:11px;border-radius:11px;margin-top:12px;overflow-wrap:anywhere}
+.status.ok{color:#9de9c1}.status.err{color:#ffb7a5}
+.pill{padding:5px 9px;border:1px solid #476482;border-radius:50px;font-size:11px;color:#c1daed}
+.dot{width:8px;height:8px;background:#a9a9a9;border-radius:100%;display:inline-block;margin-right:4px}.dot.ok{background:#4ed89a}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:12px}
+.metric{background:#111e30;border:1px solid #30445e;padding:12px;border-radius:13px}
+.metric .value{font-size:24px;font-weight:750}.metric .unit{font-size:12px;color:var(--muted)}
+.metric select{width:100%;min-width:0}
+.controls{display:grid;gap:9px}
+.controlrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+.controlrow strong{font-size:14px}
+.change{display:flex;align-items:center;gap:7px}
+.fieldblock{background:#101f31;border:1px solid #2e435d;border-radius:13px;padding:12px}
+.fieldblock .sub{font-size:12px;color:var(--muted);margin:3px 0 8px}
+.warning{border-left:3px solid #e2b765;padding:10px 10px 10px 12px;background:#2b2a24;border-radius:7px;font-size:12px;color:#edd19e}
+.searchbar{display:flex;gap:8px;margin:8px 0}.searchbar input{flex:1;min-width:0}
+#results{display:grid;gap:8px;max-height:590px;overflow:auto}
+.rhythm{display:flex;align-items:center;gap:8px;background:#132237;border:1px solid #31445d;border-radius:13px;min-height:63px}
+.rhythm.selected{border-color:#56adad;background:#183344}
+.rhythm .pick{flex:1;display:flex;align-items:center;gap:10px;text-align:left;background:transparent;border:0;min-width:0}
+.rhythm .id{color:#8bbdf9;font:800 12px ui-monospace,monospace;min-width:32px}
+.rhythm .info{min-width:0;flex:1}
+.rhythm .name{display:block;font-weight:710;font-size:15px;overflow-wrap:anywhere}
+.rhythm .kit{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.rhythm .star{font-size:23px;border:0;background:transparent;padding:5px 11px}
+.guide{font-size:12px;color:var(--muted)}.oktext{color:var(--green)}.amber{color:var(--amber)}
+@media(min-width:550px){.controls{grid-template-columns:1fr 1fr}main{padding-top:25px}}
+</style>
+</head>
+<body><main>
+<header class="header">
+ <div><div class="eyebrow">ROLAND RD-2000</div><h1>Rhythms</h1><p class="guide">201 factory patterns · live rhythm parameters</p></div>
+ <a href="./phone.html">← Program Finder</a>
+</header>
+<section class="panel" aria-label="Bluetooth MIDI">
+ <div class="space"><h2>Bluetooth MIDI</h2><span class="pill" id="connected"><span id="dot" class="dot"></span><span id="connLabel">Offline</span></span></div>
+ <div class="row">
+  <button class="primary" id="connect">Connect MD-BT01</button>
+  <button id="disconnect">Disconnect</button>
+ </div>
+ <div class="status" id="connection" role="status" aria-live="polite">This page will reconnect to a previously authorized adapter when Bluefy allows it. No rhythm changes or syncs start automatically.</div>
+ <div class="row" style="margin-top:11px">
+  <button id="readCurrent">Read current settings</button>
+  <small>No full scan needed: the factory rhythm list is built in.</small>
+ </div>
+</section>
+
+<section class="panel">
+ <div class="space"><h2>Current rhythm</h2><span class="pill" id="readFlag">Not read yet</span></div>
+ <strong id="selectedName" style="font-size:22px">—</strong>
+ <p id="selectedKit" class="guide">Read the keyboard to see its current pattern and values.</p>
+ <div class="metrics">
+  <div class="metric"><label>Tempo</label><div><span id="tempoDisplay" class="value">—</span> <span class="unit">BPM</span></div></div>
+  <div class="metric"><label>Rhythm volume</label><div class="value" id="volumeDisplay">—</div></div>
+  <div class="metric"><label>Output</label><div class="value" id="outputDisplay">—</div></div>
+  <div class="metric"><label>Song / Rhythm mode</label><div class="value" id="modeDisplay">—</div></div>
+ </div>
+ <div class="row" style="margin-top:13px">
+  <button id="enableRhythm">Switch to RHYTHM mode…</button>
+ </div>
+ <p class="guide">These are temporary Program settings. To preserve them with a Program, use WRITE on the RD-2000. Switching Programs may replace them, depending on the keyboard's Rhythm Mode system setting.</p>
+</section>
+
+<section class="panel">
+ <h2>Rhythm controls</h2>
+ <div class="controls">
+  <div class="fieldblock">
+    <label for="tempo">Tempo · 5–300 BPM</label>
+    <div class="controlrow" style="margin-top:6px">
+      <button id="tempoMinus" aria-label="Decrease tempo">−</button>
+      <input id="tempo" type="number" min="5" max="300" step="1" placeholder="120" inputmode="numeric">
+      <button id="tempoPlus" aria-label="Increase tempo">+</button>
+    </div>
+    <p class="sub">Tempo isn't transmitted until you tap Apply.</p>
+    <button class="primary" id="applyTempo">Apply tempo</button>
+  </div>
+  <div class="fieldblock">
+    <label for="volume">Rhythm volume · 0–127</label>
+    <div class="row" style="margin-top:10px;justify-content:space-between"><input id="volume" type="range" min="0" max="127" step="1" value="75"><strong id="volumeValue">75</strong></div>
+    <p class="sub">Moving the slider does not send MIDI.</p>
+    <button class="primary" id="applyVolume">Apply volume</button>
+  </div>
+  <div class="fieldblock">
+    <label for="output">Rhythm audio output</label>
+    <div class="row" style="margin-top:10px"><select id="output"><option value="0">MAIN</option><option value="1">SUB</option></select><button class="primary" id="applyOutput">Apply output</button></div>
+    <p class="sub">SUB is a different physical output. Changing this may silence rhythms from your main speakers.</p>
+  </div>
+  <div class="fieldblock">
+    <label>Rhythm playback</label>
+    <p class="sub">Incoming MIDI Play/Stop commands are not documented for the RD-2000's internal rhythm engine.</p>
+    <div class="warning">Start and stop rhythms using the RD-2000's own controls. This app does not send an unverified transport command.</div>
+  </div>
+ </div>
+ <div class="status" id="actionStatus" role="status" aria-live="polite">Connect and Read current settings before making changes. MIDI writes are checked by reading back the affected parameter.</div>
+</section>
+
+<section class="panel">
+ <div class="space"><h2>Rhythm library</h2><span class="pill" id="count">201 patterns</span></div>
+ <div class="searchbar"><input id="search" type="search" placeholder="Search Swing, Blues, 6/8, 107…" autocomplete="off" spellcheck="false"><button id="clear" aria-label="Clear rhythm search">×</button></div>
+ <div class="row" style="margin:4px 0 12px">
+  <select id="category" aria-label="Rhythm category"><option value="">All styles</option></select>
+  <label><input type="checkbox" id="favoritesOnly"> Favorites only</label>
+ </div>
+ <p class="guide" style="margin-bottom:12px">Tap a rhythm to select its pattern on the keyboard. It does not start playback automatically. The official factory names are not editable.</p>
+ <div id="results"></div>
+</section>
+<section class="panel">
+ <h2>Notes</h2>
+ <p class="guide">Only explicit taps send MIDI. On launch, the app may reconnect Bluetooth but will <strong>never</strong> read or change a rhythm automatically. Changes apply to the current temporary Program; use the keyboard's WRITE operation for long-term storage.</p>
+ <p class="guide">The first hardware test should be <strong>Read current settings</strong>, then pattern 000 or 107, then tempo and volume. Compare the values on the RD-2000 display. This browser implementation is not yet validated on your physical instrument.</p>
+ <p class="guide">Reference: <a href="https://static.roland.com/assets/media/pdf/RD-2000_MIDI_Imple_eng01_W.pdf">Roland MIDI Implementation</a> and <a href="https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf">Roland Sound List</a>.</p>
+</section>
+</main>
+<script src="./rhythm-catalog.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const SERVICE="03b80e5a-ede8-4b33-a751-6ce34ec4c700";
+const CHAR="7772e5db-3868-4112-a1a9-f2669d106bf3";
+const DEV_ID=0x10;
+const BT_ID_KEY="rd2000_bt_device_v1", BT_AUTO_KEY="rd2000_bt_auto_v1",FAV_KEY="rd2000_rhythm_favorites_v1";
+const catalog=Array.isArray(window.RD2000_RHYTHMS)?window.RD2000_RHYTHMS:[];
+const addresses={mode:[0x10,0,2,0],volume:[0x10,0,2,1],pattern:[0x10,0,2,2],output:[0x10,0,2,4],tempo:[0x10,0,0,0x20]};
+const sizes={mode:1,volume:1,pattern:2,output:1,tempo:3};
+let device=null,ch=null,connectingPromise=null,wantsReconnect=true,reconnectAttempt=0,reconnectTimer=null;
+let observedDevices=new WeakSet(),observedChars=new WeakSet(),pending=null,rxSysex=[],inSysex=false,busy=false,hasRead=false;
+let current={mode:null,volume:null,pattern:null,output:null,tempo:null},favorites=new Set();
+function log(s){if(console&&console.debug)console.debug("[RD-2000 Rhythms]",s)}
+function status(el,msg,ok){$(el).textContent=msg;$(el).className="status"+(ok===true?" ok":ok===false?" err":"");log(msg)}
+function connection(on,msg){
+ $("connLabel").textContent=on?(device?.name||"Connected"):"Offline";
+ $("dot").className="dot"+(on?" ok":"");
+ if(msg)status("connection",msg,on);
+ $("connect").disabled=!!on||busy;$("disconnect").disabled=!on||busy;
+}
+function connected(){return !!(device&&device.gatt&&device.gatt.connected&&ch)}
+function stopReconnect(){if(reconnectTimer!==null){clearTimeout(reconnectTimer);reconnectTimer=null}}
+function scheduleReconnect(){
+ if(!wantsReconnect||connected()||connectingPromise||reconnectTimer!==null||document.visibilityState==="hidden")return;
+ const ms=Math.min(30000,1500*Math.pow(2,Math.min(reconnectAttempt++,4)));
+ reconnectTimer=setTimeout(()=>{reconnectTimer=null;reconnectKnownDevice()},ms);
+}
+function cancelPending(reason){if(pending){let p=pending;pending=null;clearTimeout(p.timer);p.reject(new Error(reason))}rxSysex=[];inSysex=false}
+async function attach(d){
+ if(!d||!d.gatt)throw Error("Selected adapter does not support Bluetooth GATT");
+ if(connected()&&device===d)return;
+ if(device&&device!==d&&device.gatt.connected){let previous=device;device=d;previous.gatt.disconnect()}else device=d;
+ connection(false,"Connecting to "+(d.name||"Bluetooth MIDI")+"…");
+ let server=d.gatt.connected?d.gatt:await d.gatt.connect();
+ let svc=await server.getPrimaryService(SERVICE),characteristic=await svc.getCharacteristic(CHAR);
+ if(!characteristic.properties.notify)throw Error("Adapter does not support MIDI readback notifications");
+ if(!characteristic.properties.write&&!characteristic.properties.writeWithoutResponse)throw Error("Adapter MIDI characteristic cannot be written");
+ await characteristic.startNotifications();
+ if(!observedChars.has(characteristic)){
+  characteristic.addEventListener("characteristicvaluechanged",notify);
+  observedChars.add(characteristic);
+ }
+ if(!observedDevices.has(d)){
+  d.addEventListener("gattserverdisconnected",()=>{
+   if(device!==d)return;ch=null;cancelPending("Bluetooth disconnected");
+   if(wantsReconnect){connection(false,"Bluetooth interrupted. Reconnecting when Bluefy is active…");scheduleReconnect()}
+   else connection(false,"Disconnected.");
+  });
+  observedDevices.add(d);
+ }
+ ch=characteristic;reconnectAttempt=0;stopReconnect();
+ try{if(d.id)localStorage.setItem(BT_ID_KEY,d.id);localStorage.setItem(BT_AUTO_KEY,"true")}catch(e){}
+ connection(true,"Connected. Select Read current settings to inspect the rhythm. No commands have been sent.");
+}
+async function connect(){
+ if(connected()||connectingPromise)return;
+ if(!navigator.bluetooth?.requestDevice){connection(false,"Web Bluetooth unavailable. Open this page in the Bluefy browser.");return}
+ wantsReconnect=true;stopReconnect();
+ connectingPromise=(async()=>{
+  try{let d=await navigator.bluetooth.requestDevice({filters:[{services:[SERVICE]}],optionalServices:[SERVICE]});await attach(d)}
+  catch(e){ch=null;connection(false,"Connection failed: "+e.message)}
+ })();
+ try{await connectingPromise}finally{connectingPromise=null;if(wantsReconnect&&!connected()&&device)scheduleReconnect()}
+}
+async function reconnectKnownDevice(){
+ if(!wantsReconnect||connected()||connectingPromise||busy||document.visibilityState==="hidden")return;
+ connectingPromise=(async()=>{
+  try{
+   let lastId="";try{lastId=localStorage.getItem(BT_ID_KEY)||""}catch(e){}
+   let found=device?.gatt?device:null;
+   if(!found&&typeof navigator.bluetooth?.getDevices==="function"){
+    let devices=await navigator.bluetooth.getDevices();
+    found=devices.find(d=>lastId&&d.id===lastId)||devices.find(d=>/MD-BT01|WIDI/i.test(d.name||""))||null;
+   }
+   if(!found){connection(false,"Tap Connect MD-BT01; Bluefy may require a manual device picker.");return}
+   await attach(found);
+  }catch(e){ch=null;connection(false,"Automatic reconnect unavailable. Tap Connect if it doesn't recover.")}
+ })();
+ try{await connectingPromise}finally{connectingPromise=null;if(wantsReconnect&&!connected()&&device)scheduleReconnect()}
+}
+$("connect").onclick=connect;
+$("disconnect").onclick=()=>{
+ wantsReconnect=false;stopReconnect();try{localStorage.setItem(BT_AUTO_KEY,"false")}catch(e){}
+ ch=null;cancelPending("Disconnected by user");
+ if(device?.gatt?.connected)device.gatt.disconnect();
+ connection(false,"Disconnected. Reconnect manually when ready.");
+};
+const sum=bytes=>(128-(bytes.reduce((a,b)=>a+b,0)%128))%128;
+function timestamp(){let time=Math.floor(performance.now())%8192;return [0x80|((time>>7)&0x3f),0x80|(time&0x7f)]}
+function packet(sysEx){
+ const [head,low]=timestamp();
+ const result=Uint8Array.from([head,low,...sysEx.slice(0,-1),low,0xf7]);
+ if(result.length>20)throw Error("Bluetooth SysEx packet exceeds 20-byte safe MIDI payload");
+ return result;
+}
+function message(command,address,data){
+ let bytes=[0xf0,0x41,DEV_ID,0,0,0x75,command,...address,...data];
+ bytes.push(sum(address.concat(data)),0xf7);return bytes;
+}
+async function write(packetData){
+ if(!connected())throw Error("MD-BT01 disconnected");
+ if(ch.properties.writeWithoutResponse&&ch.writeValueWithoutResponse)await ch.writeValueWithoutResponse(packetData);
+ else if(ch.properties.write&&ch.writeValueWithResponse)await ch.writeValueWithResponse(packetData);
+ else if(ch.writeValue)await ch.writeValue(packetData);
+ else throw Error("No available Bluetooth MIDI write method");
+}
+function notify(evt){
+ const v=evt.target.value;
+ const bytes=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
+ let pos=1;
+ if(bytes.length>1&&(bytes[1]&0x80)&&(!inSysex||bytes[1]<0xf0))pos=2;
+ for(;pos<bytes.length;pos++){
+  const b=bytes[pos];
+  if(b===0xf0){rxSysex=[0xf0];inSysex=true;continue}
+  if(!inSysex)continue;
+  if(b===0xf7){rxSysex.push(b);consumeSysEx(rxSysex);rxSysex=[];inSysex=false;continue}
+  if(b>=0xf8||b>=0x80)continue; // additional BLE timestamp/status data
+  rxSysex.push(b);
+  if(rxSysex.length>1024){rxSysex=[];inSysex=false}
+ }
+}
+function consumeSysEx(bytes){
+ if(bytes.length<13||bytes[0]!==0xf0||bytes[1]!==0x41||
+    bytes[2]!==DEV_ID||bytes[3]!==0||bytes[4]!==0||bytes[5]!==0x75||bytes[6]!==0x12)return;
+ let address=bytes.slice(7,11),data=bytes.slice(11,-2),check=bytes[bytes.length-2];
+ if(sum(address.concat(data))!==check){log("Ignoring invalid SysEx checksum");return}
+ if(pending&&address.every((v,i)=>v===pending.address[i])&&data.length===pending.length){
+  let p=pending;pending=null;clearTimeout(p.timer);p.resolve(data);
+ }
+}
+function request(address,length,timeoutMs=3200){
+ if(pending)return Promise.reject(new Error("Another SysEx request is pending"));
+ if(!connected())return Promise.reject(new Error("Connect Bluetooth MIDI first"));
+ let size=[0,0,0,length];
+ return new Promise((resolve,reject)=>{
+  let timer=setTimeout(()=>{pending=null;reject(new Error("No SysEx reply from RD-2000. Try again."))},timeoutMs);
+  pending={address,length,timer,resolve,reject};
+  write(packet(message(0x11,address,size))).catch(e=>{
+   if(pending){clearTimeout(pending.timer);pending=null;reject(e)}
+  });
+ });
+}
+async function readParameter(key){
+ let values=await request(addresses[key],sizes[key]);
+ switch(key){
+  case "pattern":return (values[0]<<4)|values[1];
+  case "tempo":return (values[0]<<8)|(values[1]<<4)|values[2];
+  default:return values[0];
+ }
+}
+function encode(key,val){
+ if(!Number.isInteger(val))throw Error("Expected integer");
+ switch(key){
+  case "pattern":
+   if(val<0||val>200)throw Error("Pattern must be between 000 and 200");
+   return [(val>>4)&15,val&15];
+  case "tempo":
+   if(val<5||val>300)throw Error("Tempo must be between 5 and 300 BPM");
+   return [(val>>8)&15,(val>>4)&15,val&15];
+  case "volume":
+   if(val<0||val>127)throw Error("Volume must be 0–127");return [val];
+  case "output":
+  case "mode":
+   if(val!==0&&val!==1)throw Error("Value must be 0 or 1");
+   return [val];
+ }
+ throw Error("Unknown rhythm parameter "+key);
+}
+function setBusy(flag){
+ busy=flag;
+ for(const id of ["readCurrent","applyTempo","applyVolume","applyOutput","enableRhythm","connect","disconnect"]){
+  $(id).disabled=flag;
+ }
+ for(const b of document.querySelectorAll(".pick"))b.disabled=flag;
+}
+function applyRead(p){
+ current=p;hasRead=true;
+ const item=catalog.find(x=>x.number===p.pattern);
+ $("selectedName").textContent=item?String(item.number).padStart(3,"0")+" · "+item.name:"Pattern "+p.pattern;
+ $("selectedKit").textContent=item?"Drum set: "+item.kit:"No factory match; check keyboard";
+ $("tempoDisplay").textContent=p.tempo;
+ $("volumeDisplay").textContent=p.volume;
+ $("outputDisplay").textContent=p.output===0?"MAIN":"SUB";
+ $("modeDisplay").textContent=p.mode===1?"RHYTHM":"SONG";
+ $("tempo").value=p.tempo;$("volume").value=p.volume;$("volumeValue").textContent=p.volume;$("output").value=String(p.output);
+ $("readFlag").textContent="Read from keyboard";
+ $("enableRhythm").disabled=p.mode===1;
+ render();
+}
+async function runAction(label,job){
+ if(busy)return;
+ if(!connected()){status("actionStatus","Connect MD-BT01 first.",false);return}
+ setBusy(true);
+ try{status("actionStatus",label+"…");await job()}
+ catch(e){status("actionStatus","Operation failed: "+e.message,false)}
+ finally{setBusy(false)}
+}
+$("readCurrent").onclick=()=>runAction("Reading current rhythm",async()=>{
+ const p={};
+ for(const key of ["mode","pattern","tempo","volume","output"]){
+  p[key]=await readParameter(key);await new Promise(r=>setTimeout(r,65));
+ }
+ if(p.pattern>200||p.tempo<5||p.tempo>300||p.volume>127||p.output>1||p.mode>1)
+  throw Error("RD-2000 returned out-of-range rhythm data. Do not write until resolved.");
+ applyRead(p);
+ status("actionStatus","Current rhythm values read successfully. No parameters changed.",true);
+});
+async function change(key,value,label){
+ if(!hasRead){status("actionStatus","First tap Read current settings to establish the keyboard state.",false);return}
+ if(key==="pattern"&&current.mode!==1){
+  status("actionStatus","The RD-2000 is in SONG mode. Tap Switch to RHYTHM mode first.",false);return;
+ }
+ await runAction("Updating "+label,async()=>{
+  await write(packet(message(0x12,addresses[key],encode(key,value))));
+  await new Promise(resolve=>setTimeout(resolve,190));
+  const received=await readParameter(key);
+  if(received!==value)throw Error("Readback was "+received+" rather than "+value+". Changes not confirmed.");
+  current[key]=value;
+  applyRead({...current});
+  status("actionStatus",label+" set to "+(key==="pattern"?(catalog[value]?.name||value):value)+". Readback confirmed. Temporary memory only; WRITE on RD-2000 to save.",true);
+ });
+}
+$("enableRhythm").onclick=()=>{
+ if(!hasRead){status("actionStatus","Read the RD-2000 settings first.",false);return}
+ if(!confirm("Switch the RD-2000's currently loaded Program from SONG mode to RHYTHM mode?\n\nThis changes temporary Program settings and may affect playback. Use WRITE on the keyboard to save it.\n\nContinue?"))return;
+ change("mode",1,"Rhythm mode");
+};
+$("applyTempo").onclick=()=>{
+ let value=Number($("tempo").value);
+ if(!Number.isInteger(value)||value<5||value>300){status("actionStatus","Enter an integer tempo from 5 to 300 BPM.",false);return}
+ change("tempo",value,"Tempo");
+};
+$("tempoPlus").onclick=()=>{$("tempo").value=Math.min(300,Math.max(5,Number($("tempo").value)||120)+1)};
+$("tempoMinus").onclick=()=>{$("tempo").value=Math.max(5,(Number($("tempo").value)||120)-1)};
+$("volume").oninput=()=>{$("volumeValue").textContent=$("volume").value};
+$("applyVolume").onclick=()=>change("volume",Number($("volume").value),"Rhythm volume");
+$("applyOutput").onclick=()=>{
+ let output=Number($("output").value);
+ if(output===1&&!confirm("Send rhythm audio to the SUB outputs?\n\nYou may stop hearing the rhythm through the main speakers. Continue?"))return;
+ change("output",output,"Rhythm output");
+};
+function getFavorites(){try{let v=JSON.parse(localStorage.getItem(FAV_KEY)||"[]");return Array.isArray(v)?new Set(v.filter(n=>Number.isInteger(n)&&n>=0&&n<=200)):new Set()}catch(e){return new Set()}}
+function saveFavorites(){try{localStorage.setItem(FAV_KEY,JSON.stringify([...favorites].sort((a,b)=>a-b)))}catch(e){status("actionStatus","Cannot save favorites to browser storage. Export/backup browser data if needed.",false)}}
+function render(){
+ const search=$("search").value.trim().toLowerCase(),cat=$("category").value,fav=$("favoritesOnly").checked;
+ let items=catalog.filter(r=>(!fav||favorites.has(r.number))&&(!cat||r.group===cat)&&
+  (!search||[r.name,r.kit,r.group,String(r.number).padStart(3,"0"),String(r.number)].some(s=>s.toLowerCase().includes(search))));
+ $("count").textContent=items.length+" / "+catalog.length;
+ const container=$("results");container.textContent="";
+ if(!items.length){let p=document.createElement("p");p.textContent="No rhythms match this search.";container.appendChild(p);return}
+ let fragment=document.createDocumentFragment();
+ for(const r of items){
+  let item=document.createElement("div");item.className="rhythm"+(hasRead&&current.pattern===r.number?" selected":"");
+  let button=document.createElement("button");button.type="button";button.className="pick";button.disabled=busy;
+  button.setAttribute("aria-label","Select rhythm "+r.number+" "+r.name);
+  let num=document.createElement("span");num.className="id";num.textContent=String(r.number).padStart(3,"0");
+  let inf=document.createElement("span");inf.className="info";
+  let name=document.createElement("span");name.className="name";name.textContent=r.name;
+  let kit=document.createElement("span");kit.className="kit";kit.textContent=r.kit+" · "+r.group;
+  inf.appendChild(name);inf.appendChild(kit);button.appendChild(num);button.appendChild(inf);
+  if(hasRead&&current.pattern===r.number){let mark=document.createElement("span");mark.textContent="✓";mark.className="oktext";button.appendChild(mark)}
+  button.onclick=()=>change("pattern",r.number,"Pattern");
+  let star=document.createElement("button");star.className="star";star.type="button";star.textContent=favorites.has(r.number)?"★":"☆";
+  star.setAttribute("aria-label","Favorite "+r.name);star.onclick=()=>{
+   if(favorites.has(r.number))favorites.delete(r.number);else favorites.add(r.number);
+   saveFavorites();render();
+  };
+  item.appendChild(button);item.appendChild(star);fragment.appendChild(item);
+ }
+ container.appendChild(fragment);
+}
+$("search").oninput=render;$("favoritesOnly").onchange=render;$("category").onchange=render;
+$("clear").onclick=()=>{$("search").value="";render()};
+for(const cat of [...new Set(catalog.map(r=>r.group))]){
+ let opt=document.createElement("option");opt.value=cat;opt.textContent=cat;$("category").appendChild(opt);
+}
+favorites=getFavorites();render();
+if(!catalog.length)status("actionStatus","The rhythm catalog did not load. Reload this page.",false);
+try{wantsReconnect=localStorage.getItem(BT_AUTO_KEY)!=="false"}catch(e){}
+if(typeof document.addEventListener==="function")document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="hidden")stopReconnect();
+ else if(wantsReconnect&&!connected())reconnectKnownDevice();
+});
+if(typeof window.addEventListener==="function")window.addEventListener("pageshow",()=>{
+ if(wantsReconnect&&!connected())reconnectKnownDevice();
+});
+if(wantsReconnect)reconnectKnownDevice();
+})();
+</script>
+</body></html>
