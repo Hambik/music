@@ -31,7 +31,6 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 .rdRename p{font-size:12px;color:#b0c6d7;margin:8px 0}
 .rdRename .field{margin:9px 0}.rdRename #rdNameStatus{font-size:12px;color:#bed4e6;white-space:pre-wrap}
 .rdRename #renameRD:disabled{opacity:.55}
-#log{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 ui-monospace,monospace;color:#97a9bf;max-height:140px;overflow-y:auto}
 .note{color:var(--yellow)}a{color:#8bbdff}
 </style></head>
 <body><main>
@@ -41,8 +40,8 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 </header>
 <section class="panel" style="background:#10283a;border-color:#356c87"><div class="top"><div><strong>Import your real Program names</strong><div class="sub">Read names from the RD-2000 over Bluetooth, or import an RDS backup.</div></div><a href="./sync.html" style="font-weight:750;white-space:nowrap">Sync names ›</a></div></section>
 <section class="panel" aria-label="Bluetooth connection">
-<div class="row"><button class="primary" id="pair">Connect Bluetooth MIDI</button><button id="scanAll">Scan all devices</button><button id="disconnect">Disconnect</button></div>
-<div id="connection" role="status" aria-live="polite" class="connectionStatus">Not connected. Open this page in <strong>Bluefy</strong>, turn on the RD-2000 with both MD-BT01 plugs connected, then tap Connect.</div>
+<div class="row"><button class="primary" id="pair">Connect Bluetooth MIDI</button><button id="scanAll">Find adapter</button><button id="disconnect">Disconnect</button></div>
+<div id="connection" role="status" aria-live="polite" class="connectionStatus">Connecting to a previously authorized MD-BT01 when available. Otherwise tap Connect Bluetooth MIDI in Bluefy.</div>
 <div class="row" style="margin-top:10px"><label for="channel">Program Control Channel</label><select id="channel" aria-label="MIDI channel"></select></div>
 </section>
 <section class="pending" id="pendingBox" hidden aria-live="polite"><strong>Program rename awaiting WRITE verification</strong><p id="pendingText"></p><div class="row"><button class="primary" id="resumePending">I pressed WRITE · verify saved name</button><button class="primary" id="retryPending" hidden>Resend name</button><button id="reopenPending">View rename</button><button id="discardPending">Dismiss pending rename</button></div></section>
@@ -51,7 +50,7 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 <div id="results" aria-label="Programs"></div>
 <section class="panel">
 <h2>Catalog backup and editing</h2><div class="row"><button id="export">Export JSON</button><button id="import">Import JSON</button><input hidden type="file" accept=".json,application/json" id="file"><button id="reset">Clear my labels</button></div>
-<p class="sub" style="margin-top:9px">Names mirror the RD-2000. Use the pencil to rename a Program over MIDI; finish with physical WRITE and verify saved memory. Memos, tags, and favorites remain phone-only. Cached names may be stale until checked on the piano.</p>
+<p class="sub" style="margin-top:9px">Program selection is immediate; no name scan starts automatically. Choose Sync names to refresh the index, or Reload inside the pencil editor to verify one stored name. Renames require keyboard WRITE and readback. Memos, tags, and favorites remain phone-only.</p>
 </section>
 <section class="panel">
 <details><summary>Keyboard setup & first test</summary>
@@ -61,7 +60,6 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 <p>4. Tap <strong>A-01</strong>, then <strong>A-02</strong>. Watch the RD-2000's display for the Program change. Sending MIDI is not confirmation that the keyboard received it.</p>
 <p class="note">This Web Bluetooth route is experimental until confirmed on your MD-BT01. Don't rely on it as the only switching method during a live show.</p>
 </details>
-<details><summary>Diagnostic log</summary><div id="log">Ready.</div></details>
 </section>
 <footer class="sub" style="margin-top:20px">RD-2000 Program Finder · BLE MIDI test · <a href="https://github.com/Hambik/music/tree/main/rd2000-program-finder">Source on GitHub</a></footer>
 </main>
@@ -82,15 +80,15 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 <script>
 (function(){
 "use strict";
-var KEY="rd2000_catalog_v1", CH_KEY="rd2000_phone_channel_v1", PENDING_KEY="rd2000_pending_rename_v2", COUNT=300;
+var KEY="rd2000_catalog_v1", CH_KEY="rd2000_phone_channel_v1", PENDING_KEY="rd2000_pending_rename_v2", BT_ID_KEY="rd2000_bt_device_v1", BT_AUTO_KEY="rd2000_bt_auto_v1", COUNT=300;
 var SERVICE="03b80e5a-ede8-4b33-a751-6ce34ec4c700";
 var CHARACTERISTIC="7772e5db-3868-4112-a1a9-f2669d106bf3";
 var $=function(id){return document.getElementById(id)};
-var data=[],device=null,characteristic=null,busy=false,editIndex=null,pendingRename=null,pendingRead=null,rxSysex=[],rxInSysex=false,selectionId=0,autoRefreshTimer=null;
+var data=[],device=null,characteristic=null,busy=false,editIndex=null,pendingRename=null,pendingRead=null,rxSysex=[],rxInSysex=false,selectionId=0,autoRefreshTimer=null,connectingPromise=null,reconnectTimer=null,reconnectAttempt=0,wantsReconnect=true;
 var slot=function(i){return String.fromCharCode(65+Math.floor(i/20))+"-"+String(i%20+1).padStart(2,"0")};
 var empty=function(){return Array.from({length:COUNT},function(_,i){return {index:i,name:"",memo:"",tags:"",favorite:false,nameVerifiedAt:0,nameSource:"unknown"}})};
 var valid=function(p){if(!p||!Number.isInteger(p.index)||p.index<0||p.index>=COUNT)return null;return {index:p.index,name:String(p.name||""),memo:String(p.memo||""),tags:String(p.tags||""),favorite:!!p.favorite,nameVerifiedAt:Number.isFinite(p.nameVerifiedAt)?p.nameVerifiedAt:0,nameSource:p.nameSource==="keyboard"?"keyboard":p.nameSource==="backup"?"backup":"unknown"}};
-function log(s){var line=new Date().toLocaleTimeString()+"  "+s;console.log(line);var el=$("log");el.textContent=line+"\n"+el.textContent.slice(0,2700)}
+function log(s){if(typeof console!=="undefined"&&console.debug)console.debug("[RD-2000]",s)}
 function status(msg,mode){$("connection").textContent=msg;$("dot").className="statusDot"+(mode==="on"?" on":mode==="err"?" err":"");$("connectedLabel").textContent=mode==="on"?"Connected":mode==="err"?"Check connection":"Offline";log(msg)}
 function load(){data=empty();try{var j=JSON.parse(localStorage.getItem(KEY)||"null");if(j&&j.version===1&&Array.isArray(j.programs))j.programs.forEach(function(p){var v=valid(p);if(v)data[v.index]=v})}catch(e){log("Cannot read saved labels: "+e.message)}
 try{var channel=Number(localStorage.getItem(CH_KEY));if(channel>=1&&channel<=16)$("channel").value=String(channel)}catch(e){}
@@ -200,50 +198,103 @@ function blePacket(i){
  var head=0x80|((ms>>7)&0x3f),low=0x80|(ms&0x7f),m=midiMessages(i);
  return new Uint8Array([head,low,m[0][0],m[0][1],m[0][2],low,m[1][0],m[1][1],m[1][2],low,m[2][0],m[2][1]]);
 }
+// Keep the BLE session while Bluefy is foregrounded, and reconnect to the
+// previously authorized adapter when the browser exposes getDevices().
+// iOS may suspend or terminate background browser connections. We do not
+// claim to override that limitation or silently open the OS pairing prompt.
+function retryDelay(attempt){return Math.min(30000,1500*Math.pow(2,Math.min(attempt,4)))}
+function stopReconnect(){if(reconnectTimer!==null){clearTimeout(reconnectTimer);reconnectTimer=null}}
+function scheduleReconnect(){
+ if(!wantsReconnect||connected()||connectingPromise||reconnectTimer!==null)return;
+ if(typeof document.visibilityState==="string"&&document.visibilityState==="hidden")return;
+ var delay=retryDelay(reconnectAttempt++);
+ reconnectTimer=setTimeout(function(){reconnectTimer=null;reconnectKnownDevice()},delay);
+}
+async function attachDevice(next){
+ if(connected()&&device===next)return;
+ if(!next||!next.gatt)throw Error("Selected adapter does not support Bluetooth GATT");
+ if(device&&device!==next&&device.gatt&&device.gatt.connected){
+  // Ignore the old adapter's disconnect event because it is no longer current.
+  var old=device;device=next;old.gatt.disconnect();
+ }else device=next;
+ status("Connecting to "+(next.name||"Bluetooth MIDI adapter")+"…");
+ var server=next.gatt.connected?next.gatt:await next.gatt.connect();
+ var svc=await server.getPrimaryService(SERVICE);
+ var ch=await svc.getCharacteristic(CHARACTERISTIC);
+ if(!ch.properties.notify)throw Error("Adapter cannot send the MIDI name readback notifications needed for safe renaming");
+ if(!ch.properties.write&&!ch.properties.writeWithoutResponse)throw Error("Adapter MIDI characteristic isn't writable");
+ await ch.startNotifications();
+ ch.addEventListener("characteristicvaluechanged",onNotify);
+ next.addEventListener("gattserverdisconnected",function(){
+  if(device!==next)return;
+  characteristic=null;cancelRead("Bluetooth disconnected");
+  if(wantsReconnect){status("Bluetooth interrupted. Reconnecting when Bluefy is active…","err");scheduleReconnect()}
+  else status("Bluetooth disconnected.");
+ });
+ characteristic=ch;
+ reconnectAttempt=0;stopReconnect();
+ try{if(next.id)localStorage.setItem(BT_ID_KEY,next.id);localStorage.setItem(BT_AUTO_KEY,"true")}catch(e){}
+ status("Connected to "+(next.name||"MD-BT01")+". Ready for instant Program selection.","on");
+}
 async function connect(unfiltered){
- if(!navigator.bluetooth||!navigator.bluetooth.requestDevice){status("Web Bluetooth isn't available here. Open this HTTPS page inside the Bluefy iPhone browser.", "err");return}
- try{
-  status("Choose your Yamaha MD-BT01 in the Bluetooth picker…");
-  var options=unfiltered?{acceptAllDevices:true,optionalServices:[SERVICE]}:{filters:[{services:[SERVICE]}],optionalServices:[SERVICE]};
-  var next=await navigator.bluetooth.requestDevice(options);
-  if(device&&device.gatt&&device.gatt.connected)device.gatt.disconnect();
-  device=next;device.addEventListener("gattserverdisconnected",function(){if(device===next){characteristic=null;cancelRead("Bluetooth disconnected");status("Bluetooth disconnected. Pending renames remain saved on this phone.","err")}});
-  status("Connecting to "+(device.name||"Bluetooth MIDI device")+"…");
-  var server=await device.gatt.connect();
-  var service=await server.getPrimaryService(SERVICE);
-  characteristic=await service.getCharacteristic(CHARACTERISTIC);
-  if(!characteristic.properties.notify)throw Error("BLE MIDI doesn't advertise notifications; automatic name verification cannot work.");
-  await characteristic.startNotifications();
-  characteristic.addEventListener("characteristicvaluechanged",onNotify);
-  if(!characteristic.properties.write&&!characteristic.properties.writeWithoutResponse)throw Error("Bluetooth MIDI characteristic is not writable");
-  status("Bluetooth connected to "+(device.name||"MD-BT01")+". Tap a Program to send it.","on");
- }catch(err){characteristic=null;status("Connection failed: "+err.message,"err")}
+ if(connected())return;
+ if(connectingPromise)return connectingPromise;
+ if(!navigator.bluetooth||!navigator.bluetooth.requestDevice){status("Bluetooth access unavailable here. Open in Bluefy.","err");return}
+ wantsReconnect=true;stopReconnect();
+ connectingPromise=(async function(){
+  try{
+   status("Select your MD-BT01 in the Bluetooth picker…");
+   var options=unfiltered?{acceptAllDevices:true,optionalServices:[SERVICE]}:{filters:[{services:[SERVICE]}],optionalServices:[SERVICE]};
+   var next=await navigator.bluetooth.requestDevice(options);
+   await attachDevice(next);
+  }catch(err){
+   characteristic=null;status("Connection failed: "+err.message+". Tap Connect to retry.","err");
+  }
+ })();
+ try{await connectingPromise}finally{connectingPromise=null}
+}
+async function reconnectKnownDevice(){
+ if(!wantsReconnect||connected()||connectingPromise||busy)return;
+ if(typeof document.visibilityState==="string"&&document.visibilityState==="hidden")return;
+ connectingPromise=(async function(){
+  try{
+   var lastId="";try{lastId=localStorage.getItem(BT_ID_KEY)||""}catch(e){}
+   var found=null;
+   if(device&&device.gatt)found=device;
+   else if(navigator.bluetooth&&typeof navigator.bluetooth.getDevices==="function"){
+    var devices=await navigator.bluetooth.getDevices();
+    found=devices.find(function(x){return lastId&&x.id===lastId})||
+          devices.find(function(x){return /MD-BT01|WIDI/i.test(x.name||"")})||null;
+   }
+   if(!found){status("Tap Connect Bluetooth MIDI to pair the adapter.");return}
+   await attachDevice(found);
+  }catch(e){characteristic=null;status("Bluetooth not ready. Will retry while Bluefy is open.","err")}
+ })();
+ try{await connectingPromise}finally{connectingPromise=null;
+  if(wantsReconnect&&!connected()&&device)scheduleReconnect()
+ }
 }
 $("pair").addEventListener("click",function(){connect(false)});
 $("scanAll").addEventListener("click",function(){connect(true)});
-$("disconnect").addEventListener("click",function(){if(device&&device.gatt&&device.gatt.connected)device.gatt.disconnect();characteristic=null;cancelRead("Disconnected by user");status("Disconnected. Pending renames remain on this phone.")});
+$("disconnect").addEventListener("click",function(){
+ wantsReconnect=false;stopReconnect();
+ try{localStorage.setItem(BT_AUTO_KEY,"false")}catch(e){}
+ characteristic=null;cancelRead("Disconnected by user");
+ if(device&&device.gatt&&device.gatt.connected)device.gatt.disconnect();
+ status("Disconnected. Tap Connect to resume.");
+});
 async function sendProgram(i){
  if(busy)return;
- if(pendingRename){alert("First finish or dismiss the pending WRITE verification for "+slot(pendingRename.index)+". This protects an unsaved temporary rename.");return}
- if(!connected()){status("Connect your MD-BT01 before selecting a Program.","err");return}
+ if(pendingRename){alert("Complete or dismiss pending WRITE verification for "+slot(pendingRename.index)+" before changing sounds.");return}
+ if(!connected()){status("Bluetooth disconnected. Reconnecting if the adapter was previously paired.","err");scheduleReconnect();return}
  busy=true;
  try{
   selectionId++;
   if(autoRefreshTimer){clearTimeout(autoRefreshTimer);autoRefreshTimer=null}
   cancelRead("Another Program selected");
   await writeMidi(blePacket(i));
-  status("Selected "+slot(i)+". Checking stored keyboard name…","on");
-  let generation=selectionId;
-  autoRefreshTimer=setTimeout(async function(){
-   if(generation!==selectionId||pendingRename||busy||!connected())return;
-   try{let name=await readCurrentName(2500);
-    if(generation===selectionId&&!pendingRename){
-     updateFromKeyboard(i,name);
-     status(slot(i)+" verified: "+name+" (name read from RD-2000).","on");
-    }
-   }catch(err){if(generation===selectionId)status("Selected "+slot(i)+", but the name could not be verified: "+err.message,"err")}
-  },650);
- }catch(err){status("Could not select "+slot(i)+": "+err.message,"err")}
+  status("Selected "+slot(i)+" · "+(data[i].name||"Program")+". Name is a cached mirror; use Sync names to refresh.","on");
+ }catch(err){status("Could not select "+slot(i)+": "+err.message,"err");scheduleReconnect()}
  finally{busy=false}
 }
 /**
@@ -416,9 +467,19 @@ $("file").addEventListener("change",async function(e){
 $("reset").addEventListener("click",function(){if(confirm("Clear local cached names, memos and favorites? This does NOT change the RD-2000. Export a backup first if needed.")){data=empty();saveCatalog();render()}});
 load();render();
 if(typeof window.addEventListener==="function"){
- window.addEventListener("pageshow",function(){if(!busy){load();render()}});
+ window.addEventListener("pageshow",function(){
+  if(!busy){load();render()}
+  try{wantsReconnect=localStorage.getItem(BT_AUTO_KEY)!=="false"}catch(e){}
+  if(wantsReconnect&&!connected())reconnectKnownDevice();
+ });
  window.addEventListener("storage",function(evt){if((evt.key===KEY||evt.key===PENDING_KEY)&&!busy){load();render()}});
 }
+if(typeof document.addEventListener==="function")document.addEventListener("visibilitychange",function(){
+ if(document.visibilityState==="visible"&&wantsReconnect&&!connected())reconnectKnownDevice();
+ if(document.visibilityState==="hidden")stopReconnect();
+});
+try{wantsReconnect=localStorage.getItem(BT_AUTO_KEY)!=="false"}catch(e){}
+if(wantsReconnect)reconnectKnownDevice();
 log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+Boolean(window.isSecureContext));
 })();
 </script></body></html>
