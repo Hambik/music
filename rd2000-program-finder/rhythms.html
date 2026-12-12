@@ -69,7 +69,7 @@ html.embedded,html.embedded body{overflow:hidden}
 </section>
 
 <section class="panel" aria-label="Current rhythm and controls">
- <div class="space"><h2>Rhythm &amp; controls</h2><span class="pill" id="readFlag">Not read yet</span></div>
+ <div class="space"><h2>Rhythm &amp; controls</h2><div class="row"><span class="pill" id="readFlag">Not read yet</span><button type="button" id="refreshRhythm" aria-label="Read current rhythm settings from the RD-2000" style="padding:6px 10px;min-height:36px;font-size:12px">↻ Refresh</button></div></div>
  <div class="current-pattern">
   <div>
    <label>Current pattern</label>
@@ -309,6 +309,7 @@ function updateControls(){
  $("enableRhythm").disabled=inactive||current.mode===1;
  $("enableRhythm").hidden=hasRead&&current.mode===1;
  $("readCurrent").disabled=busy||!connected();
+ $("refreshRhythm").disabled=busy||!connected();
  $("connect").disabled=busy||connected()||!!connectingPromise;
  $("disconnect").disabled=busy||!connected();
  for(const b of document.querySelectorAll(".pick"))b.disabled=inactive;
@@ -342,16 +343,44 @@ async function runAction(label,job,isWrite=false){
  }
  finally{setBusy(false);if(bridge)bridge.release()}
 }
-$("readCurrent").onclick=()=>runAction("Reading current rhythm",async()=>{
- const p={};
- for(const key of ["mode","pattern","tempo","volume","output"]){
-  p[key]=await readParameter(key);await new Promise(r=>setTimeout(r,65));
+function readCurrentSettings(){
+ return runAction("Reading current rhythm",async()=>{
+  const p={};
+  for(const key of ["mode","pattern","tempo","volume","output"]){
+   p[key]=await readParameter(key);
+   await new Promise(r=>setTimeout(r,65));
+  }
+  if(!Number.isInteger(p.pattern)||p.pattern<0||p.pattern>200||
+     !Number.isInteger(p.tempo)||p.tempo<5||p.tempo>300||
+     !Number.isInteger(p.volume)||p.volume<0||p.volume>127||
+     ![0,1].includes(p.output)||![0,1].includes(p.mode))
+   throw Error("RD-2000 returned out-of-range rhythm data. No changes were sent.");
+  applyRead(p);
+  status("actionStatus","Current rhythm settings verified from the RD-2000. No changes were made.",true);
+ });
+}
+$("readCurrent").onclick=readCurrentSettings;
+$("refreshRhythm").onclick=readCurrentSettings;
+
+// Only a lightweight, read-only five-parameter request runs on entering the tab.
+// The disruptive 300-Program synchronization stays on its separate, confirmed flow.
+function rhythmTabIsVisible(){
+ if(!bridge)return true;
+ try{return !window.parent.document.getElementById("rhythmPane").hidden}
+ catch(e){return false}
+}
+function refreshVisibleRhythm(){
+ if(!bridge||!rhythmTabIsVisible()||busy)return;
+ if(!connected()){
+  $("readFlag").textContent="Offline";
+  status("actionStatus","Connect MD-BT01 above, then return to Rhythms or tap Refresh.",false);
+  updateControls();
+  return;
  }
- if(p.pattern>200||p.tempo<5||p.tempo>300||p.volume>127||p.output>1||p.mode>1)
-  throw Error("RD-2000 returned out-of-range rhythm data. Do not write until resolved.");
- applyRead(p);
- status("actionStatus","Current rhythm values read successfully. No parameters changed.",true);
-});
+ $("readFlag").textContent="Reading…";
+ return readCurrentSettings();
+}
+if(bridge)window.RD2000RhythmsAPI=Object.freeze({activate:refreshVisibleRhythm});
 async function change(key,value,label){
  if(!hasRead){status("actionStatus","First tap Read current settings to establish the keyboard state.",false);return}
  if(key==="pattern"&&current.mode!==1){
@@ -470,11 +499,18 @@ if(bridge){
  setTimeout(resizeParentFrame,40);
  // Parent forwards notifications to this view; no second GATT connection is made.
  bridge.subscribe(notify);
+ let lastConnection=bridge.connected();
  bridge.subscribeConnection(function(on){
-  if(!on){hasRead=false;$("readFlag").textContent="Reconnect · read again"}
-  connection(on,on?"Using shared MD-BT01 connection. Tap Read current settings.":"Bluetooth disconnected. Return to Programs to connect.");
+  const recovered=on&&!lastConnection;
+  lastConnection=on;
+  if(!on){hasRead=false;$("readFlag").textContent="Disconnected · read again"}
+  connection(on,on?"Using the shared MD-BT01 connection.":"Bluetooth disconnected. Use Connect above.");
+  if(recovered&&rhythmTabIsVisible())setTimeout(refreshVisibleRhythm,80);
  });
- connection(bridge.connected(),bridge.connected()?"Using the Program Finder Bluetooth connection.":"Return to Programs and connect the MD-BT01.");
+ connection(bridge.connected(),bridge.connected()?"Using the shared MD-BT01 connection.":"Connect MD-BT01 above to read the current rhythm.");
+ // First tab opening reads current values automatically, without selecting
+ // a Program, altering any parameter or requesting a new Bluetooth session.
+ setTimeout(refreshVisibleRhythm,80);
 }else if(wantsReconnect)reconnectKnownDevice();
 })();
 </script>
