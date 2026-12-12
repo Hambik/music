@@ -16,9 +16,9 @@ https://hambik.github.io/music/rd2000-program-finder/phone.html
 ## First hardware test — safe sequence
 
 1. Before testing, stop playing and save any unsaved RD-2000 edits. Keep the keyboard's manual rhythm controls available.
-2. Open **phone.html** in Bluefy, establish one MD-BT01 connection, and tap the **Rhythms** tab. No second pairing occurs, and no sync, read, or MIDI parameter change starts merely because you switched tabs.
+2. Open **phone.html** in Bluefy, establish one MD-BT01 connection, and tap the **Rhythms** tab. No second pairing occurs. The app automatically reads five current rhythm parameters (read-only), without changing settings or starting a bulk sync.
 3. Select a recognizable rhythm manually on the piano, for example 107 Swing 1, and note its displayed tempo and volume.
-4. Tap **Read current settings**. Check that the pattern, BPM, volume, mode, and output agree with the RD-2000.
+4. The current pattern, BPM, volume, mode, and output appear after the automatic read completes. Compare them with the RD-2000. Tap the visible **↻ Refresh** button to reread manually.
 5. If the RD-2000 reports SONG mode, optionally tap **Switch to RHYTHM mode** and accept the confirmation.
 6. Tap a pattern, such as **000 Metronome** or **197 Metro (6/8)**. The page sends the current temporary Program's Rhythm Pattern parameter and reads it back. It does **not** start playback.
 7. The compact **Tempo** control shows the current verified BPM. Tap **−** or **+** to send a 1-BPM change immediately; alternatively, type a BPM and press Done/finish editing to send it. Every change is checked by MIDI readback.
@@ -38,7 +38,7 @@ The catalog is fixed factory data. No MIDI scan is needed to discover 201 rhythm
 
 - Reuse the MD-BT01 BLE-MIDI GATT service UUID \`03b80e5a-ede8-4b33-a751-6ce34ec4c700\`, characteristic UUID \`7772e5db-3868-4112-a1a9-f2669d106bf3\`.
 - Device identity and opt-out reconnect settings use the Program Finder's existing \`rd2000_bt_device_v1\` and \`rd2000_bt_auto_v1\` keys.
-- Only intentional button actions read or change rhythm settings. The app never bulk-scans Programs on page load, connect or resume.
+- **Entering or returning to the Rhythms tab** reads five current rhythm fields via RQ1, and a visible Refresh button can request the same read manually. These reads do not select any Program or alter sound parameters. Writes always require an explicit gesture. The app never bulk-scans Programs automatically.
 - **Read current settings** performs five single-parameter RQ1 requests in sequence, each awaiting a matching DT1 response.
 - Each write sends a short DT1 SysEx message, then a new RQ1 to read the changed parameter and verify equality.
 - Failed writes leave the current values **unverified** and require another read.
@@ -100,3 +100,9 @@ A simulated MD-BT01 test verified +1 BPM, typed tempo, no MIDI during volume dra
 The parent `phone.html` owns the Web Bluetooth GATT session and displays a common Bluetooth connection control above two accessible tabs. On first selecting **Rhythms**, it loads `rhythms.html?embedded=1` into a same-origin iframe, with a private in-page bridge (`window.RD2000Bridge`). The embedded view delegates BLE writes and connection status to the parent; the parent forwards all MIDI notifications to the Rhythms parser. The shared bridge serializes rhythm read/write operations with Program edits and blocks rhythm edits while a Program rename is awaiting WRITE verification. The embedded page does not call `requestDevice` or establish a second GATT session. Returning to Programs hides (but does not destroy) the Rhythms view, preserving its UI state. The iframe auto-sizes to avoid a nested phone scroll surface. The standalone page continues to work independently.
 
 **Integration validation:** simulated Bluefy GATT session remained connected across Programs → Rhythms → Programs → Rhythms, with exactly one connection, zero disconnect calls, and zero new Bluetooth permission pickers. Rhythm SysEx reads/writes and Program Change both used the same characteristic. Switching tabs was verified to leave the current BLE session alive. On-device validation of the tabbed implementation remains outstanding.
+
+## Current rhythm auto-refresh fix
+
+The previous shared-tab layout hid its original **Read current settings** button along with the redundant Bluetooth panel, leaving the selected rhythm blank. The corrected Rhythms panel now has a visible **↻ Refresh** button. It automatically performs the same five read-only RQ1 requests when the tab first opens, whenever the user returns from Programs, and on Bluetooth reconnection while Rhythms is visible. The readings display the actual selected pattern and the current tempo/volume/output/mode. This is not a disruptive 300-Program sync and sends no DT1 parameter writes. On read failure, the app displays an unverified status and requires another read before editing.
+
+A simulated shared-GATT test verified that initial activation retrieved pattern 107 at 120 BPM; after changing simulated instrument state, returning to Rhythms refreshed to pattern 197 at 146 BPM. Ten RQ1 reads, zero parameter writes, one Bluetooth connection and zero disconnects were recorded.
