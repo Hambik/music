@@ -22,29 +22,27 @@ label{font-size:12px;color:var(--muted)}small{font-size:12px;color:var(--muted)}
 .status.ok{color:#9de9c1}.status.err{color:#ffb7a5}
 .pill{padding:5px 9px;border:1px solid #476482;border-radius:50px;font-size:11px;color:#c1daed}
 .dot{width:8px;height:8px;background:#a9a9a9;border-radius:100%;display:inline-block;margin-right:4px}.dot.ok{background:#4ed89a}
-.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:12px}
-.metric{background:#111e30;border:1px solid #30445e;padding:12px;border-radius:13px}
-.metric .value{font-size:24px;font-weight:750}.metric .unit{font-size:12px;color:var(--muted)}
-.metric select{width:100%;min-width:0}
-.controls{display:grid;gap:9px}
-.controlrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
-.controlrow strong{font-size:14px}
-.change{display:flex;align-items:center;gap:7px}
-.fieldblock{background:#101f31;border:1px solid #2e435d;border-radius:13px;padding:12px}
-.fieldblock .sub{font-size:12px;color:var(--muted);margin:3px 0 8px}
-.warning{border-left:3px solid #e2b765;padding:10px 10px 10px 12px;background:#2b2a24;border-radius:7px;font-size:12px;color:#edd19e}
-.searchbar{display:flex;gap:8px;margin:8px 0}.searchbar input{flex:1;min-width:0}
-#results{display:grid;gap:8px;max-height:590px;overflow:auto}
-.rhythm{display:flex;align-items:center;gap:8px;background:#132237;border:1px solid #31445d;border-radius:13px;min-height:63px}
-.rhythm.selected{border-color:#56adad;background:#183344}
-.rhythm .pick{flex:1;display:flex;align-items:center;gap:10px;text-align:left;background:transparent;border:0;min-width:0}
-.rhythm .id{color:#8bbdf9;font:800 12px ui-monospace,monospace;min-width:32px}
-.rhythm .info{min-width:0;flex:1}
-.rhythm .name{display:block;font-weight:710;font-size:15px;overflow-wrap:anywhere}
-.rhythm .kit{display:block;color:var(--muted);font-size:11px;margin-top:3px}
-.rhythm .star{font-size:23px;border:0;background:transparent;padding:5px 11px}
-.guide{font-size:12px;color:var(--muted)}.oktext{color:var(--green)}.amber{color:var(--amber)}
-@media(min-width:550px){.controls{grid-template-columns:1fr 1fr}main{padding-top:25px}}
+
+.current-pattern{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#101e30;border:1px solid #2b4360;border-radius:12px;padding:12px;margin:11px 0}
+.current-pattern strong{display:block;font-size:20px;line-height:1.2;margin:3px 0}
+.current-pattern .guide{margin:0}
+.compact-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.control{min-width:0;background:#101e30;border:1px solid #30445e;border-radius:12px;padding:12px}
+.control label{font-size:12px}
+.control strong{font-size:17px;font-variant-numeric:tabular-nums}
+.control select{max-width:100%;min-width:0}
+.control .hint{font-size:11px;color:var(--muted);margin-top:6px}
+.tempo-adjust{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:7px}
+.tempo-adjust button{padding:6px 10px;flex:0 0 42px;font-size:21px;font-weight:650}
+.tempo-adjust input{flex:1;min-width:0;width:85px;padding:7px 3px;text-align:center;font-size:25px;font-weight:750}
+.volume-slider{margin-top:10px}
+.volume-slider input{width:100%;padding:0}
+.mode-control{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
+.mode-control button{font-size:12px;min-height:38px;padding:7px 10px}
+details.summary-note{font-size:12px;color:var(--muted);margin-top:10px}
+details.summary-note summary{cursor:pointer}
+@media(max-width:390px){.compact-controls{grid-template-columns:1fr}.tempo-adjust input{width:90px}}
+@media(min-width:550px){main{padding-top:25px}}
 </style>
 </head>
 <body><main>
@@ -65,53 +63,46 @@ label{font-size:12px;color:var(--muted)}small{font-size:12px;color:var(--muted)}
  </div>
 </section>
 
-<section class="panel">
- <div class="space"><h2>Current rhythm</h2><span class="pill" id="readFlag">Not read yet</span></div>
- <strong id="selectedName" style="font-size:22px">—</strong>
- <p id="selectedKit" class="guide">Read the keyboard to see its current pattern and values.</p>
- <div class="metrics">
-  <div class="metric"><label>Tempo</label><div><span id="tempoDisplay" class="value">—</span> <span class="unit">BPM</span></div></div>
-  <div class="metric"><label>Rhythm volume</label><div class="value" id="volumeDisplay">—</div></div>
-  <div class="metric"><label>Output</label><div class="value" id="outputDisplay">—</div></div>
-  <div class="metric"><label>Song / Rhythm mode</label><div class="value" id="modeDisplay">—</div></div>
- </div>
- <div class="row" style="margin-top:13px">
-  <button id="enableRhythm">Switch to RHYTHM mode…</button>
- </div>
- <p class="guide">These are temporary Program settings. To preserve them with a Program, use WRITE on the RD-2000. Switching Programs may replace them, depending on the keyboard's Rhythm Mode system setting.</p>
-</section>
-
-<section class="panel">
- <h2>Rhythm controls</h2>
- <div class="controls">
-  <div class="fieldblock">
-    <label for="tempo">Tempo · 5–300 BPM</label>
-    <div class="controlrow" style="margin-top:6px">
-      <button id="tempoMinus" aria-label="Decrease tempo">−</button>
-      <input id="tempo" type="number" min="5" max="300" step="1" placeholder="120" inputmode="numeric">
-      <button id="tempoPlus" aria-label="Increase tempo">+</button>
-    </div>
-    <p class="sub">Tempo isn't transmitted until you tap Apply.</p>
-    <button class="primary" id="applyTempo">Apply tempo</button>
-  </div>
-  <div class="fieldblock">
-    <label for="volume">Rhythm volume · 0–127</label>
-    <div class="row" style="margin-top:10px;justify-content:space-between"><input id="volume" type="range" min="0" max="127" step="1" value="75"><strong id="volumeValue">75</strong></div>
-    <p class="sub">Moving the slider does not send MIDI.</p>
-    <button class="primary" id="applyVolume">Apply volume</button>
-  </div>
-  <div class="fieldblock">
-    <label for="output">Rhythm audio output</label>
-    <div class="row" style="margin-top:10px"><select id="output"><option value="0">MAIN</option><option value="1">SUB</option></select><button class="primary" id="applyOutput">Apply output</button></div>
-    <p class="sub">SUB is a different physical output. Changing this may silence rhythms from your main speakers.</p>
-  </div>
-  <div class="fieldblock">
-    <label>Rhythm playback</label>
-    <p class="sub">Incoming MIDI Play/Stop commands are not documented for the RD-2000's internal rhythm engine.</p>
-    <div class="warning">Start and stop rhythms using the RD-2000's own controls. This app does not send an unverified transport command.</div>
+<section class="panel" aria-label="Current rhythm and controls">
+ <div class="space"><h2>Rhythm &amp; controls</h2><span class="pill" id="readFlag">Not read yet</span></div>
+ <div class="current-pattern">
+  <div>
+   <label>Current pattern</label>
+   <strong id="selectedName">—</strong>
+   <p id="selectedKit" class="guide">Tap Read current settings to load values.</p>
   </div>
  </div>
- <div class="status" id="actionStatus" role="status" aria-live="polite">Connect and Read current settings before making changes. MIDI writes are checked by reading back the affected parameter.</div>
+ <div class="compact-controls">
+  <div class="control">
+   <div class="space"><label for="tempo">Tempo</label><small>BPM · 5–300</small></div>
+   <div class="tempo-adjust">
+    <button id="tempoMinus" aria-label="Decrease tempo by 1 BPM" disabled>−</button>
+    <input id="tempo" type="number" min="5" max="300" step="1" placeholder="—" inputmode="numeric" aria-label="Tempo in BPM" disabled>
+    <button id="tempoPlus" aria-label="Increase tempo by 1 BPM" disabled>+</button>
+   </div>
+   <p class="hint">± sends instantly. Type BPM and press Done.</p>
+  </div>
+  <div class="control">
+   <div class="space"><label for="volume">Rhythm volume</label><strong id="volumeValue">—</strong></div>
+   <div class="volume-slider"><input id="volume" type="range" min="0" max="127" step="1" value="75" aria-label="Rhythm volume" disabled></div>
+   <p class="hint">Release slider to send one change.</p>
+  </div>
+  <div class="control">
+   <div class="space"><label for="output">Output</label><select id="output" aria-label="Rhythm audio output" disabled><option value="0">MAIN</option><option value="1">SUB</option></select></div>
+   <p class="hint">Changing to SUB may redirect audio away from main speakers.</p>
+  </div>
+  <div class="control">
+   <label>Song / Rhythm mode</label>
+   <div class="mode-control"><strong id="modeDisplay">—</strong><button id="enableRhythm" disabled>Switch to RHYTHM…</button></div>
+   <p class="hint">Mode changes require confirmation.</p>
+  </div>
+ </div>
+ <div class="status" id="actionStatus" role="status" aria-live="polite">Connect and tap Read current settings. Changes are verified by reading back the actual keyboard value.</div>
+ <details class="summary-note">
+  <summary>Saving settings &amp; playback limitations</summary>
+  <p>Changes affect temporary Program settings. Use WRITE on the RD-2000 to save. Different Programs may recall different rhythm settings depending on the keyboard's Rhythm Mode setting.</p>
+  <p>Start and stop playback using the RD-2000 itself. Incoming rhythm Play/Stop commands are not verified, so this page does not send them.</p>
+ </details>
 </section>
 
 <section class="panel">
@@ -123,12 +114,6 @@ label{font-size:12px;color:var(--muted)}small{font-size:12px;color:var(--muted)}
  </div>
  <p class="guide" style="margin-bottom:12px">Tap a rhythm to select its pattern on the keyboard. It does not start playback automatically. The official factory names are not editable.</p>
  <div id="results"></div>
-</section>
-<section class="panel">
- <h2>Notes</h2>
- <p class="guide">Only explicit taps send MIDI. On launch, the app may reconnect Bluetooth but will <strong>never</strong> read or change a rhythm automatically. Changes apply to the current temporary Program; use the keyboard's WRITE operation for long-term storage.</p>
- <p class="guide">The first hardware test should be <strong>Read current settings</strong>, then pattern 000 or 107, then tempo and volume. Compare the values on the RD-2000 display. This browser implementation is not yet validated on your physical instrument.</p>
- <p class="guide">Reference: <a href="https://static.roland.com/assets/media/pdf/RD-2000_MIDI_Imple_eng01_W.pdf">Roland MIDI Implementation</a> and <a href="https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf">Roland Sound List</a>.</p>
 </section>
 </main>
 <script src="./rhythm-catalog.js"></script>
@@ -152,7 +137,7 @@ function connection(on,msg){
  $("connLabel").textContent=on?(device?.name||"Connected"):"Offline";
  $("dot").className="dot"+(on?" ok":"");
  if(msg)status("connection",msg,on);
- $("connect").disabled=!!on||busy;$("disconnect").disabled=!on||busy;
+ updateControls();
 }
 function connected(){return !!(device&&device.gatt&&device.gatt.connected&&ch)}
 function stopReconnect(){if(reconnectTimer!==null){clearTimeout(reconnectTimer);reconnectTimer=null}}
@@ -302,26 +287,31 @@ function encode(key,val){
  }
  throw Error("Unknown rhythm parameter "+key);
 }
-function setBusy(flag){
- busy=flag;
- for(const id of ["readCurrent","applyTempo","applyVolume","applyOutput","connect","disconnect"]){
-  $(id).disabled=flag;
+function updateControls(){
+ const inactive=busy||!hasRead||!connected();
+ for(const id of ["tempoMinus","tempoPlus","tempo","volume","output"]){
+  $(id).disabled=inactive;
  }
- $("enableRhythm").disabled=flag||(hasRead&&current.mode===1);
- for(const b of document.querySelectorAll(".pick"))b.disabled=flag;
+ $("enableRhythm").disabled=inactive||current.mode===1;
+ $("enableRhythm").hidden=hasRead&&current.mode===1;
+ $("readCurrent").disabled=busy||!connected();
+ $("connect").disabled=busy||connected()||!!connectingPromise;
+ $("disconnect").disabled=busy||!connected();
+ for(const b of document.querySelectorAll(".pick"))b.disabled=inactive;
 }
+function setBusy(flag){busy=flag;updateControls()}
 function applyRead(p){
- current=p;hasRead=true;
+ current={...p};hasRead=true;
  const item=catalog.find(x=>x.number===p.pattern);
  $("selectedName").textContent=item?String(item.number).padStart(3,"0")+" · "+item.name:"Pattern "+p.pattern;
  $("selectedKit").textContent=item?"Drum set: "+item.kit:"No factory match; check keyboard";
- $("tempoDisplay").textContent=p.tempo;
- $("volumeDisplay").textContent=p.volume;
- $("outputDisplay").textContent=p.output===0?"MAIN":"SUB";
+ $("tempo").value=String(p.tempo);
+ $("volume").value=String(p.volume);
+ $("volumeValue").textContent=String(p.volume);
+ $("output").value=String(p.output);
  $("modeDisplay").textContent=p.mode===1?"RHYTHM":"SONG";
- $("tempo").value=p.tempo;$("volume").value=p.volume;$("volumeValue").textContent=p.volume;$("output").value=String(p.output);
- $("readFlag").textContent="Read from keyboard";
- $("enableRhythm").disabled=p.mode===1;
+ $("readFlag").textContent="Verified from keyboard";
+ updateControls();
  render();
 }
 async function runAction(label,job,isWrite=false){
@@ -330,7 +320,7 @@ async function runAction(label,job,isWrite=false){
  setBusy(true);
  try{status("actionStatus",label+"…");await job()}
  catch(e){
-  if(isWrite){hasRead=false;$("readFlag").textContent="Unverified · read again"}
+  if(isWrite||label==="Reading current rhythm"){hasRead=false;$("readFlag").textContent="Unverified · read again"}
   status("actionStatus","Operation failed: "+e.message+(isWrite?". Values may have changed; tap Read current settings before another write.":""),false);
  }
  finally{setBusy(false)}
@@ -366,18 +356,36 @@ $("enableRhythm").onclick=()=>{
  if(!confirm("Switch the RD-2000's currently loaded Program from SONG mode to RHYTHM mode?\n\nThis changes temporary Program settings and may affect playback. Use WRITE on the keyboard to save it.\n\nContinue?"))return;
  change("mode",1,"Rhythm mode");
 };
-$("applyTempo").onclick=()=>{
- let value=Number($("tempo").value);
- if(!Number.isInteger(value)||value<5||value>300){status("actionStatus","Enter an integer tempo from 5 to 300 BPM.",false);return}
- change("tempo",value,"Tempo");
+function applyTempoValue(value){
+ if(!hasRead){status("actionStatus","Tap Read current settings first.",false);return}
+ if(!Number.isInteger(value)||value<5||value>300){
+  $("tempo").value=String(current.tempo);
+  status("actionStatus","Tempo must be a whole number between 5 and 300 BPM.",false);
+  return;
+ }
+ if(value!==current.tempo)change("tempo",value,"Tempo");
+ else $("tempo").value=String(current.tempo);
+}
+$("tempoPlus").onclick=()=>{if(!busy&&hasRead)applyTempoValue(Math.min(300,current.tempo+1))};
+$("tempoMinus").onclick=()=>{if(!busy&&hasRead)applyTempoValue(Math.max(5,current.tempo-1))};
+$("tempo").onchange=()=>{if(!busy)applyTempoValue(Number($("tempo").value))};
+$("tempo").onkeydown=event=>{
+ if(event.key==="Enter"){event.preventDefault();$("tempo").blur()}
 };
-$("tempoPlus").onclick=()=>{$("tempo").value=Math.min(300,Math.max(5,Number($("tempo").value)||120)+1)};
-$("tempoMinus").onclick=()=>{$("tempo").value=Math.max(5,(Number($("tempo").value)||120)-1)};
-$("volume").oninput=()=>{$("volumeValue").textContent=$("volume").value};
-$("applyVolume").onclick=()=>change("volume",Number($("volume").value),"Rhythm volume");
-$("applyOutput").onclick=()=>{
- let output=Number($("output").value);
- if(output===1&&!confirm("Send rhythm audio to the SUB outputs?\n\nYou may stop hearing the rhythm through the main speakers. Continue?"))return;
+$("volume").oninput=()=>{$("volumeValue").textContent=$("volume").value+"…"};
+$("volume").onchange=()=>{
+ if(busy||!hasRead)return;
+ const value=Number($("volume").value);
+ if(value!==current.volume)change("volume",value,"Rhythm volume");
+ else $("volumeValue").textContent=String(current.volume);
+};
+$("output").onchange=()=>{
+ if(busy||!hasRead)return;
+ const output=Number($("output").value);
+ if(output===current.output)return;
+ if(output===1&&!confirm("Send rhythm audio to the SUB outputs?\n\nYou may stop hearing the rhythm through the main speakers. Continue?")){
+  $("output").value=String(current.output);return;
+ }
  change("output",output,"Rhythm output");
 };
 function getFavorites(){try{let v=JSON.parse(localStorage.getItem(FAV_KEY)||"[]");return Array.isArray(v)?new Set(v.filter(n=>Number.isInteger(n)&&n>=0&&n<=200)):new Set()}catch(e){return new Set()}}
@@ -392,7 +400,7 @@ function render(){
  let fragment=document.createDocumentFragment();
  for(const r of items){
   let item=document.createElement("div");item.className="rhythm"+(hasRead&&current.pattern===r.number?" selected":"");
-  let button=document.createElement("button");button.type="button";button.className="pick";button.disabled=busy;
+  let button=document.createElement("button");button.type="button";button.className="pick";button.disabled=busy||!hasRead||!connected();
   button.setAttribute("aria-label","Select rhythm "+r.number+" "+r.name);
   let num=document.createElement("span");num.className="id";num.textContent=String(r.number).padStart(3,"0");
   let inf=document.createElement("span");inf.className="info";
@@ -415,7 +423,7 @@ $("clear").onclick=()=>{$("search").value="";render()};
 for(const cat of [...new Set(catalog.map(r=>r.group))]){
  let opt=document.createElement("option");opt.value=cat;opt.textContent=cat;$("category").appendChild(opt);
 }
-favorites=getFavorites();render();
+favorites=getFavorites();render();updateControls();
 if(!catalog.length)status("actionStatus","The rhythm catalog did not load. Reload this page.",false);
 try{wantsReconnect=localStorage.getItem(BT_AUTO_KEY)!=="false"}catch(e){}
 if(typeof document.addEventListener==="function")document.addEventListener("visibilitychange",()=>{
