@@ -28,10 +28,10 @@ See **[phone-only setup and testing](PHONE_ONLY_SETUP.md)** for pairing, RD-2000
 **[Open the combined Programs + Rhythms app](phone.html)** in Bluefy: https://hambik.github.io/music/rd2000-program-finder/phone.html — use the **Programs** and **Rhythms** tabs. The stand-alone [rhythms.html](rhythms.html) remains as a fallback.
 
 - Browse the official indexed **201 factory rhythms** with search by pattern number, name, genre, and drum set. Factory rhythm names stay read-only; phone-only favorites are supported.
-- Opening the **Rhythms tab** automatically performs a small, read-only MIDI fetch of the current pattern (000–200), tempo (5–300 BPM), volume (0–127), Song/Rhythm mode and MAIN/SUB output. A visible **↻ Refresh** button allows rereading those values manually. Returning to Rhythms refreshes them again.
+- **Rhythms reads automatically every time you open its tab:** the current pattern (000–200), tempo, volume, mode, and output are fetched using five read-only MIDI requests. There is **no Read or Refresh button**. Failed reads receive one bounded retry and display an error.
 - **Compact controls:** the active rhythm and controls share one panel. Tempo ± buttons send instantly (or type BPM and finish editing); the volume slider sends once when released; MAIN/SUB output changes directly, with confirmation for SUB. There are no separate Apply buttons. Each change is verified by readback.
 - **Writes are explicit only:** changing pattern, tempo, volume or output requires an intentional tap/gesture. Tab activation and reconnect perform only lightweight, read-only RQ1 requests when the Rhythms tab is visible. There is **no automatic 300-Program scan**, and each write is verified by a fresh readback.
-- Both tabs use the **same BLE MIDI connection owned by the Programs page**. Rhythms runs as a same-origin embedded view and delegates MIDI reads/writes to the connection owner; switching tabs does **not** navigate away or reconnect. iOS may still suspend Bluetooth when Bluefy is backgrounded or locked.
+- Both tabs now run in **one HTML document with one BLE MIDI connection**. The embedded iframe was removed to fix Bluefy's blank current-rhythm view. A same-document module handles Rhythms without a second Bluetooth connection, page navigation, or pairing request. iOS can still suspend Bluetooth when Bluefy is backgrounded.
 - **No undocumented Play/Stop control** and **no automatic WRITE**. All parameter changes affect temporary Program settings; permanently save via RD-2000 WRITE as needed.
 - **Validation:** the user confirmed the original rhythm-control page worked on their RD-2000. The new shared-transport tab implementation passed simulated switching and MIDI read/write tests; the tabbed layout has not yet been tested on the physical iPhone.
 
@@ -111,3 +111,7 @@ For immediate browsing without a Bluetooth adapter, open [program-catalog.html](
 **Public repo privacy:** Custom catalog data stays on your device unless you deliberately commit or share JSON exports. Do not commit private stage notes or credentials.
 
 No software license is granted implicitly; if distributing, choose an appropriate license separately.
+
+### Current architecture: one page, no iframe
+
+The supported [Programs + Rhythms controller](phone.html) includes both tabs directly in its HTML. The [rhythm-tab.js](rhythm-tab.js) module shares `RD2000Bridge` MIDI notifications and writes with Program Finder. Switching to Rhythms automatically reads the current rhythm's five parameters; no manual read is needed and no 300-Program sync starts. The earlier iframe was removed after repeated failed Bluefy tests. The old standalone [rhythms.html](rhythms.html) remains available for fallback use.
