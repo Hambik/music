@@ -43,7 +43,7 @@ const $=s=>document.getElementById(s), STORE="rd2000_catalog_v1", PENDING="rd200
 function renamePending(){try{let p=JSON.parse(localStorage.getItem(PENDING)||"null");return p&&Number.isInteger(p.index)&&p.index>=0&&p.index<300?p:null}catch(e){return null}}
 function guardPending(action){let p=renamePending();if(!p)return false;let message="Cannot "+action+" while Program "+slot(p.index)+" has an unfinished WRITE verification. Complete or dismiss the pending rename in Program Finder first.";alert(message);log(message);return true}
 const SERVICE="03b80e5a-ede8-4b33-a751-6ce34ec4c700", CHARACTERISTIC="7772e5db-3868-4112-a1a9-f2669d106bf3";
-let catalog=[], device=null, characteristic=null, pending=null, sysex=[], inSysex=false, scanning=false, stopped=false, backupCandidate=null,connectingPromise=null,reconnectTimer=null,reconnectAttempt=0,wantsReconnect=true;
+let catalog=[], device=null, characteristic=null, pending=null, sysex=[], inSysex=false, scanning=false, stopped=false, backupCandidate=null,connectingPromise=null,reconnectTimer=null,reconnectAttempt=0,wantsReconnect=true,observedDevices=new WeakSet(),observedCharacteristics=new WeakSet();
 const slot=i=>String.fromCharCode(65+Math.floor(i/20))+"-"+String(i%20+1).padStart(2,"0");
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join(" ").toUpperCase();
@@ -146,14 +146,14 @@ async function attachDevice(d){
  let svc=await server.getPrimaryService(SERVICE),ch=await svc.getCharacteristic(CHARACTERISTIC);
  if(!ch.properties.notify)throw Error("MIDI characteristic must support notifications");
  if(!ch.properties.write&&!ch.properties.writeWithoutResponse)throw Error("MIDI characteristic not writable");
- await ch.startNotifications();ch.addEventListener("characteristicvaluechanged",onNotify);
- d.addEventListener("gattserverdisconnected",()=>{
+ await ch.startNotifications();if(!observedCharacteristics.has(ch)){ch.addEventListener("characteristicvaluechanged",onNotify);observedCharacteristics.add(ch)}
+ if(!observedDevices.has(d)){d.addEventListener("gattserverdisconnected",()=>{
   if(d!==device)return;
   characteristic=null;stopped=true;setConnected(false);
   if(pending){clearTimeout(pending.timer);pending.reject(Error("Bluetooth disconnected"));pending=null}
   if(wantsReconnect){message("currentStatus","Bluetooth lost. Reconnecting while Bluefy is active…",false);scheduleReconnect()}
   else message("currentStatus","Disconnected.");
- });
+ });observedDevices.add(d)}
  characteristic=ch;reconnectAttempt=0;stopReconnect();
  try{if(d.id)localStorage.setItem(BT_ID_KEY,d.id);localStorage.setItem(BT_AUTO_KEY,"true")}catch(e){}
  setConnected(true);message("currentStatus","Connected. Choose a read or scan; none starts automatically.",true);
@@ -166,7 +166,7 @@ async function connect(){
   let d=await navigator.bluetooth.requestDevice({filters:[{services:[SERVICE]}],optionalServices:[SERVICE]});
   await attachDevice(d);
  }catch(e){characteristic=null;setConnected(false);message("currentStatus","Connection failed: "+e.message,false)}})();
- try{await connectingPromise}finally{connectingPromise=null}
+ try{await connectingPromise}finally{connectingPromise=null;if(wantsReconnect&&!isConnected()&&device)scheduleReconnect()}
 }
 async function reconnectKnownDevice(){
  if(!wantsReconnect||isConnected()||connectingPromise||scanning||document.visibilityState==="hidden")return;
