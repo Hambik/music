@@ -23,6 +23,19 @@ See **[phone-only setup and testing](PHONE_ONLY_SETUP.md)** for pairing, RD-2000
 - Diagnostic log panels were removed from both phone pages. Errors appear inline; advanced details remain in the browser console for troubleshooting.
 - MIDI Program-change and name-read features have been verified against the actual RD-2000 and MD-BT01; automatic reconnection and name-writing remain subject to on-device testing in Bluefy.
 
+## Built-in rhythm browser (new experimental feature)
+
+**[Open Rhythms](rhythms.html)** in Bluefy: https://hambik.github.io/music/rd2000-program-finder/rhythms.html
+
+- Browse the official indexed **201 factory rhythms** with search by pattern number, name, genre, and drum set. Factory rhythm names stay read-only; phone-only favorites are supported.
+- On demand, **Read current settings** uses BLE MIDI SysEx to fetch Pattern (000–200), Tempo (5–300 BPM), Volume (0–127), Song/Rhythm mode, and MAIN/SUB output.
+- **Explicit controls only:** apply a pattern, tempo, volume, or output, then check the resulting value with a fresh MIDI readback. Opening the page or connecting Bluetooth sends **no rhythm MIDI requests**.
+- The device can reconnect to a previously authorized MD-BT01 when Bluefy supports restoring Bluetooth permissions; manual reconnect may still be needed after navigation, browser lock, or iOS suspension.
+- **No undocumented Play/Stop control** and **no automatic WRITE**. All parameter changes affect temporary Program settings; permanently save via RD-2000 WRITE as needed.
+- **Validation:** simulated Bluetooth MIDI read/write completed for pattern 197, tempo 156 BPM, volume 60, output SUB. Real-hardware rhythm-control validation still pending, and the original Program Finder is unchanged except for its link to Rhythms.
+
+Full protocol, safety and first-use guidance: **[docs/RHYTHMS.md](docs/RHYTHMS.md)**.
+
 ## Read real RD-2000 Program names (NEW)
 
 **[Sync Names on iPhone](sync.html)** — read the current Program's stored 16-character name through a read-only Roland RQ1 SysEx command, or scan all 300 saved Programs over your existing Bluefy + Yamaha MD-BT01 BLE-MIDI connection. There is also an experimental **.RDS backup import** with preview, using the 5090-byte Program records documented by RD-2000 community research.
@@ -73,6 +86,7 @@ References: [Roland MIDI Implementation](https://static.roland.com/assets/media/
 | [`RD2000ProgramFinder/`](RD2000ProgramFinder/) | SwiftUI iPhone app; CoreMIDI BLE selection, catalog editing, search, favorites, JSON import/export | Source complete, hardware validation pending |
 | [`RD2000ProgramFinder.xcodeproj/`](RD2000ProgramFinder.xcodeproj/) | Native Xcode project | Must be compiled on a Mac |
 | [`phone.html`](phone.html) | Supported iPhone/Bluefy interface with one keyboard-owned name field, BLE MIDI rename and saved-memory verification | Program change and name-read hardware tested; name-write still pending actual hardware test |
+| [`rhythms.html`](rhythms.html) + [`rhythm-catalog.js`](rhythm-catalog.js) | iPhone rhythm browser and direct SysEx rhythm control | 201-entry catalog verified; simulated read/write passed; real hardware testing pending |
 | [`index.html`](index.html) / [`program-catalog.html`](program-catalog.html) | Redirects to the mirror-aware phone app. Former editable catalog preserved at [`prototypes/legacy-program-catalog.html`](prototypes/legacy-program-catalog.html). | Deprecated to prevent divergent names |
 | [`prototypes/scene-finder/`](prototypes/scene-finder/) | Original local Wi-Fi Python MIDI bridge prototype | Historical fallback, not recommended for public hosting |
 | [`tests/test_mapping.py`](tests/test_mapping.py) | MIDI mapping regression check | Passing |
