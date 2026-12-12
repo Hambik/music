@@ -110,3 +110,13 @@ A simulated shared-GATT test verified that initial activation retrieved pattern 
 ## Current same-document tab architecture
 
 The active Programs and Rhythms UI now shares one HTML document, not an iframe. The new [rhythm-tab.js](../rhythm-tab.js) module operates directly through `RD2000Bridge` and the existing Bluefy BLE-MIDI session. Every Rhythms tab activation (or reconnection while the tab is selected) automatically issues five read-only RQ1 requests to get current pattern, tempo, volume, mode, and output. There is **no Read/Refresh button**; failed reads show errors and retry automatically once. The old iframe architecture above is historical and no longer reflects the current page. No rhythm-setting write or full 300-Program sync is triggered by a tab switch. The simulated shared MIDI workflow has been verified; the latest same-document integration still awaits a real Bluefy test.
+
+## Accelerating touch-and-hold tempo buttons
+
+The combined Programs + Rhythms app now supports iPhone-friendly tempo adjustment using the two ± controls. A tap immediately targets ±1 BPM; a sustained press repeats after a ~380 ms initial delay and then roughly every 260 ms. The increment depends on continuous hold duration: **±1 per tick before 3 seconds**, **±5 from 3 to 6 seconds**, and **±10 after 6 seconds**, continuing at that rate if held longer. Values are clamped to the RD-2000's supported 5–300 BPM range. Releasing the finger stops the repeat immediately.
+
+The button's `touch-action: none`, disabled text selection/touch callout, pointer capture, and cancelable `touchmove.preventDefault()` are intended to prevent mobile scrolling, touch zoom and accidental selection while holding or dragging. Entering a BPM manually is still supported.
+
+The controller holds the **single shared MIDI lease** during a continuous press, performs one Roland DT1 write followed by RQ1 readback at a time, and coalesces successive desired values while Bluetooth commands are in flight. After release, it flushes and verifies the last desired BPM before releasing the lease. This keeps writes bounded and avoids concurrent BLE packets even during accelerated input. If a response fails, it marks rhythm state unverified and requests a fresh read on reopening Rhythms.
+
+A simulated Bluefy MIDI device test validated one-step tapping, accelerated 1/5/10 phases, touchmove cancellation, final target verification, packet length limits, and zero disconnections. The touch behavior should still be checked on the actual iPhone because physical iOS gesture handling cannot be fully simulated.
