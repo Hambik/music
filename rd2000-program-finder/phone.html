@@ -84,7 +84,7 @@ var KEY="rd2000_catalog_v1", CH_KEY="rd2000_phone_channel_v1", PENDING_KEY="rd20
 var SERVICE="03b80e5a-ede8-4b33-a751-6ce34ec4c700";
 var CHARACTERISTIC="7772e5db-3868-4112-a1a9-f2669d106bf3";
 var $=function(id){return document.getElementById(id)};
-var data=[],device=null,characteristic=null,busy=false,editIndex=null,pendingRename=null,pendingRead=null,rxSysex=[],rxInSysex=false,selectionId=0,autoRefreshTimer=null,connectingPromise=null,reconnectTimer=null,reconnectAttempt=0,wantsReconnect=true;
+var data=[],device=null,characteristic=null,busy=false,editIndex=null,pendingRename=null,pendingRead=null,rxSysex=[],rxInSysex=false,selectionId=0,autoRefreshTimer=null,connectingPromise=null,reconnectTimer=null,reconnectAttempt=0,wantsReconnect=true,observedDevices=new WeakSet(),observedCharacteristics=new WeakSet();
 var slot=function(i){return String.fromCharCode(65+Math.floor(i/20))+"-"+String(i%20+1).padStart(2,"0")};
 var empty=function(){return Array.from({length:COUNT},function(_,i){return {index:i,name:"",memo:"",tags:"",favorite:false,nameVerifiedAt:0,nameSource:"unknown"}})};
 var valid=function(p){if(!p||!Number.isInteger(p.index)||p.index<0||p.index>=COUNT)return null;return {index:p.index,name:String(p.name||""),memo:String(p.memo||""),tags:String(p.tags||""),favorite:!!p.favorite,nameVerifiedAt:Number.isFinite(p.nameVerifiedAt)?p.nameVerifiedAt:0,nameSource:p.nameSource==="keyboard"?"keyboard":p.nameSource==="backup"?"backup":"unknown"}};
@@ -224,13 +224,13 @@ async function attachDevice(next){
  if(!ch.properties.notify)throw Error("Adapter cannot send the MIDI name readback notifications needed for safe renaming");
  if(!ch.properties.write&&!ch.properties.writeWithoutResponse)throw Error("Adapter MIDI characteristic isn't writable");
  await ch.startNotifications();
- ch.addEventListener("characteristicvaluechanged",onNotify);
- next.addEventListener("gattserverdisconnected",function(){
+ if(!observedCharacteristics.has(ch)){ch.addEventListener("characteristicvaluechanged",onNotify);observedCharacteristics.add(ch)}
+ if(!observedDevices.has(next)){next.addEventListener("gattserverdisconnected",function(){
   if(device!==next)return;
   characteristic=null;cancelRead("Bluetooth disconnected");
   if(wantsReconnect){status("Bluetooth interrupted. Reconnecting when Bluefy is active…","err");scheduleReconnect()}
   else status("Bluetooth disconnected.");
- });
+ });observedDevices.add(next)}
  characteristic=ch;
  reconnectAttempt=0;stopReconnect();
  try{if(next.id)localStorage.setItem(BT_ID_KEY,next.id);localStorage.setItem(BT_AUTO_KEY,"true")}catch(e){}
@@ -251,7 +251,7 @@ async function connect(unfiltered){
    characteristic=null;status("Connection failed: "+err.message+". Tap Connect to retry.","err");
   }
  })();
- try{await connectingPromise}finally{connectingPromise=null}
+ try{await connectingPromise}finally{connectingPromise=null;if(wantsReconnect&&!connected()&&device)scheduleReconnect()}
 }
 async function reconnectKnownDevice(){
  if(!wantsReconnect||connected()||connectingPromise||busy)return;
