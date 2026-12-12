@@ -13,13 +13,23 @@ https://hambik.github.io/music/rd2000-program-finder/phone.html
 
 See **[phone-only setup and testing](PHONE_ONLY_SETUP.md)** for pairing, RD-2000 Program Control Channel, and troubleshooting. The browser Program selector works on the user's actual MD-BT01 + RD-2000; the live page is published through GitHub Pages.
 
+## Stable live-mode Bluetooth behavior (December 2026)
+
+- The MD-BT01 connection stays open while Bluefy permits foreground BLE access. Unexpected disconnections trigger a bounded-backoff reconnect using the existing authorized device; on page resume/reopen, the app attempts to recover the previous adapter without triggering a new Bluetooth permission picker.
+- Automatic restoration after page reload requires the browser to expose previously authorized devices (Web Bluetooth `getDevices()`). If Bluefy does not expose it, tap **Connect Bluetooth MIDI** again; iOS may also suspend or terminate Bluetooth connections when the browser is backgrounded or the phone locks.
+- **Disconnect** explicitly turns off automatic reconnect until the user taps **Connect** again.
+- Selecting a Program sends only its Bank Select/Program Change messages: **no automatic name reading or background sync**. The phone displays the last verified cached name and memo.
+- Opening the Sync page only reestablishes Bluetooth when possible. **Full 300-Program synchronization starts only when the user presses Sync all 300 names and confirms the disruptive operation.** A running scan stops on interruption and is never automatically resumed.
+- Diagnostic log panels were removed from both phone pages. Errors appear inline; advanced details remain in the browser console for troubleshooting.
+- MIDI Program-change and name-read features have been verified against the actual RD-2000 and MD-BT01; automatic reconnection and name-writing remain subject to on-device testing in Bluefy.
+
 ## Read real RD-2000 Program names (NEW)
 
 **[Sync Names on iPhone](sync.html)** — read the current Program's stored 16-character name through a read-only Roland RQ1 SysEx command, or scan all 300 saved Programs over your existing Bluefy + Yamaha MD-BT01 BLE-MIDI connection. There is also an experimental **.RDS backup import** with preview, using the 5090-byte Program records documented by RD-2000 community research.
 
 Live page (when GitHub Pages deploys from main/root): https://hambik.github.io/music/rd2000-program-finder/sync.html
 
-**Safety:** Test *Read current name* before the scan. Full scan necessarily recalls Programs one by one, so first save unsaved keyboard edits and do not run during a performance. The scan populates names in local browser storage while preserving memos, keywords, and favorites. Export JSON as a backup. Bluetooth SysEx name-reading and Program Change are confirmed working on the actual MD-BT01/RD-2000. RDS import remains experimental.
+**Safety:** All 300-name scans require a deliberate button tap and an **Are you sure?** confirmation. No reads start merely from opening the page or connecting the adapter. Full scan necessarily recalls Programs one by one, so first save unsaved keyboard edits and do not run during a performance. The scan populates names in local browser storage while preserving memos, keywords, and favorites. Export JSON as a backup. Bluetooth SysEx name-reading and Program Change are confirmed working on the actual MD-BT01/RD-2000. RDS import remains experimental.
 
 References: [Roland MIDI Implementation, pp. 9–10 and 16](https://static.roland.com/assets/media/pdf/RD-2000_MIDI_Imple_eng01_W.pdf), [Roland Sound List factory names](https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf), [RD-2000 RDS file format community reverse engineering](https://rolandclan.com/forum/t/59409-rd-2000-sysex-vs-rds-file), [RD-2000 Editor name-fetch demonstration](https://stuartpryer.co.uk/rd2000.pdf).
 
@@ -37,7 +47,7 @@ The RD-2000 is the **source of truth** for Program names. The phone is a searcha
 6. Tap **I pressed WRITE · verify saved name**. The app **briefly loads another Program, returns to the requested slot** to force fresh temporary memory from the stored Program, and rereads its name. Only a match commits the name to the phone index.
 7. A mismatch keeps the pending rename visible, updates the phone to what the saved keyboard slot actually contains, and requires **Resend name** before another WRITE attempt; a previously attempted temporary rename has been discarded by the reload.
 
-For an out-of-band keyboard change, tapping a Program row selects it and requests its currently loaded name. The pencil also includes **Reload this Program's saved name**, which forces a different-slot reload and restores the target Program from stored memory. For a full refresh, use [Sync Names](sync.html) to read every Program. **Do not perform a forced reload while playing or while unsaved keyboard edits matter.**
+For an out-of-band keyboard change, tapping a Program row **only selects it**; automatic name reads have been disabled to keep live performance responsive. The pencil includes an explicitly requested **Reload this Program's saved name**, which forces a different-slot reload and restores the target Program from stored memory. For a full refresh, use [Sync Names](sync.html) to read every Program. **Do not perform a forced reload while playing or while unsaved keyboard edits matter.**
 
 **Limitations:** No documented remote MIDI command performs the RD-2000's persistent Program WRITE; the piano's physical WRITE confirmation is necessary. The web app cannot detect a keyboard edit while disconnected or in the background. It therefore shows the **last-read timestamp**, and a previously read name must be treated as cached until refreshed. Importing JSON/RDS is a snapshot, not verified live instrument data. Stage memos, tags, and favorites remain phone-only and do not claim to be RD-2000 parameters.
 
