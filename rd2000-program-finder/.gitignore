@@ -1,0 +1,20 @@
+# Xcode / Swift
+.DS_Store
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+DerivedData/
+.build/
+*.ipa
+*.app/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local backups (do not publish personal notes)
+RD2000-Programs.json
+*.private.json
+*.backup.json
+.env

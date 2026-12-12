@@ -1,0 +1,29 @@
+[
+  {
+    "id": "song-yerevan-intro",
+    "name": "Yerevan Is Us — Intro",
+    "memo": "EP + Pad",
+    "originalScene": "Scene 10",
+    "program": "",
+    "keywords": "yerevan intro electric piano pad",
+    "favorite": true
+  },
+  {
+    "id": "song-yerevan-chorus",
+    "name": "Yerevan Is Us — Chorus",
+    "memo": "Piano",
+    "originalScene": "Scene 11",
+    "program": "",
+    "keywords": "yerevan acoustic grand piano",
+    "favorite": true
+  },
+  {
+    "id": "demo-blues",
+    "name": "6/8 Blues",
+    "memo": "Warm electric piano",
+    "originalScene": "Example",
+    "program": "",
+    "keywords": "blues swing ep",
+    "favorite": false
+  }
+]

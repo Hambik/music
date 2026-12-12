@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#121727">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>RD-2000 Scene Finder</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f6f7fa;background:#0e1119;color-scheme:dark}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh}main{max-width:730px;margin:auto;padding:24px 16px 100px}
+    header{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:24px}
+    h1{font-size:25px;letter-spacing:-.04em;margin:0}h2{font-size:17px;margin:0 0 14px}p{color:#a7b0c3;line-height:1.45}
+    .muted{color:#9ca8bd}.eyebrow{text-transform:uppercase;font-size:11px;color:#98a4b9;letter-spacing:.14em;font-weight:750}
+    .status{font-size:12px;padding:7px 10px;border:1px solid #384154;border-radius:99px;white-space:nowrap;background:#1d2635}
+    .status.good{color:#b4eed7;border-color:#316c52;background:#163428}.status.bad{color:#ffbea8;border-color:#874835;background:#3b2424}
+    input,select,textarea{width:100%;font-size:17px;color:#f7f9fc;background:#1c2330;border:1px solid #354056;border-radius:12px;padding:12px 13px;outline:none}
+    input:focus,textarea:focus{border-color:#78aaff;box-shadow:0 0 0 3px #518cf333}
+    .search{font-size:20px;padding:16px 18px;margin:6px 0 16px;appearance:none}
+    .tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button{flex:1}.btn,.tabs button{background:#252d3e;border:1px solid #3a455b;color:#e8edfb;border-radius:11px;padding:10px 13px;font-weight:650;font-size:14px;cursor:pointer}
+    .btn.primary{background:#3675e7;border-color:#3675e7;color:#fff}.btn.ghost{background:transparent}.btn:disabled{opacity:.4;cursor:not-allowed}
+    .tabs button.active{background:#385b9a;border-color:#537fc1}
+    .list{display:flex;flex-direction:column;gap:10px}.item{background:#1b2230;border:1px solid #323e54;border-radius:15px;padding:14px;display:flex;gap:12px;align-items:center}
+    .item .details{flex:1;min-width:0}.name{font-size:17px;font-weight:750;line-height:1.3}.sub{color:#aab5c9;font-size:14px;margin-top:4px}.meta{margin-top:8px;font-size:12px;color:#7f94b0}
+    .activate{border:1px solid #5a84c8;background:#2751a0;color:white;min-width:78px;min-height:56px;border-radius:10px;font-weight:750;font-size:15px;cursor:pointer}
+    .activate:disabled{opacity:.4}.favorite{font-size:20px;color:#ffe08c}.note{border-radius:12px;padding:13px 15px;background:#18202e;border:1px solid #2f3b51;color:#aebcd1;font-size:13px;margin:12px 0;line-height:1.5}
+    .toast{position:sticky;bottom:14px;background:#202e41;border:1px solid #4f789e;border-radius:12px;padding:13px 15px;margin-top:16px;box-shadow:0 7px 30px #0008;font-size:14px;display:none}
+    .toast.show{display:block}.toast.error{border-color:#aa5d54;color:#ffb7b0}
+    .editor{margin-top:28px;border-top:1px solid #364254;padding-top:22px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
+    label{display:block;color:#a9b7cd;font-size:12px;font-weight:750;letter-spacing:.02em;margin-bottom:5px}
+    .field{margin-bottom:13px}.field.wide{grid-column:1/-1}.tiny{font-size:12px;color:#9da9bf}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.actions .btn{flex:1}.hidden{display:none!important}
+    .empty{padding:30px;text-align:center;color:#a4b3c5;border:1px dashed #3b4761;border-radius:14px}
+    @media(max-width:430px){main{padding:20px 12px 80px}h1{font-size:22px}.grid{grid-template-columns:1fr}.field.wide{grid-column:1}.name{font-size:16px}.activate{min-width:72px}}
+  </style>
+</head>
+<body>
+<main>
+  <header><div><div class="eyebrow">Companion controller</div><h1>RD-2000 Scene Finder</h1></div><span class="status" id="status">Checking MIDI…</span></header>
+  <label for="search">SEARCH YOUR SONGS, MEMOS & SOUNDS</label>
+  <input class="search" id="search" type="search" autofocus autocomplete="off" placeholder="Try ‘yere’, ‘pad’, ‘piano’…">
+  <nav class="tabs"><button id="all" class="active">All sounds</button><button id="favorites">★ Favorites</button><button id="manage">Edit list</button></nav>
+  <section id="browse"><div id="count" class="eyebrow" style="margin:8px 0 13px">Loading…</div><div class="list" id="list"></div></section>
+  <section class="editor hidden" id="editor" style="margin-top:0;padding-top:0;border:0">
+    <h2>Manage searchable entries</h2><div class="note">Each entry refers to a <b>saved Program</b> on the RD-2000. To recall an original Scene remotely, first convert it using <b>MENU → Scene Utility → Scene To Program</b>, then enter that Program slot here. Leave the slot blank until mapped.</div>
+    <div class="field"><label for="editSelect">EDIT ENTRY</label><select id="editSelect"></select></div>
+    <div class="grid">
+      <div class="field wide"><label for="name">Song / sound name</label><input id="name" maxlength="120"></div>
+      <div class="field wide"><label for="memo">Memo / sound description</label><textarea id="memo" rows="2" maxlength="400"></textarea></div>
+      <div class="field"><label for="scene">Original Scene (reference only)</label><input id="scene" placeholder="e.g. Scene 10"></div>
+      <div class="field"><label for="program">Saved Program slot</label><select id="program"><option value="">Not mapped yet</option></select></div>
+      <div class="field wide"><label for="keywords">Other search keywords</label><input id="keywords" maxlength="400" placeholder="intro, chorus, EP, violin…"></div>
+    </div>
+    <div class="field"><label><input id="favorite" type="checkbox" style="width:auto;margin-right:6px"> Mark favorite</label></div>
+    <div class="actions"><button class="btn primary" id="save">Save entry</button><button class="btn" id="new">New</button><button class="btn ghost" id="delete">Delete</button></div>
+    <div class="actions"><button class="btn" id="export">Export JSON backup</button><button class="btn" id="import">Import JSON backup</button><input id="file" type="file" accept=".json,application/json" class="hidden"></div>
+    <p class="tiny">Import/export includes searchable descriptions and Program slot mappings, not the keyboard's actual sounds. All example entries initially have no Program assigned, for safety.</p>
+  </section>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <p class="tiny" id="footer">This interface sends MIDI only when connected to its local computer bridge. A successful send does not independently verify which sound the keyboard recalled.</p>
+</main>
+<script>
+'use strict';
+const SAMPLE=[
+  {id:'song-yerevan-intro',name:'Yerevan Is Us — Intro',memo:'EP + Pad',originalScene:'Scene 10',program:'',keywords:'yerevan intro electric piano pad',favorite:true},
+  {id:'song-yerevan-chorus',name:'Yerevan Is Us — Chorus',memo:'Piano',originalScene:'Scene 11',program:'',keywords:'yerevan acoustic grand piano',favorite:true},
+  {id:'demo-blues',name:'6/8 Blues',memo:'Warm electric piano',originalScene:'Example',program:'',keywords:'blues swing ep',favorite:false}
+];
+let scenes=SAMPLE.map(x=>({...x})), backend=false, connected=false, filter='all', selectedId=scenes[0].id, toastTimer;
+const $=id=>document.getElementById(id);
+const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,' ');
+function esc(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function notice(text,error=false){let t=$('toast');t.textContent=text;t.className='toast show'+(error?' error':'');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.className='toast',4500);}
+async function api(path,method='GET',data){let response=await fetch('/api/'+path,{method,headers:{'Content-Type':'application/json','X-RD2000-Client':'scene-finder'},body:data?JSON.stringify(data):undefined});let body=await response.json();if(!response.ok)throw Error(body.error||'Request failed');return body;}
+async function init(){
+  for(let i=0;i<300;i++){let bank=String.fromCharCode(65+Math.floor(i/20)),number=String(i%20+1).padStart(2,'0'),slot=bank+'-'+number;let option=document.createElement('option');option.value=slot;option.textContent=slot;$('program').append(option);}
+  try{const [status,catalog]=await Promise.all([api('status'),api('scenes')]);backend=true;connected=!!status.connected;scenes=catalog.scenes;displayStatus(status);}
+  catch(e){backend=false;connected=false;$('status').textContent='Offline demo';$('status').className='status bad';$('footer').textContent='Demo only: Open this page through the running Python bridge to send MIDI and save entries.';}
+  if(!scenes.length)scenes=SAMPLE.map(s=>({...s}));
+  selectedId=scenes[0].id;render();
+}
+function displayStatus(s){connected=!!s.connected;$('status').textContent=connected?'MIDI connected':'No MIDI device';$('status').className='status '+(connected?'good':'bad');$('status').title=s.port||s.error||'';}
+function relevant(e,q){if(!q)return true;const words=normalize(q).split(/\s+/).filter(Boolean);const hay=normalize([e.name,e.memo,e.keywords,e.originalScene,e.program].join(' '));return words.every(w=>hay.includes(w));}
+function score(e,q){if(!q)return 0;let s=normalize(e.name),m=normalize(e.memo),k=normalize(e.keywords);let words=normalize(q).split(/\s+/).filter(Boolean);return words.reduce((v,w)=>v+(s.startsWith(w)?10:s.includes(w)?7:m.includes(w)?5:k.includes(w)?3:1),0);}
+function render(){let q=$('search').value.trim();let subset=scenes.filter(s=>(filter!=='favorites'||s.favorite)&&relevant(s,q)).sort((a,b)=>score(b,q)-score(a,q));$('count').textContent=subset.length+' MATCH'+(subset.length===1?'':'ES');let list=$('list');list.replaceChildren();if(!subset.length){list.innerHTML='<div class="empty">No sounds found. Try a different keyword or add an entry.</div>';return;}
+  subset.forEach(s=>{let el=document.createElement('div');el.className='item';let slot=s.program||'Not mapped';el.innerHTML='<div class="details"><div class="name">'+esc(s.name)+(s.favorite?' <span class="favorite">★</span>':'')+'</div><div class="sub">'+esc(s.memo||'No memo')+'</div><div class="meta">'+esc(s.originalScene||'')+' · '+esc(slot)+'</div></div><button class="activate" '+(!s.program||!backend||!connected?'disabled':'')+'>PLAY</button>';el.querySelector('button').addEventListener('click',()=>activate(s));list.append(el);});
+}
+async function activate(s){if(!s.program){notice('Map this entry to an RD-2000 Program first.',true);return;}try{let r=await api('activate','POST',{program:s.program});notice('MIDI sent: '+s.name+' ('+r.program+'). Verify RD-2000 display.');}catch(e){notice(e.message,true);}}
+function chooseTab(tab){filter=tab;$('browse').classList.toggle('hidden',tab==='manage');$('editor').classList.toggle('hidden',tab!=='manage');['all','favorites','manage'].forEach(t=>$(t).classList.toggle('active',t===tab));if(tab==='manage')fillSelect();else render();}
+function fillSelect(){let e=$('editSelect');e.replaceChildren();scenes.forEach(s=>{let op=document.createElement('option');op.value=s.id;op.textContent=s.name;e.append(op);});if(!scenes.some(s=>s.id===selectedId))selectedId=scenes[0]?.id||'';e.value=selectedId;fillEditor();}
+function fillEditor(){let s=scenes.find(x=>x.id===selectedId)||{name:'',memo:'',originalScene:'',program:'',keywords:'',favorite:false};$('name').value=s.name;$('memo').value=s.memo;$('scene').value=s.originalScene;$('program').value=s.program;$('keywords').value=s.keywords;$('favorite').checked=!!s.favorite;}
+async function persist(){if(!backend){notice('Offline demo: edits cannot be saved. Run the bridge first.',true);return false;}try{await api('scenes','POST',{scenes});notice('Catalog saved to your computer.');return true;}catch(e){notice(e.message,true);return false;}}
+$('search').addEventListener('input',render);['all','favorites','manage'].forEach(t=>$(t).addEventListener('click',()=>chooseTab(t)));
+$('editSelect').addEventListener('change',e=>{selectedId=e.target.value;fillEditor();});
+$('save').addEventListener('click',async()=>{let name=$('name').value.trim();if(!name){notice('Enter a name.',true);return;}let old=scenes.find(s=>s.id===selectedId);let obj={id:old?.id||('entry-'+Date.now().toString(36)),name,memo:$('memo').value.trim(),program:$('program').value,originalScene:$('scene').value.trim(),keywords:$('keywords').value.trim(),favorite:$('favorite').checked};if(old)Object.assign(old,obj);else scenes.push(obj);selectedId=obj.id;if(await persist())fillSelect();});
+$('new').addEventListener('click',()=>{selectedId='';$('editSelect').value='';fillEditor();$('name').focus();});
+$('delete').addEventListener('click',async()=>{if(!selectedId)return;let s=scenes.find(x=>x.id===selectedId);if(!s||!confirm('Delete '+s.name+' from the phone catalog? This does not delete sounds from RD-2000.'))return;scenes=scenes.filter(x=>x.id!==selectedId);selectedId=scenes[0]?.id||'';if(await persist())fillSelect();});
+$('export').addEventListener('click',()=>{let blob=new Blob([JSON.stringify(scenes,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rd2000-scenes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);});
+$('import').addEventListener('click',()=>$('file').click());$('file').addEventListener('change',async e=>{try{let file=e.target.files[0];if(!file)return;let arr=JSON.parse(await file.text());if(!Array.isArray(arr))throw Error('JSON must contain an array');scenes=arr;selectedId=scenes[0]?.id||'';if(await persist())fillSelect();}catch(err){notice('Import failed: '+err.message,true);}e.target.value='';});
+init();
+</script>
+</body>
+</html>
