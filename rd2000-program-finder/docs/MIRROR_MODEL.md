@@ -28,9 +28,9 @@ No separate local "song title" competes with the keyboard name. If longer per-so
 7. On match, commit the freshly read name and its verification timestamp, and clear pending. On mismatch, update the cache from the saved keyboard name and mark the pending rename **needs-resend**. The previous temporary rename was discarded on reload, so the user must resend before the next WRITE.
 8. On timeout, Bluetooth error, or partial SysEx write, do not promote the requested name to the phone index.
 9. A pending rename survives refresh/disconnection in separate localStorage. New Program selections are blocked while the pending rename is unresolved, to avoid discarding a temporary rename accidentally.
-10. Ordinary Program selection automatically rereads the actual name after the sound change and updates the last-read copy. The pencil's **Reload** action does the same explicitly. A full MIDI Sync scans all 300 slots.
+10. Ordinary Program selection does **not** automatically reread the name, avoiding unrequested SysEx requests and performance latency. The pencil's explicit **Reload** action rereads a saved Program after a forced recall. A full MIDI Sync scans all 300 slots **only after confirmation**.
 11. MIDI scans always override cached names, preserving phone-only metadata. RDS and JSON imports are only snapshots marked *unverified* until compared to live hardware.
-12. Names are labeled with the last-read date. A browser app cannot observe manual keyboard edits while closed/offline, so this is a **last-verified mirror**, not a continuous real-time synchronization guarantee.
+12. Names are labeled with the last-read date. A browser app cannot observe manual keyboard edits while closed/offline, and the ordinary performance selector intentionally performs no background reads. This is a **last-verified mirror**, not a continuous real-time synchronization guarantee.
 
 ## State machine
 
@@ -85,7 +85,7 @@ No separate local "song title" competes with the keyboard name. If longer per-so
 - Simulated keyboard WRITE: alternate-slot reload, target recall and RQ1 match finally commit cached name.
 - Simulated no WRITE: forced reload returns old name; pending is marked needs-resend; phone follows actual stored name.
 - Simulated out-of-band keyboard edit: prewrite comparison detects conflict, updates phone, and refuses to overwrite without review.
-- Simulated Program selection after manual keyboard rename: automatic RQ1 catches change.
+- Keyboard names changed manually must be refreshed with the pencil's explicit Reload or a confirmed full scan; an ordinary Program selection no longer performs automatic RQ1.
 - Simulated offline rename: phone refuses to rename its authoritative name field.
 - Shared sync page now stamps live names as instrument-verified and marks backup imports unverified.
 
