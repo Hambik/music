@@ -64,6 +64,19 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 }
 .tempo-adjust button:active{background:#286cab;border-color:#69acfb;transform:scale(.97)}
 #rhythmPane .tempo-adjust{overscroll-behavior:contain}
+#rhythmPane .tap-tempo-panel{width:100%;margin-top:11px}
+#rhythmPane #rt-tapTempo{
+ display:block;width:100%;min-height:74px;
+ border:1px solid #63a5e0;border-radius:15px;
+ background:#1b4770;color:#f8fbff;
+ font-size:21px;font-weight:800;letter-spacing:.035em;
+ touch-action:none;overscroll-behavior:contain;
+ -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+ -webkit-tap-highlight-color:transparent;
+}
+#rhythmPane #rt-tapTempo:active{background:#22689f;transform:scale(.995)}
+#rhythmPane #rt-tapTempo:disabled{opacity:.5}
+#rhythmPane #rt-tapTempoStatus{text-align:center;font-size:12px;color:var(--dim);margin:7px 0 0;min-height:19px}
 .tempo-adjust input{flex:1;min-width:0;width:85px;padding:7px 3px;text-align:center;font-size:25px;font-weight:750}
 .volume-slider{margin-top:10px}
 .volume-slider input{width:100%;padding:0}
@@ -158,6 +171,10 @@ details.summary-note summary{cursor:pointer}
    <div class="mode-control"><strong id="rt-modeDisplay">—</strong><button id="rt-enableRhythm" disabled>Switch to RHYTHM…</button></div>
    <p class="hint">Mode changes require confirmation.</p>
   </div>
+ </div>
+ <div class="tap-tempo-panel">
+  <button type="button" id="rt-tapTempo" aria-label="Tap repeatedly to set tempo from your tapping speed" disabled>TAP TEMPO</button>
+  <p id="rt-tapTempoStatus" role="status" aria-live="polite">Tap 3 or more beats. The final BPM is sent when you stop.</p>
  </div>
  <div class="status" id="rt-actionStatus" role="status" aria-live="polite">Opening Rhythms reads the current pattern and controls automatically. Changes are verified by readback.</div>
  <details class="summary-note">
@@ -648,5 +665,5 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 })();
 </script>
 <script src="./rhythm-catalog.js?v=20261211e"></script>
-<script src="./rhythm-tab.js?v=20261211f"></script>
+<script src="./rhythm-tab.js?v=20261211g"></script>
 </body></html>
