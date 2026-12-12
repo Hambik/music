@@ -41,7 +41,7 @@ Install Bluefy: https://apps.apple.com/us/app/bluefy-web-ble-browser/id149282205
 - Missing Bluetooth API: Bluefy + HTTPS required; standard iPhone Safari cannot use Web Bluetooth.
 - Adapter absent: ensure the keyboard is powered on, both plugs are secure, no other app/device is connected to MD-BT01, and Bluefy has Bluetooth permission.
 - Connected but keyboard unchanged: Program Control Channel must match the app (default 16), both MIDI ports connected correctly, test A-01 and A-02 with distinct saved sounds.
-- GATT write failure: Expand **Diagnostic log** and record the exact error. The MD-BT01/Bluefy combination remains untested on hardware.
+- GATT write failure: Note the error shown in the connection status. If reconnection fails, tap **Connect** manually. Program selection and name reading have been tested on the actual MD-BT01/RD-2000; the newer Program-name write workflow still needs hardware validation.
 - Page 404: verify GitHub Pages deploys the branch and directory containing phone.html.
 
 ## Technical notes
