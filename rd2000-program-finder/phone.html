@@ -56,7 +56,14 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 .control select{max-width:100%;min-width:0}
 .control .hint{font-size:11px;color:var(--muted);margin-top:6px}
 .tempo-adjust{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:7px}
-.tempo-adjust button{padding:6px 10px;flex:0 0 42px;font-size:21px;font-weight:650}
+.tempo-adjust button{
+ padding:6px 10px;flex:0 0 48px;font-size:23px;font-weight:700;
+ touch-action:none;overscroll-behavior:contain;
+ -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+ -webkit-tap-highlight-color:transparent;
+}
+.tempo-adjust button:active{background:#286cab;border-color:#69acfb;transform:scale(.97)}
+#rhythmPane .tempo-adjust{overscroll-behavior:contain}
 .tempo-adjust input{flex:1;min-width:0;width:85px;padding:7px 3px;text-align:center;font-size:25px;font-weight:750}
 .volume-slider{margin-top:10px}
 .volume-slider input{width:100%;padding:0}
@@ -131,11 +138,11 @@ details.summary-note summary{cursor:pointer}
   <div class="control">
    <div class="space"><label for="rt-tempo">Tempo</label><small>BPM · 5–300</small></div>
    <div class="tempo-adjust">
-    <button id="rt-tempoMinus" aria-label="Decrease tempo by 1 BPM" disabled>−</button>
+    <button id="rt-tempoMinus" aria-label="Decrease tempo. Hold to repeat and accelerate" disabled>−</button>
     <input id="rt-tempo" type="number" min="5" max="300" step="1" placeholder="—" inputmode="numeric" aria-label="Tempo in BPM" disabled>
-    <button id="rt-tempoPlus" aria-label="Increase tempo by 1 BPM" disabled>+</button>
+    <button id="rt-tempoPlus" aria-label="Increase tempo. Hold to repeat and accelerate" disabled>+</button>
    </div>
-   <p class="hint">± sends instantly. Type BPM and press Done.</p>
+   <p class="hint">Tap ±1 or hold to repeat. After 3 sec: ±5; after 6 sec: ±10 per step. Type BPM and press Done.</p>
   </div>
   <div class="control">
    <div class="space"><label for="rt-volume">Rhythm volume</label><strong id="rt-volumeValue">—</strong></div>
@@ -641,5 +648,5 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 })();
 </script>
 <script src="./rhythm-catalog.js?v=20261211e"></script>
-<script src="./rhythm-tab.js?v=20261211e"></script>
+<script src="./rhythm-tab.js?v=20261211f"></script>
 </body></html>
