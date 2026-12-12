@@ -21,7 +21,32 @@ const TAP_MIN_INTERVAL_MS=190,TAP_MAX_GAP_MS=2500;
 const TEMPO_REPEAT_DELAY=380,TEMPO_REPEAT_MS=260;
 function tempoStep(elapsedMs){return elapsedMs<3000?1:elapsedMs<6000?5:10}
 function log(s){if(console&&console.debug)console.debug("[RD-2000 Rhythms]",s)}
-function status(el,msg,ok){$(el).textContent=msg;$(el).className="status"+(ok===true?" ok":ok===false?" err":"");log(msg)}
+// Only errors are displayed. The previous actionStatus success panel is gone.
+const feedbackIds={pattern:"patternError",tempo:"tempoError",tap:"tapTempoStatus",volume:"volumeError",library:"libraryError"};
+let feedbackTarget="pattern";
+function feedbackFor(label){
+ if(/volume/i.test(label))return "volume";
+ if(/tempo/i.test(label))return "tempo";
+ return "pattern";
+}
+function status(el,msg,outcome){
+ const target=$(feedbackIds[el==="actionStatus"?feedbackTarget:el]);
+ if(!target){log(msg);return}
+ if(outcome===false||outcome==="err"){
+  target.textContent=msg;
+  target.hidden=!msg;
+ }else if(outcome===true||outcome==="ok"){
+  target.textContent="";
+  target.hidden=true;
+ }
+ log(msg);
+}
+function clearFeedback(){
+ for(const id of Object.values(feedbackIds)){
+  const target=$(id);
+  if(target){target.textContent="";target.hidden=true}
+ }
+}
 function connected(){return !!bridge&&bridge.connected()}
 const sum=bytes=>(128-(bytes.reduce((a,b)=>a+b,0)%128))%128;
 function timestamp(){let time=Math.floor(performance.now())%8192;return [0x80|((time>>7)&0x3f),0x80|(time&0x7f)]}
@@ -122,6 +147,7 @@ function updateControls(){
 function setBusy(flag){busy=flag;updateControls()}
 function applyRead(p){
  current={...p};hasRead=true;
+ clearFeedback();
  const item=catalog.find(x=>x.number===p.pattern);
  $("selectedName").textContent=item?String(item.number).padStart(3,"0")+" · "+item.name:"Pattern "+p.pattern;
  $("selectedKit").textContent=item?"Drum set: "+item.kit:"No factory match; check keyboard";
@@ -135,7 +161,8 @@ function applyRead(p){
  render();
 }
 async function runAction(label,job,isWrite=false){
- if(busy)return false;
+ feedbackTarget=feedbackFor(label);
+ if(busy){status("actionStatus","Another MIDI operation is still running.",false);return false}
  if(tapSession)resetTapTempo("Tap sequence canceled by another operation.");
  if(!connected()){status("actionStatus","Bluetooth is disconnected. Return to Programs and tap Connect.",false);return false}
  if(bridge&&!bridge.acquire(!isWrite)){
@@ -175,6 +202,7 @@ function rhythmTabIsVisible(){
  return !!pane&&!pane.hidden;
 }
 async function change(key,value,label){
+ feedbackTarget=key==="volume"?"volume":key==="tempo"?"tempo":"pattern";
  if(!hasRead){status("actionStatus","Reopen Rhythms to read the current keyboard settings first.",false);return false}
  if(key==="pattern"&&current.mode!==1){
   if(!confirm("RD-2000 is in SONG mode. Switch to RHYTHM mode before selecting this pattern? This modifies temporary settings only."))return false;
@@ -192,6 +220,7 @@ async function change(key,value,label){
  },true);
 }
 function applyTempoValue(value){
+ feedbackTarget="tempo";
  if(tapSession)resetTapTempo("Tap sequence canceled: adjusting tempo directly.");
  if(!hasRead){status("actionStatus","Tap Read current settings first.",false);return}
  if(!Number.isInteger(value)||value<5||value>300){
@@ -266,11 +295,11 @@ function tempoRepeatTick(h){
  h.target=requested;
  $("tempo").value=String(requested);
  $("readFlag").textContent="Adjusting…";
- status("actionStatus","Tempo "+requested+" BPM · "+(h.direction>0?"+":"−")+step+
-  " per repeat · sending to RD-2000…");
+
  drainTempoHold(h);
 }
 function startTempoHold(direction,event){
+ feedbackTarget="tempo";
  if(event?.cancelable)event.preventDefault();
  if(!hasRead||!connected())return;
  if(tapSession)resetTapTempo("Tap sequence canceled: adjusting tempo with ±.");
@@ -352,7 +381,8 @@ function resetTapTempo(message){
  if(tapSession?.timer!==null&&tapSession?.timer!==undefined)clearTimeout(tapSession.timer);
  tapSession=null;
  $("tapTempo").textContent="TAP TEMPO";
- if(message)$("tapTempoStatus").textContent=message;
+ if(message&&(/Tap 3|Tap at least|not sent|disconnected/i).test(message))status("tap",message,false);
+ else status("tap","",true);
  updateControls();
 }
 function estimateTapTempo(times){
@@ -369,6 +399,7 @@ function estimateTapTempo(times){
 // Serializes one final tempo update with the shared BLE lease; no MIDI per tap.
 // Readback is retried on slow or missing responses, then an idempotent resend.
 async function applyTapTempoBpm(bpm,task){
+ feedbackTarget="tap";
  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const deadline=performance.now()+4500;
  let leased=false;
@@ -379,14 +410,14 @@ async function applyTapTempoBpm(bpm,task){
    if(bridge.hasPendingRename?.())throw Error("Complete the pending Program rename first");
    if(!busy&&bridge.acquire(false)){leased=true;break}
    if(performance.now()>=deadline)throw Error("Bluetooth is busy; could not apply tap tempo");
-   $("tapTempoStatus").textContent=bpm+" BPM measured · waiting for MIDI…";
+   $("tapTempo").textContent="WAITING · "+bpm+" BPM";
    await sleep(120);
   }
   setBusy(true);
   let errors=[];
   for(let attempt=0;attempt<2;attempt++){
    if(task.canceled||!rhythmTabIsVisible()||!connected())throw Error("Bluetooth connection or Rhythms view changed");
-   $("tapTempoStatus").textContent="Sending "+bpm+" BPM"+(attempt?" (retry)":"")+" · verifying…";
+   $("tapTempo").textContent="APPLYING · "+bpm+" BPM"+(attempt?" ↻":"");
    try{
     await write(packet(message(0x12,addresses.tempo,encode("tempo",bpm))));
     await sleep(190);
@@ -418,6 +449,7 @@ async function applyTapTempoBpm(bpm,task){
  }
 }
 async function commitTapTempo(session){
+ feedbackTarget="tap";
  if(tapSession!==session)return;
  if(session.timer!==null)clearTimeout(session.timer);
  if(session.times.length<3){resetTapTempo("Tap at least 3 beats to set tempo.");return}
@@ -430,23 +462,24 @@ async function commitTapTempo(session){
  const task={canceled:false};
  tapApplying=task;
  $("tapTempo").textContent="SENDING "+bpm+" BPM…";
- $("tapTempoStatus").textContent="Measured "+bpm+" BPM · applying and checking the instrument…";
+ status("tap","",true);
  updateControls();
  const verified=await applyTapTempoBpm(bpm,task);
  if(tapApplying===task)tapApplying=null;
  $("tapTempo").textContent="TAP TEMPO";
- $("tapTempoStatus").textContent=verified
-  ?bpm+" BPM confirmed on RD-2000. Tap again for a new tempo."
-  :"Tempo not confirmed. Reopen Rhythms and try again.";
+ if(verified)status("tap","",true);
+ else status("tap","Tempo not confirmed. Reopen Rhythms to reread the keyboard.",false);
  updateControls();
 }
 function tapAt(time){
+ feedbackTarget="tap";
  if(tapApplying){
-  $("tapTempoStatus").textContent="Finishing the previous BPM update; tap again after confirmation.";
+  status("tap","Finish the previous tempo update before tapping again.",false);
   return;
  }
  if(!hasRead||!connected()||tempoHold||!rhythmTabIsVisible())return;
  if(!Number.isFinite(time))return;
+ if(!tapSession)status("tap","",true);
  let session=tapSession,previous=session?.times[session.times.length-1];
  const interval=previous===undefined?null:time-previous;
  if(interval!==null&&interval<TAP_MIN_INTERVAL_MS){
@@ -462,7 +495,7 @@ function tapAt(time){
  if(session.times.length>7)session.times.shift();
  if(session.times.length===1){
   $("tapTempo").textContent="TAP AGAIN";
-  $("tapTempoStatus").textContent="First beat recorded. Tap at least twice more.";
+  $("tapTempo").textContent="TAP 2 MORE";
   session.timer=setTimeout(()=>{
    if(tapSession===session)resetTapTempo("Tap 3 or more steady beats to set tempo.");
   },4200);
@@ -471,13 +504,13 @@ function tapAt(time){
  const {bpm,interval:beatInterval}=estimateTapTempo(session.times);
  $("tapTempo").textContent="TAP TEMPO · "+bpm+" BPM";
  if(session.times.length<3){
-  $("tapTempoStatus").textContent="About "+bpm+" BPM · tap once more to set the tempo.";
+  $("tapTempo").textContent="TAP ONCE MORE · "+bpm;
   session.timer=setTimeout(()=>{
    if(tapSession===session)resetTapTempo("Tap 3 or more steady beats to set tempo.");
   },4200);
   return;
  }
- $("tapTempoStatus").textContent="Estimated "+bpm+" BPM · keep tapping or stop to send.";
+
  // Wait long enough for one more beat at the measured tempo before deciding
  // that tapping stopped. A minimum pause keeps fast tapping comfortable.
  const timeout=Math.max(1200,Math.min(3800,Math.round(beatInterval*1.85)));
@@ -534,7 +567,7 @@ $("volume").onchange=()=>{
  else $("volumeValue").textContent=String(current.volume);
 };
 function getFavorites(){try{let v=JSON.parse(localStorage.getItem(FAV_KEY)||"[]");return Array.isArray(v)?new Set(v.filter(n=>Number.isInteger(n)&&n>=0&&n<=200)):new Set()}catch(e){return new Set()}}
-function saveFavorites(){try{localStorage.setItem(FAV_KEY,JSON.stringify([...favorites].sort((a,b)=>a-b)))}catch(e){status("actionStatus","Cannot save favorites to browser storage. Export/backup browser data if needed.",false)}}
+function saveFavorites(){feedbackTarget="library";try{localStorage.setItem(FAV_KEY,JSON.stringify([...favorites].sort((a,b)=>a-b)));status("library","",true)}catch(e){status("library","Could not save rhythm favorites in Bluefy.",false)}}
 function render(){
  const search=$("search").value.trim().toLowerCase(),cat=$("category").value,fav=$("favoritesOnly").checked;
  let items=catalog.filter(r=>(!fav||favorites.has(r.number))&&(!cat||r.group===cat)&&
@@ -569,11 +602,12 @@ for(const cat of [...new Set(catalog.map(r=>r.group))]){
  let opt=document.createElement("option");opt.value=cat;opt.textContent=cat;$("category").appendChild(opt);
 }
 favorites=getFavorites();render();updateControls();
-if(!catalog.length)status("actionStatus","The rhythm catalog did not load. Reload this page.",false);
+if(!catalog.length)status("library","The rhythm catalog failed to load. Reload the Controller.",false);
 try{wantsReconnect=localStorage.getItem(BT_AUTO_KEY)!=="false"}catch(e){}
 let activationSerial=0,retryTimer=null,wasConnected=connected();
 function activate(){
- if(tapSession)resetTapTempo("Tap a few beats to set a new tempo.");
+ feedbackTarget="pattern";
+ if(tapSession)resetTapTempo();
  activationSerial++;
  const generation=activationSerial;
  if(retryTimer!==null){clearTimeout(retryTimer);retryTimer=null}
