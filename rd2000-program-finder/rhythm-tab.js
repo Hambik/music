@@ -106,7 +106,7 @@ function encode(key,val){
  throw Error("Unknown rhythm parameter "+key);
 }
 function updateControls(){
- const inactive=busy||!hasRead||!connected();
+ const inactive=busy||!hasRead||!connected()||!!tapApplying;
  // Do not disable held buttons mid-press: on iOS disabling can cancel pointer capture.
  const holdActive=!!tempoHold&&connected()&&hasRead;
  for(const id of ["tempoMinus","tempoPlus"])
