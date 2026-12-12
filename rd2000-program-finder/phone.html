@@ -165,9 +165,10 @@ $("save").addEventListener("click",async function(){
  busy=true;$("save").disabled=true;
  try{
   savePhoneMetadata(i);
-  $("rdNameStatus").textContent="Loading "+slot(i)+" on RD-2000…";
-  await writeMidi(blePacket(i));await sleep(420);
-  var actualBefore=await readCurrentName(2800);
+  $("rdNameStatus").textContent="Loading saved Program "+slot(i)+" on RD-2000…";
+  // Reselect through a different slot, so a Program Change to the already-
+  // selected slot cannot accidentally return unsaved temporary Program data.
+  var actualBefore=await refreshProgramName(i);
   if(actualBefore!==data[i].name.trim()){
    updateFromKeyboard(i,actualBefore);
    $("rdNameStatus").textContent="The RD-2000's saved name was '"+actualBefore+"', different from your cached name. Phone mirror updated from the keyboard. Review your proposed name and tap Save changes again. No rename was sent.";
@@ -332,8 +333,14 @@ async function refreshProgramName(i){
  selectionId++;
  if(autoRefreshTimer){clearTimeout(autoRefreshTimer);autoRefreshTimer=null}
  cancelRead("Refreshing another Program");
+ // First load an alternate slot to force temporary memory away from this
+ // Program, then recall the intended saved slot before reading its name.
+ // This operation is intentionally unsuitable while actively performing.
+ var alternate=(i+1)%COUNT;
+ await writeMidi(blePacket(alternate));
+ await sleep(250);
  await writeMidi(blePacket(i));
- await sleep(450);
+ await sleep(500);
  return await readCurrentName(2800);
 }
 async function verifySavedName(){
@@ -341,7 +348,7 @@ async function verifySavedName(){
  if(pendingRename.stage==="needs-resend"){alert("First tap Resend name, then WRITE on the RD-2000 before verifying again.");return}
  if(!connected()){alert("Connect MD-BT01 first, then retry verifying.");return}
  var p=pendingRename;
- if(!confirm("Did you press WRITE and save the Program into "+slot(p.index)+" on the RD-2000?\n\nThis verification recalls that slot from SAVED memory. It discards unsaved temporary keyboard edits."))return;
+ if(!confirm("Did you press WRITE and save the Program into "+slot(p.index)+" on the RD-2000?\n\nVerification will briefly load another Program, then recall "+slot(p.index)+" to ensure it checks SAVED memory. Do not play during verification; any unsaved temporary edits will be lost."))return;
  busy=true;$("resumePending").disabled=true;$("verifyName").disabled=true;
  try{
   $("pendingText").textContent="Reloading "+slot(p.index)+" from saved keyboard memory and checking its name…";
@@ -383,7 +390,7 @@ $("refreshName").addEventListener("click",async function(){
  if(editIndex===null||busy)return;
  if(pendingRename){$("rdNameStatus").textContent="Finish or dismiss the pending rename before refreshing.";return}
  if(!connected()){$("rdNameStatus").textContent="Connect MD-BT01 first.";return}
- if(!confirm("Reload "+slot(editIndex)+" from saved keyboard memory and read its name? Unsaved keyboard changes will be discarded."))return;
+ if(!confirm("Reload "+slot(editIndex)+" from saved memory? The app will briefly load another Program and return to this one. Stop playing and save any unsaved edits first."))return;
  busy=true;$("refreshName").disabled=true;
  var index=editIndex;
  try{
