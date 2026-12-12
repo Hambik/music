@@ -1,8 +1,7 @@
 
 (function(){
 "use strict";
-// In Program Finder, this screen runs in a same-origin iframe and uses the
-// parent page's BLE-MIDI session. Never open a second GATT connection.
+// This module runs in the Programs page and shares its BLE-MIDI connection.
 const bridge=window.RD2000Bridge;
 const embedded=true;
 const $=id=>document.getElementById("rt-"+id);
@@ -15,7 +14,7 @@ const addresses={mode:[0x10,0,2,0],volume:[0x10,0,2,1],pattern:[0x10,0,2,2],outp
 const sizes={mode:1,volume:1,pattern:2,output:1,tempo:3};
 let device=null,ch=null,connectingPromise=null,wantsReconnect=true,reconnectAttempt=0,reconnectTimer=null;
 let observedDevices=new WeakSet(),observedChars=new WeakSet(),pending=null,rxSysex=[],inSysex=false,busy=false,hasRead=false;
-let current={mode:null,volume:null,pattern:null,output:null,tempo:null},favorites=new Set();
+let current={mode:null,volume:null,pattern:null,tempo:null},favorites=new Set();
 let tempoHold=null; // one exclusive BLE session per continuous press; requests are coalesced
 let tapSession=null;
 const TAP_MIN_INTERVAL_MS=190,TAP_MAX_GAP_MS=2500;
@@ -112,11 +111,11 @@ function updateControls(){
  const holdActive=!!tempoHold&&connected()&&hasRead;
  for(const id of ["tempoMinus","tempoPlus"])
   $(id).disabled=inactive&&!holdActive;
- for(const id of ["tempo","volume","output"])
+ for(const id of ["tempo","volume"])
   $(id).disabled=inactive;
  $("tapTempo").disabled=inactive||!!tempoHold;
- $("enableRhythm").disabled=inactive||current.mode===1;
- $("enableRhythm").hidden=hasRead&&current.mode===1;
+ 
+ 
  for(const b of document.querySelectorAll("#rt-results .rt-pick"))b.disabled=inactive;
 }
 function setBusy(flag){busy=flag;updateControls()}
@@ -128,8 +127,8 @@ function applyRead(p){
  $("tempo").value=String(p.tempo);
  $("volume").value=String(p.volume);
  $("volumeValue").textContent=String(p.volume);
- $("output").value=String(p.output);
- $("modeDisplay").textContent=p.mode===1?"RHYTHM":"SONG";
+ 
+ 
  $("readFlag").textContent="Verified from keyboard";
  updateControls();
  render();
@@ -153,14 +152,14 @@ async function runAction(label,job,isWrite=false){
 function readCurrentSettings(){
  return runAction("Reading current rhythm",async()=>{
   const p={};
-  for(const key of ["mode","pattern","tempo","volume","output"]){
+  for(const key of ["mode","pattern","tempo","volume"]){
    p[key]=await readParameter(key);
    await new Promise(r=>setTimeout(r,65));
   }
   if(!Number.isInteger(p.pattern)||p.pattern<0||p.pattern>200||
      !Number.isInteger(p.tempo)||p.tempo<5||p.tempo>300||
      !Number.isInteger(p.volume)||p.volume<0||p.volume>127||
-     ![0,1].includes(p.output)||![0,1].includes(p.mode))
+     ![0,1].includes(p.mode))
    throw Error("RD-2000 returned out-of-range rhythm data. No changes were sent.");
   applyRead(p);
   status("actionStatus","Current rhythm settings verified from the RD-2000. No changes were made.",true);
@@ -174,22 +173,11 @@ function rhythmTabIsVisible(){
  const pane=document.getElementById("rhythmPane");
  return !!pane&&!pane.hidden;
 }
-function refreshVisibleRhythm(){
- if(!bridge||!rhythmTabIsVisible()||busy)return;
- if(!connected()){
-  $("readFlag").textContent="Offline";
-  status("actionStatus","Connect MD-BT01 above, then return to Rhythms or tap Refresh.",false);
-  updateControls();
-  return;
- }
- $("readFlag").textContent="Reading…";
- return readCurrentSettings();
-}
-if(bridge)window.RD2000RhythmsAPI=Object.freeze({activate:refreshVisibleRhythm});
 async function change(key,value,label){
  if(!hasRead){status("actionStatus","Reopen Rhythms to read the current keyboard settings first.",false);return false}
  if(key==="pattern"&&current.mode!==1){
-  status("actionStatus","The RD-2000 is in SONG mode. Tap Switch to RHYTHM mode first.",false);return false;
+  if(!confirm("RD-2000 is in SONG mode. Switch to RHYTHM mode before selecting this pattern? This modifies temporary settings only."))return false;
+  if(!await change("mode",1,"Rhythm mode"))return false;
  }
  return await runAction("Updating "+label,async()=>{
   await write(packet(message(0x12,addresses[key],encode(key,value))));
@@ -202,11 +190,6 @@ async function change(key,value,label){
   status("actionStatus",label+" set to "+displayValue+". Readback confirmed. Temporary memory only; WRITE on RD-2000 to save.",true);
  },true);
 }
-$("enableRhythm").onclick=()=>{
- if(!hasRead){status("actionStatus","Read the RD-2000 settings first.",false);return}
- if(!confirm("Switch the RD-2000's currently loaded Program from SONG mode to RHYTHM mode?\n\nThis changes temporary Program settings and may affect playback. Use WRITE on the keyboard to save it.\n\nContinue?"))return;
- change("mode",1,"Rhythm mode");
-};
 function applyTempoValue(value){
  if(tapSession)resetTapTempo("Tap sequence canceled: adjusting tempo directly.");
  if(!hasRead){status("actionStatus","Tap Read current settings first.",false);return}
@@ -491,15 +474,6 @@ $("volume").onchange=()=>{
  if(value!==current.volume)change("volume",value,"Rhythm volume");
  else $("volumeValue").textContent=String(current.volume);
 };
-$("output").onchange=()=>{
- if(busy||!hasRead)return;
- const output=Number($("output").value);
- if(output===current.output)return;
- if(output===1&&!confirm("Send rhythm audio to the SUB outputs?\n\nYou may stop hearing the rhythm through the main speakers. Continue?")){
-  $("output").value=String(current.output);return;
- }
- change("output",output,"Rhythm output");
-};
 function getFavorites(){try{let v=JSON.parse(localStorage.getItem(FAV_KEY)||"[]");return Array.isArray(v)?new Set(v.filter(n=>Number.isInteger(n)&&n>=0&&n<=200)):new Set()}catch(e){return new Set()}}
 function saveFavorites(){try{localStorage.setItem(FAV_KEY,JSON.stringify([...favorites].sort((a,b)=>a-b)))}catch(e){status("actionStatus","Cannot save favorites to browser storage. Export/backup browser data if needed.",false)}}
 function render(){
@@ -547,7 +521,7 @@ function activate(){
  if(!rhythmTabIsVisible())return;
  if(!connected()){
   hasRead=false;$("readFlag").textContent="Offline";
-  status("actionStatus","Connect MD-BT01 above; current rhythm will appear automatically.",false);
+  status("actionStatus","Use Check connection above if needed; rhythm data loads automatically after reconnection.",false);
   updateControls();return;
  }
  if(busy)return;
