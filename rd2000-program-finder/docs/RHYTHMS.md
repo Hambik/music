@@ -1,0 +1,90 @@
+# RD-2000 Rhythms on iPhone — BLE MIDI prototype
+
+**Page:** [rhythms.html](../rhythms.html)
+
+**Live GitHub Pages URL (when deployed from main/root):**
+https://hambik.github.io/music/rd2000-program-finder/rhythms.html
+
+## Status
+
+- The complete **201-entry factory Rhythm Pattern List** (000–200), including pattern names and drum-kit assignments, is in [rhythm-catalog.js](../rhythm-catalog.js). Its count and reference IDs have been checked against Roland's Sound List.
+- The separate rhythm controller is designed for **Bluefy + Yamaha MD-BT01 + Roland RD-2000**.
+- It can **read**, **write**, and **reread/verify** current temporary Program rhythm parameters: selected rhythm pattern, tempo, rhythm volume, output (MAIN/SUB), and Song/Rhythm mode.
+- **Hardware status:** the user's physical MD-BT01/RD-2000 has been verified for Program Change and SysEx name reading; this new rhythm-control page itself **has not yet been tested against the instrument**. The MIDI packets and full read/write cycle have passed simulations.
+- The existing Program Finder remains available, with a link to this separate rhythm-control page. Browser navigation may close Bluetooth; the new page attempts to reconnect to the authorized adapter without opening a new permission picker. Tap Connect manually if Bluefy does not support restoring the previous device.
+
+## First hardware test — safe sequence
+
+1. Before testing, stop playing and save any unsaved RD-2000 edits. Keep the keyboard's manual rhythm controls available.
+2. Open **rhythms.html** in Bluefy. If it doesn't reconnect automatically, tap **Connect MD-BT01**. No sync, read, or MIDI parameter change starts by itself.
+3. Select a recognizable rhythm manually on the piano, for example 107 Swing 1, and note its displayed tempo and volume.
+4. Tap **Read current settings**. Check that the pattern, BPM, volume, mode, and output agree with the RD-2000.
+5. If the RD-2000 reports SONG mode, optionally tap **Switch to RHYTHM mode** and accept the confirmation.
+6. Tap a pattern, such as **000 Metronome** or **197 Metro (6/8)**. The page sends the current temporary Program's Rhythm Pattern parameter and reads it back. It does **not** start playback.
+7. Set a tempo, e.g. 120 BPM, and tap **Apply tempo**. The value changes only on Apply, not while typing.
+8. Adjust rhythm volume and tap **Apply volume**, again checking readback.
+9. Avoid testing SUB output unless a suitable connected output is available. MAIN/SUB changes can redirect the rhythm away from the speakers you normally use.
+10. Changes are made in **temporary Program memory**. To preserve them in the RD-2000's saved Program, use the physical **WRITE** workflow. We do not claim a remote Program WRITE command.
+
+On the RD-2000, the System **Rhythm Mode = PROGRAM/REMAIN** setting affects whether rhythm changes survive a Program recall. The app does not alter this System setting without a separate feature and confirmation.
+
+## Design
+
+### Catalog
+
+The catalog is fixed factory data. No MIDI scan is needed to discover 201 rhythm names, and there is **no rhythm-name editor**. Search matches name, rhythm number, genre, and drum kit. Favorites are separate phone-only metadata under \`rd2000_rhythm_favorites_v1\`.
+
+### Bluetooth and synchronization policy
+
+- Reuse the MD-BT01 BLE-MIDI GATT service UUID \`03b80e5a-ede8-4b33-a751-6ce34ec4c700\`, characteristic UUID \`7772e5db-3868-4112-a1a9-f2669d106bf3\`.
+- Device identity and opt-out reconnect settings use the Program Finder's existing \`rd2000_bt_device_v1\` and \`rd2000_bt_auto_v1\` keys.
+- Only intentional button actions read or change rhythm settings. The app never bulk-scans Programs on page load, connect or resume.
+- **Read current settings** performs five single-parameter RQ1 requests in sequence, each awaiting a matching DT1 response.
+- Each write sends a short DT1 SysEx message, then a new RQ1 to read the changed parameter and verify equality.
+- Failed writes leave the current values **unverified** and require another read.
+- Writes are serialized to avoid overlapping GATT operations.
+- iOS/Bluefy may suspend BLE when backgrounded or locked; reconnect is **best effort**, without a background service or continuous guarantee.
+
+### Roland parameter map
+
+| Field | Address (hex) | Value | Encoded SysEx data |
+|---|---|---|---|
+| Song/Rhythm switch | \`10 00 02 00\` | 0 SONG, 1 RHYTHM | one 7-bit byte |
+| Rhythm volume | \`10 00 02 01\` | 0–127 | one 7-bit byte |
+| Rhythm pattern | \`10 00 02 02\` | 0–200 | two nibbles: high 4, low 4 |
+| Rhythm output | \`10 00 02 04\` | 0 MAIN, 1 SUB | one byte |
+| Program tempo | \`10 00 00 20\` | 5–300 BPM | three nibbles (12-bit BPM) |
+
+Commands:
+- Roland model ID \`00 00 75\`, device ID \`10\` (hex).
+- RQ1 = \`11\`, DT1 = \`12\`.
+- Roland checksum = (128 − sum(address + data) mod 128) mod 128.
+- BLE SysEx uses the BLE-MIDI timestamp header and an additional timestamp before SysEx EOX (\`F7\`).
+- All send packets are at most 20 bytes; incoming DT1 replies can span BLE notifications, and the parser reassembles them before validating checksums and addresses.
+- Example: Set 120 BPM: \`F0 41 10 00 00 75 12 10 00 00 20 00 07 08 41 F7\`, wrapped in BLE MIDI timestamps.
+
+### Explicitly not supported
+
+- Remote **Play/Stop** of the RD-2000's internal rhythm engine has not been verified by Roland's incoming MIDI specifications. No untested start/stop action is exposed.
+- No per-step drum-note editing; factory rhythms are fixed patterns.
+- No editing of factory rhythm names or kits.
+- No automatic permanent saving of Program changes over MIDI.
+- No background/automatic 300-Program sync.
+
+## Simulated validation
+
+The test used a simulated MD-BT01 GATT MIDI characteristic that responded to Roland RQ1 messages with valid DT1 checksums:
+- 201 catalog entries, including known anchor numbers, matched.
+- On page open, reconnect succeeded to the previously authorized adapter; **zero MIDI packets** were transmitted.
+- Read current: mode RHYTHM, pattern 107 Swing 1, tempo 120, volume 75, MAIN output.
+- Writes and readback: pattern 197 Metro (6/8), tempo 156, volume 60, SUB output.
+- Exactly four DT1 parameter writes were made for the four explicit changes; each was followed by RQ1 verification. The largest BLE packet was 20 bytes.
+- No remote Play/Stop command is present.
+
+These are protocol/interface tests, not confirmation of real hardware behavior.
+
+## Primary sources
+
+- [Roland RD-2000 MIDI Implementation PDF](https://static.roland.com/assets/media/pdf/RD-2000_MIDI_Imple_eng01_W.pdf), Program Address Map and Program Song/Rhythm subsections, printed pages 9–11.
+- [Roland RD-2000 Sound List PDF](https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf), Rhythm Pattern List, printed pages 18–19.
+- [Roland RD-2000 support: drum-kit/rhythm parameter limitations](https://support.roland.com/hc/en-us/articles/18705585933595-RD-2000-Can-I-change-drum-kit-sounds-for-rhythm-patterns).
