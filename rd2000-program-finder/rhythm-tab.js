@@ -16,6 +16,9 @@ const sizes={mode:1,volume:1,pattern:2,output:1,tempo:3};
 let device=null,ch=null,connectingPromise=null,wantsReconnect=true,reconnectAttempt=0,reconnectTimer=null;
 let observedDevices=new WeakSet(),observedChars=new WeakSet(),pending=null,rxSysex=[],inSysex=false,busy=false,hasRead=false;
 let current={mode:null,volume:null,pattern:null,output:null,tempo:null},favorites=new Set();
+let tempoHold=null; // one exclusive BLE session per continuous press; requests are coalesced
+const TEMPO_REPEAT_DELAY=380,TEMPO_REPEAT_MS=260;
+function tempoStep(elapsedMs){return elapsedMs<3000?1:elapsedMs<6000?5:10}
 function log(s){if(console&&console.debug)console.debug("[RD-2000 Rhythms]",s)}
 function status(el,msg,ok){$(el).textContent=msg;$(el).className="status"+(ok===true?" ok":ok===false?" err":"");log(msg)}
 function connected(){return !!bridge&&bridge.connected()}
@@ -103,9 +106,12 @@ function encode(key,val){
 }
 function updateControls(){
  const inactive=busy||!hasRead||!connected();
- for(const id of ["tempoMinus","tempoPlus","tempo","volume","output"]){
+ // Do not disable held buttons mid-press: on iOS disabling can cancel pointer capture.
+ const holdActive=!!tempoHold&&connected()&&hasRead;
+ for(const id of ["tempoMinus","tempoPlus"])
+  $(id).disabled=inactive&&!holdActive;
+ for(const id of ["tempo","volume","output"])
   $(id).disabled=inactive;
- }
  $("enableRhythm").disabled=inactive||current.mode===1;
  $("enableRhythm").hidden=hasRead&&current.mode===1;
  for(const b of document.querySelectorAll("#rt-results .rt-pick"))b.disabled=inactive;
@@ -206,8 +212,147 @@ function applyTempoValue(value){
  if(value!==current.tempo)change("tempo",value,"Tempo");
  else $("tempo").value=String(current.tempo);
 }
-$("tempoPlus").onclick=()=>{if(!busy&&hasRead)applyTempoValue(Math.min(300,current.tempo+1))};
-$("tempoMinus").onclick=()=>{if(!busy&&hasRead)applyTempoValue(Math.max(5,current.tempo-1))};
+// TEMPO LONG-PRESS. A single press changes 1 BPM immediately. Holding repeats
+// every 260 ms after a short delay and accelerates by duration:
+// 0–3 seconds: ±1, 3–6 seconds: ±5, 6 seconds onward: ±10 BPM per tick.
+// Only one MIDI write/readback is outstanding; intermediate desired values
+// are coalesced. This keeps BLE traffic bounded without dropping the final BPM.
+function stopTempoRepeat(hold){
+ if(hold.delayTimer!==null){clearTimeout(hold.delayTimer);hold.delayTimer=null}
+ if(hold.repeatTimer!==null){clearInterval(hold.repeatTimer);hold.repeatTimer=null}
+}
+function endTempoHold(){
+ const h=tempoHold;
+ if(!h||!h.pressed)return;
+ h.pressed=false;
+ stopTempoRepeat(h);
+ if(!h.flushing)drainTempoHold(h);
+}
+function finishTempoHold(h){
+ if(tempoHold!==h)return;
+ stopTempoRepeat(h);tempoHold=null;
+ busy=false;bridge.release();
+ $("tempo").value=String(current.tempo);
+ $("readFlag").textContent="Verified from keyboard";
+ updateControls();
+ status("actionStatus","Tempo "+current.tempo+" BPM · confirmed on RD-2000.","ok");
+}
+function failTempoHold(h,error){
+ if(tempoHold!==h)return;
+ stopTempoRepeat(h);h.pressed=false;tempoHold=null;
+ busy=false;bridge.release();
+ hasRead=false;$("readFlag").textContent="Unverified";
+ $("tempo").value=String(current.tempo);
+ updateControls();
+ status("actionStatus","Tempo change interrupted: "+error.message+
+  ". Actual BPM may differ. Reopen Rhythms to read the keyboard before editing.","err");
+}
+async function drainTempoHold(h){
+ if(h.flushing||tempoHold!==h)return;
+ h.flushing=true;
+ try{
+  while(tempoHold===h&&h.target!==current.tempo){
+   if(!connected())throw Error("Bluetooth disconnected");
+   const next=h.target;
+   await write(packet(message(0x12,addresses.tempo,encode("tempo",next))));
+   await new Promise(resolve=>setTimeout(resolve,140));
+   const confirmed=await readParameter("tempo");
+   if(confirmed!==next)throw Error("RD-2000 returned "+confirmed+" BPM, expected "+next);
+   current.tempo=confirmed;
+   // Do not flicker back to stale values while the finger is still moving.
+   if(h.target===confirmed)$("tempo").value=String(confirmed);
+  }
+ }catch(e){failTempoHold(h,e);return}
+ finally{h.flushing=false}
+ if(tempoHold!==h)return;
+ if(h.target!==current.tempo){drainTempoHold(h);return}
+ if(!h.pressed)finishTempoHold(h);
+}
+function tempoRepeatTick(h){
+ if(tempoHold!==h||!h.pressed)return;
+ const step=tempoStep(performance.now()-h.startedAt);
+ const requested=Math.max(5,Math.min(300,h.target+h.direction*step));
+ if(requested===h.target)return;
+ h.target=requested;
+ $("tempo").value=String(requested);
+ $("readFlag").textContent="Adjusting…";
+ status("actionStatus","Tempo "+requested+" BPM · "+(h.direction>0?"+":"−")+step+
+  " per repeat · sending to RD-2000…");
+ drainTempoHold(h);
+}
+function startTempoHold(direction,event){
+ if(event?.cancelable)event.preventDefault();
+ if(!hasRead||!connected())return;
+ let h=tempoHold;
+ if(h&&h.pressed)return;
+ if(!h){
+  if(busy||!bridge.acquire(false))return;
+  busy=true;
+  h={direction,startedAt:performance.now(),target:current.tempo,
+     pressed:true,flushing:false,delayTimer:null,repeatTimer:null};
+  tempoHold=h;
+ }else{
+  // Another quick tap while the previous MIDI readback is in flight:
+  // keep the same lock, and add the step instead of losing that tap.
+  h.direction=direction;h.startedAt=performance.now();h.pressed=true;
+ }
+ updateControls();
+ tempoRepeatTick(h); // instant ±1 for a simple tap
+ h.delayTimer=setTimeout(()=>{
+  h.delayTimer=null;
+  if(tempoHold!==h||!h.pressed)return;
+  h.repeatTimer=setInterval(()=>tempoRepeatTick(h),TEMPO_REPEAT_MS);
+ },TEMPO_REPEAT_DELAY);
+}
+function bindTempoButton(id,direction){
+ const button=$(id);
+ button.addEventListener("pointerdown",event=>{
+  if(event.isPrimary===false||event.button>0)return;
+  if(event.cancelable)event.preventDefault();
+  try{button.setPointerCapture?.(event.pointerId)}catch(e){}
+  startTempoHold(direction,event);
+ });
+ button.addEventListener("pointerup",event=>{
+  if(event.cancelable)event.preventDefault();
+  endTempoHold();
+  try{if(button.hasPointerCapture?.(event.pointerId))
+    button.releasePointerCapture(event.pointerId)}catch(e){}
+ });
+ button.addEventListener("pointercancel",endTempoHold);
+ button.addEventListener("lostpointercapture",endTempoHold);
+ button.addEventListener("pointermove",event=>{
+  if(tempoHold?.pressed&&event.cancelable)event.preventDefault();
+ });
+ button.addEventListener("touchmove",event=>{
+  if(tempoHold?.pressed&&event.cancelable)event.preventDefault();
+ },{passive:false});
+ button.addEventListener("contextmenu",event=>event.preventDefault());
+ button.addEventListener("gesturestart",event=>event.preventDefault());
+ // Click generated after pointerdown must not add another BPM. Keyboard
+ // activation (Enter/Space, detail===0) still performs a one-step adjustment.
+ button.addEventListener("click",event=>{
+  if(event.detail!==0)return;
+  startTempoHold(direction,event);
+  endTempoHold();
+ });
+ // Fallback for older Bluefy engines that lack Pointer Events.
+ if(typeof window.PointerEvent==="undefined"){
+  button.addEventListener("touchstart",event=>{
+   if(event.cancelable)event.preventDefault();
+   startTempoHold(direction,event);
+  },{passive:false});
+  button.addEventListener("touchend",event=>{
+   if(event.cancelable)event.preventDefault();endTempoHold();
+  },{passive:false});
+  button.addEventListener("touchcancel",endTempoHold);
+  button.addEventListener("mousedown",event=>{
+   if(event.button===0)startTempoHold(direction,event);
+  });
+  window.addEventListener("mouseup",endTempoHold);
+ }
+}
+bindTempoButton("tempoMinus",-1);
+bindTempoButton("tempoPlus",1);
 $("tempo").onchange=()=>{if(!busy)applyTempoValue(Number($("tempo").value))};
 $("tempo").onkeydown=event=>{
  if(event.key==="Enter"){event.preventDefault();$("tempo").blur()}
