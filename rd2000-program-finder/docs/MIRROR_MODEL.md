@@ -24,8 +24,8 @@ No separate local "song title" competes with the keyboard name. If longer per-so
 3. Only after that precheck does the phone issue DT1 SysEx data to the **temporary** Program name (four four-byte writes).
 4. Temporary read-back must match the requested name before the app creates a persistent **pending rename** record. The canonical cached name stays unchanged.
 5. The user presses WRITE and confirms the target Program on the instrument. An iPhone confirmation by itself is **not** authoritative.
-6. Verification **reselects** the requested saved Program slot using MIDI Bank Select and Program Change, then performs RQ1 on its temporary Program name. This reread comes **after a reload from saved Program memory**.
-7. On match, commit the freshly read name and its verification timestamp, and clear pending. On mismatch, update the cache from the actual saved keyboard name and leave the pending rename visible for retry/dismissal.
+6. Verification explicitly recalls an **alternate Program slot** and then the requested Program slot using MIDI Bank Select and Program Change, before RQ1. This forces fresh saved-memory data even if the target slot was already selected, so don't use it while playing.
+7. On match, commit the freshly read name and its verification timestamp, and clear pending. On mismatch, update the cache from the saved keyboard name and mark the pending rename **needs-resend**. The previous temporary rename was discarded on reload, so the user must resend before the next WRITE.
 8. On timeout, Bluetooth error, or partial SysEx write, do not promote the requested name to the phone index.
 9. A pending rename survives refresh/disconnection in separate localStorage. New Program selections are blocked while the pending rename is unresolved, to avoid discarding a temporary rename accidentally.
 10. Ordinary Program selection automatically rereads the actual name after the sound change and updates the last-read copy. The pencil's **Reload** action does the same explicitly. A full MIDI Sync scans all 300 slots.
@@ -55,14 +55,14 @@ No separate local "song title" competes with the keyboard name. If longer per-so
                                       |
                             "I pressed WRITE · verify"
                                       |
-                         Re-select saved Program via MIDI
+                         Load alternate slot, then saved target
                                       |
                             RQ1 saved-slot readback
                                 |          |
                                 | mismatch | matches
                                 v          v
                         Refresh cache    Update canonical cache
-                        Pending remains  Clear pending
+                        Resend required  Clear pending
 
 **Important:** MIDI RQ1 reads Program **temporary** memory. The key step that tests nonvolatile persistence is *reselecting the saved Program before the final RQ1*. Reading immediately after DT1 cannot prove WRITE.
 
@@ -82,8 +82,8 @@ No separate local "song title" competes with the keyboard name. If longer per-so
 
 - Verified JavaScript parses.
 - Simulated Bluetooth device: temporary name changes while cached name remains unchanged.
-- Simulated keyboard WRITE: saved-slot reselection and RQ1 match finally commit cached name.
-- Simulated no WRITE: reselect returns old name; pending remains; phone follows actual stored name.
+- Simulated keyboard WRITE: alternate-slot reload, target recall and RQ1 match finally commit cached name.
+- Simulated no WRITE: forced reload returns old name; pending is marked needs-resend; phone follows actual stored name.
 - Simulated out-of-band keyboard edit: prewrite comparison detects conflict, updates phone, and refuses to overwrite without review.
 - Simulated Program selection after manual keyboard rename: automatic RQ1 catches change.
 - Simulated offline rename: phone refuses to rename its authoritative name field.
@@ -107,3 +107,7 @@ No separate local "song title" competes with the keyboard name. If longer per-so
 - Optional bulk scan with resumable progress/status.
 - A setlist/song model distinct from instrument Program names.
 - Native iOS implementation using the same state machine if Bluetooth-web limitations emerge.
+
+## Legacy-editor migration
+
+The old editable local-only browser catalog (`index.html` and `program-catalog.html`) redirects to the mirror-aware `phone.html` interface. Its previous implementation is archived under `prototypes/legacy-program-catalog.html` for reference. Existing localStorage names from the legacy interface remain unverified until keyboard readback; the Program name cannot now be modified only on the phone.
