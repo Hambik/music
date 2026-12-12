@@ -29,6 +29,7 @@ See **[phone-only setup and testing](PHONE_ONLY_SETUP.md)** for pairing, RD-2000
 
 - Browse the official indexed **201 factory rhythms** with search by pattern number, name, genre, and drum set. Factory rhythm names stay read-only; phone-only favorites are supported.
 - On demand, **Read current settings** uses BLE MIDI SysEx to fetch Pattern (000–200), Tempo (5–300 BPM), Volume (0–127), Song/Rhythm mode, and MAIN/SUB output.
+- **Compact controls:** the active rhythm and controls share one panel. Tempo ± buttons send instantly (or type BPM and finish editing); the volume slider sends once when released; MAIN/SUB output changes directly, with confirmation for SUB. There are no separate Apply buttons. Each change is verified by readback.
 - **Explicit controls only:** apply a pattern, tempo, volume, or output, then check the resulting value with a fresh MIDI readback. Opening the page or connecting Bluetooth sends **no rhythm MIDI requests**.
 - The device can reconnect to a previously authorized MD-BT01 when Bluefy supports restoring Bluetooth permissions; manual reconnect may still be needed after navigation, browser lock, or iOS suspension.
 - **No undocumented Play/Stop control** and **no automatic WRITE**. All parameter changes affect temporary Program settings; permanently save via RD-2000 WRITE as needed.
