@@ -1,22 +1,22 @@
 # RD-2000 Rhythms on iPhone — BLE MIDI prototype
 
-**Page:** [rhythms.html](../rhythms.html)
+**Primary page:** [Programs + Rhythms tabs](../phone.html). The [standalone Rhythms page](../rhythms.html) remains available as a fallback.
 
 **Live GitHub Pages URL (when deployed from main/root):**
-https://hambik.github.io/music/rd2000-program-finder/rhythms.html
+https://hambik.github.io/music/rd2000-program-finder/phone.html
 
 ## Status
 
 - The complete **201-entry factory Rhythm Pattern List** (000–200), including pattern names and drum-kit assignments, is in [rhythm-catalog.js](../rhythm-catalog.js). Its count and reference IDs have been checked against Roland's Sound List.
-- The separate rhythm controller is designed for **Bluefy + Yamaha MD-BT01 + Roland RD-2000**.
+- The rhythm controller is now embedded as a **Rhythms tab** alongside **Programs**, using the single Bluetooth MIDI connection owned by the parent page. The standalone view remains supported.
 - It can **read**, **write**, and **reread/verify** current temporary Program rhythm parameters: selected rhythm pattern, tempo, rhythm volume, output (MAIN/SUB), and Song/Rhythm mode.
-- **Hardware status:** the user's physical MD-BT01/RD-2000 has been verified for Program Change and SysEx name reading; this new rhythm-control page itself **has not yet been tested against the instrument**. The MIDI packets and full read/write cycle have passed simulations.
-- The existing Program Finder remains available, with a link to this separate rhythm-control page. Browser navigation may close Bluetooth; the new page attempts to reconnect to the authorized adapter without opening a new permission picker. Tap Connect manually if Bluefy does not support restoring the previous device.
+- **Hardware status:** the user reported that the original rhythm page worked on their physical RD-2000. The new shared-session tab integration passed simulations but has not yet been tested in Bluefy.
+- In the combined app, the **Programs** tab owns the BLE GATT device, and the **Rhythms** tab uses a same-origin embedded view with a bridge to that owner. The parent stays alive; switching tabs does not navigate, disconnect, or request a second pairing. The standalone Rhythms page may still require its own Bluetooth connection when opened separately.
 
 ## First hardware test — safe sequence
 
 1. Before testing, stop playing and save any unsaved RD-2000 edits. Keep the keyboard's manual rhythm controls available.
-2. Open **rhythms.html** in Bluefy. If it doesn't reconnect automatically, tap **Connect MD-BT01**. No sync, read, or MIDI parameter change starts by itself.
+2. Open **phone.html** in Bluefy, establish one MD-BT01 connection, and tap the **Rhythms** tab. No second pairing occurs, and no sync, read, or MIDI parameter change starts merely because you switched tabs.
 3. Select a recognizable rhythm manually on the piano, for example 107 Swing 1, and note its displayed tempo and volume.
 4. Tap **Read current settings**. Check that the pattern, BPM, volume, mode, and output agree with the RD-2000.
 5. If the RD-2000 reports SONG mode, optionally tap **Switch to RHYTHM mode** and accept the confirmation.
@@ -94,3 +94,9 @@ These are protocol/interface tests, not confirmation of real hardware behavior.
 The former separate **Current Rhythm** and **Rhythm Controls** panels are now one compact **Rhythm & Controls** panel. The pattern appears once at the top. Tempo is a numeric display/input with immediate ±1 buttons, volume is a single preview-on-drag/apply-on-release slider, output is a direct selector with a confirmation for SUB, and SONG/RHYTHM mode is displayed beside its action. There are no separate Apply buttons. Changes are read back from the RD-2000; the verified response replaces preview values. Controls stay disabled until the first successful **Read current settings** response, and failed changes require a fresh read before another write. Built-in playback Start/Stop is still not exposed.
 
 A simulated MD-BT01 test verified +1 BPM, typed tempo, no MIDI during volume dragging, one write + readback on slider release, canceled SUB output, and confirmed SUB output. The original rhythm parameter protocol is unchanged; hardware control has previously worked for the user, but this revised interface has not yet been tested on the iPhone.
+
+## Shared Programs/Rhythms tab architecture
+
+The parent `phone.html` owns the Web Bluetooth GATT session and displays a common Bluetooth connection control above two accessible tabs. On first selecting **Rhythms**, it loads `rhythms.html?embedded=1` into a same-origin iframe, with a private in-page bridge (`window.RD2000Bridge`). The embedded view delegates BLE writes and connection status to the parent; the parent forwards all MIDI notifications to the Rhythms parser. The shared bridge serializes rhythm read/write operations with Program edits and blocks rhythm edits while a Program rename is awaiting WRITE verification. The embedded page does not call `requestDevice` or establish a second GATT session. Returning to Programs hides (but does not destroy) the Rhythms view, preserving its UI state. The iframe auto-sizes to avoid a nested phone scroll surface. The standalone page continues to work independently.
+
+**Integration validation:** simulated Bluefy GATT session remained connected across Programs → Rhythms → Programs → Rhythms, with exactly one connection, zero disconnect calls, and zero new Bluetooth permission pickers. Rhythm SysEx reads/writes and Program Change both used the same characteristic. Switching tabs was verified to leave the current BLE session alive. On-device validation of the tabbed implementation remains outstanding.
