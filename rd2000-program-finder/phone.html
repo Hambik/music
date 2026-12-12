@@ -112,7 +112,7 @@ details.summary-note summary{cursor:pointer}
  <button id="tabPrograms" role="tab" type="button" aria-controls="programPane" aria-selected="true" tabindex="0">Programs</button>
  <button id="tabRhythms" role="tab" type="button" aria-controls="rhythmPane" aria-selected="false" tabindex="-1">Rhythms</button>
 </nav>
-<section class="panel" aria-label="Shared Bluetooth connection">
+<section class="panel" id="bluetoothPanel" aria-label="Shared Bluetooth connection">
 <div class="row" id="connectionFallback"><button id="pair" hidden>Pair MD-BT01</button><button id="scanAll" hidden>Find adapter</button><button id="disconnect" hidden>Disconnect</button></div>
 <div id="connection" role="status" aria-live="polite" class="connectionStatus">Looking for a previously authorized MD-BT01…</div>
 <div class="row" id="programChannelRow" style="margin-top:10px"><label for="channel">Program Control Channel</label><select id="channel" aria-label="MIDI channel"></select></div>
@@ -217,7 +217,11 @@ function log(s){if(typeof console!=="undefined"&&console.debug)console.debug("[R
 function syncBluetoothButtons(){
  var online=connected(),checking=!online&&!!connectingPromise;
  $("pair").hidden=online||checking;$("scanAll").hidden=online||checking;
- $("disconnect").hidden=!online;$("connectionCheck").disabled=checking;
+ // Once connected, the top status button is sufficient: remove the extra
+ // Bluetooth/Disconnect panel until a connection needs attention again.
+ $("bluetoothPanel").hidden=online;
+ $("disconnect").hidden=true;
+ $("connectionCheck").disabled=checking;
 }
 function status(msg,mode){
  $("connection").textContent=msg;
