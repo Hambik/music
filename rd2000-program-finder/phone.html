@@ -159,7 +159,7 @@ $("save").addEventListener("click",async function(){
  var i=editIndex,requested=$("editName").value.trim();
  if(pendingRename){$("rdNameStatus").textContent="Complete the existing WRITE verification first. You can still save your memo and tags.";savePhoneMetadata(i);return}
  try{validateName(requested)}catch(err){$("rdNameStatus").textContent=err.message;return}
- if(requested===data[i].name.trim()){savePhoneMetadata(i);closeEdit();return}
+ if(requested===data[i].name.trimEnd()){savePhoneMetadata(i);closeEdit();return}
  if(!connected()){$("rdNameStatus").textContent="Cannot change the instrument name while offline. Connect MD-BT01 first. No phone name was changed.";return}
  if(!confirm("Change Program "+slot(i)+" to '"+requested+"'?\n\nThe app will recall "+slot(i)+" before sending the name. This discards unsaved keyboard edits. Save any keyboard changes before continuing."))return;
  busy=true;$("save").disabled=true;
@@ -169,7 +169,7 @@ $("save").addEventListener("click",async function(){
   // Reselect through a different slot, so a Program Change to the already-
   // selected slot cannot accidentally return unsaved temporary Program data.
   var actualBefore=await refreshProgramName(i);
-  if(actualBefore!==data[i].name.trim()){
+  if(actualBefore!==data[i].name.trimEnd()){
    updateFromKeyboard(i,actualBefore);
    $("rdNameStatus").textContent="The RD-2000's saved name was '"+actualBefore+"', different from your cached name. Phone mirror updated from the keyboard. Review your proposed name and tap Save changes again. No rename was sent.";
    status("Saved keyboard name differed from cache; refreshed before editing.","err");
