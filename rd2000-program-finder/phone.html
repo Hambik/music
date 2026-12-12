@@ -23,6 +23,10 @@ button,select,input,textarea{font:inherit;color:var(--ink);border-radius:11px}bu
 .toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:7px 1px 12px;color:var(--dim);font-size:12px}label{color:var(--dim)}input[type=checkbox]{accent-color:#68b4ff}
 small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:pointer;color:#c2d8f4;padding:6px 0}details p{margin:8px 0}
 .modal{position:fixed;inset:0;background:#000d;z-index:5;display:none;align-items:center;justify-content:center;padding:14px}.modal.open{display:flex}.dialog{width:100%;max-width:480px;max-height:92vh;overflow:auto;border-radius:18px;background:#172338;border:1px solid #506181;padding:18px}.field{display:grid;gap:5px;margin:12px 0}.field input,.field textarea{width:100%;border:1px solid #405875;background:#0d1729;padding:12px}.field textarea{resize:vertical;min-height:72px}.dialog footer{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.rdRename{background:#112b3c;border:1px solid #38647a;border-radius:13px;padding:12px;margin-top:12px}
+.rdRename p{font-size:12px;color:#b0c6d7;margin:8px 0}
+.rdRename .field{margin:9px 0}.rdRename #rdNameStatus{font-size:12px;color:#bed4e6;white-space:pre-wrap}
+.rdRename #renameRD:disabled{opacity:.55}
 #log{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 ui-monospace,monospace;color:#97a9bf;max-height:140px;overflow-y:auto}
 .note{color:var(--yellow)}a{color:#8bbdff}
 </style></head>
@@ -62,6 +66,13 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 <div class="field"><label for="editMemo">Stage cue or memo</label><textarea id="editMemo" maxlength="3000"></textarea></div>
 <div class="field"><label for="editTags">Search keywords</label><input id="editTags" maxlength="400"></div>
 <label><input type="checkbox" id="editFav"> Favorite</label>
+<div class="rdRename">
+<strong>Rename on RD-2000</strong>
+<p>Separate from your phone-only song title and memo. The keyboard supports 16 ASCII characters. This updates the selected Program temporarily; permanent saving still requires WRITE on the RD-2000.</p>
+<div class="field"><label for="editRDName">Keyboard name · max 16 characters</label><input id="editRDName" maxlength="16" autocomplete="off" spellcheck="false"></div>
+<button type="button" class="primary" id="renameRD">Send name to keyboard</button>
+<div id="rdNameStatus" role="status" aria-live="polite">Connect Bluetooth, enter the name, and send. After verifying it on the RD-2000, press WRITE and confirm on the keyboard.</div>
+</div>
 <footer><button id="cancel">Cancel</button><button class="primary" id="save">Save</button></footer>
 </div></div>
 <script>
@@ -105,7 +116,7 @@ function render(){
   tools.appendChild(star);tools.appendChild(edit);item.appendChild(pick);item.appendChild(tools);frag.appendChild(item);
  });root.appendChild(frag);
 }
-function openEdit(i){editIndex=i;var p=data[i];$("editSlot").textContent="PROGRAM "+slot(i);$("editName").value=p.name;$("editMemo").value=p.memo;$("editTags").value=p.tags;$("editFav").checked=p.favorite;$("editor").classList.add("open");$("editName").focus()}
+function openEdit(i){editIndex=i;var p=data[i];$("editSlot").textContent="PROGRAM "+slot(i);$("editName").value=p.name;$("editMemo").value=p.memo;$("editTags").value=p.tags;$("editFav").checked=p.favorite;$("editRDName").value=p.name.slice(0,16);$("rdNameStatus").textContent="Not sent to keyboard. This is a separate operation from the phone-only Save button.";$("editor").classList.add("open");$("editName").focus()}
 function closeEdit(){$("editor").classList.remove("open");editIndex=null}
 $("save").addEventListener("click",function(){if(editIndex===null)return;var p=data[editIndex];p.name=$("editName").value;p.memo=$("editMemo").value;p.tags=$("editTags").value;p.favorite=$("editFav").checked;saveCatalog();closeEdit();render()});
 $("cancel").addEventListener("click",closeEdit);$("editor").addEventListener("click",function(e){if(e.target===$("editor"))closeEdit()});
@@ -153,6 +164,62 @@ async function sendProgram(i){
  }catch(err){status("Could not send "+slot(i)+": "+err.message,"err")}
  finally{busy=false}
 }
+
+/**
+ * Send the current Program's name to temporary memory using Roland DT1 SysEx.
+ * The RD-2000 does not document a remote nonvolatile Program WRITE command.
+ * Four independent 4-byte DT1 writes fit the default 20-byte BLE MIDI payload.
+ * A physical WRITE/confirm on the piano is REQUIRED.
+ */
+function rolandChecksum(bytes){return (128-(bytes.reduce(function(sum,v){return sum+v},0)%128))%128}
+function rdNamePacket(offset,chars){
+ var addr=[0x10,0,0,offset];
+ var body=[0xf0,0x41,0x10,0,0,0x75,0x12].concat(addr,chars);
+ body.push(rolandChecksum(addr.concat(chars)),0xf7);
+ var ms=Math.floor(performance.now())%8192;
+ var hi=0x80|((ms>>7)&0x3f),lo=0x80|(ms&0x7f);
+ var packet=Uint8Array.from([hi,lo].concat(body.slice(0,-1),[lo,0xf7]));
+ if(packet.length!==20)throw Error("Unexpected BLE MIDI packet size: "+packet.length);
+ return packet;
+}
+function sleep(ms){return new Promise(function(resolve){setTimeout(resolve,ms)})}
+async function sendRDPacket(packet){
+ if(!characteristic||!device||!device.gatt||!device.gatt.connected)throw Error("Connect MD-BT01 first");
+ if(characteristic.properties.writeWithoutResponse&&typeof characteristic.writeValueWithoutResponse==="function")await characteristic.writeValueWithoutResponse(packet);
+ else if(characteristic.properties.write&&typeof characteristic.writeValueWithResponse==="function")await characteristic.writeValueWithResponse(packet);
+ else if(typeof characteristic.writeValue==="function")await characteristic.writeValue(packet);
+ else throw Error("No supported BLE MIDI write method");
+}
+$("renameRD").addEventListener("click",async function(){
+ if(busy)return;
+ if(editIndex===null)return;
+ var name=$("editRDName").value.trim();
+ if(!name){$("rdNameStatus").textContent="Enter a keyboard name first.";return}
+ if(name.length>16||!Array.from(name).every(function(ch){var code=ch.charCodeAt(0);return code>=32&&code<=126})){
+  $("rdNameStatus").textContent="Use 1–16 standard ASCII characters (letters, numbers, spaces, basic punctuation).";return;
+ }
+ if(!characteristic||!device||!device.gatt||!device.gatt.connected){$("rdNameStatus").textContent="Connect MD-BT01 before sending a name.";return}
+ var i=editIndex;
+ if(!confirm("Rename RD-2000 Program "+slot(i)+" to '"+name+"'?\n\nThis will RECALL "+slot(i)+" first, discarding any unsaved edits currently in the keyboard's temporary memory. Save them before proceeding.\n\nThe new name won't be permanent until you press WRITE on the RD-2000."))return;
+ busy=true;$("renameRD").disabled=true;
+ try{
+  $("rdNameStatus").textContent="Recalling "+slot(i)+"…";
+  await sendRDPacket(blePacket(i));
+  await sleep(350);
+  var bytes=Array.from(name.padEnd(16," "),function(ch){return ch.charCodeAt(0)});
+  for(var offset=0;offset<16;offset+=4){
+   $("rdNameStatus").textContent="Sending keyboard name bytes "+(offset+1)+"–"+(offset+4)+" / 16…";
+   await sendRDPacket(rdNamePacket(offset,bytes.slice(offset,offset+4)));
+   await sleep(140);
+  }
+  $("rdNameStatus").textContent="Name transmitted to temporary memory: "+name+".\n\nCheck the keyboard name. Press WRITE and confirm on the RD-2000 to save it permanently.\n\nIf you also want this label on your phone, edit the Song/Program name field above and tap Save.";
+  status("Sent RD-2000 name for "+slot(i)+" (temporary memory only). Physical WRITE required.","on");
+ }catch(err){
+  $("rdNameStatus").textContent="Name transmission FAILED or was interrupted: "+err.message+". Some characters may have changed; reload the Program before retrying.";
+  status("SysEx rename did not complete for "+slot(i)+": "+err.message,"err");
+ }finally{busy=false;$("renameRD").disabled=false}
+});
+
 $("export").addEventListener("click",function(){
  var blob=new Blob([JSON.stringify({version:1,programs:data},null,2)],{type:"application/json"});
  var u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download="RD2000-Programs.json";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},3000);
