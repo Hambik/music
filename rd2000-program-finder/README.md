@@ -13,6 +13,16 @@ https://hambik.github.io/music/rd2000-program-finder/phone.html
 
 See **[phone-only setup and testing](PHONE_ONLY_SETUP.md)** for pairing, RD-2000 Program Control Channel, and troubleshooting. The browser path is **not yet verified against a physical MD-BT01 and RD-2000**, and GitHub Pages publication must be enabled/configured separately.
 
+## Read real RD-2000 Program names (NEW)
+
+**[Sync Names on iPhone](sync.html)** — read the current Program's stored 16-character name through a read-only Roland RQ1 SysEx command, or scan all 300 saved Programs over your existing Bluefy + Yamaha MD-BT01 BLE-MIDI connection. There is also an experimental **.RDS backup import** with preview, using the 5090-byte Program records documented by RD-2000 community research.
+
+Live page (when GitHub Pages deploys from main/root): https://hambik.github.io/music/rd2000-program-finder/sync.html
+
+**Safety:** Test *Read current name* before the scan. Full scan necessarily recalls Programs one by one, so first save unsaved keyboard edits and do not run during a performance. The scan populates names in local browser storage while preserving memos, keywords, and favorites. Export JSON as a backup. SysEx read and RDS parsing were built from published documentation but still need confirmation on the physical RD-2000 and MD-BT01; only the existing Program Change sender has been verified by the user.
+
+References: [Roland MIDI Implementation, pp. 9–10 and 16](https://static.roland.com/assets/media/pdf/RD-2000_MIDI_Imple_eng01_W.pdf), [Roland Sound List factory names](https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf), [RD-2000 RDS file format community reverse engineering](https://rolandclan.com/forum/t/59409-rd-2000-sysex-vs-rds-file), [RD-2000 Editor name-fetch demonstration](https://stuartpryer.co.uk/rd2000.pdf).
+
 ## Start here
 
 - [Requirements](docs/REQUIREMENTS.md) — original problem, supported scope and acceptance criteria.
