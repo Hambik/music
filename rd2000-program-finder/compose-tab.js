@@ -157,7 +157,7 @@ function offlineBuild(text){
   }
  }
  const tracks=ids.map(id=>({id,events:notesFor[id],channel:channelsDefault[id],program:gmPrograms[id]}));
- const title=(style==="blues"?"12-Bar Blues":style[0].toUpperCase()+style.slice(1)+" Groove")+" · "+bpm+" BPM";
+ const title=(style==="blues"?bars+"-Bar Blues":style[0].toUpperCase()+style.slice(1)+" Groove")+" · "+bpm+" BPM";
  return normalize({title,bpm,meter,bars,loopBars:bars,style,key,swing,tracks});
 }
 function beatsInBar(c){return c.meter[0]}
@@ -377,7 +377,7 @@ async function startMic(){
  if(!navigator.mediaDevices?.getUserMedia&&!window.SpeechRecognition&&!window.webkitSpeechRecognition){voiceUnavailable();return}
  showError("");
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(SpeechRecognition&&!endpoint){
+ if(SpeechRecognition&&!(endpoint&&secret)){
   const rec=new SpeechRecognition();
   speech=rec;rec.lang="en-US";rec.continuous=false;rec.interimResults=false;
   rec.onresult=e=>{const transcript=Array.from(e.results).map(r=>r[0]?.transcript||"").join(" ").trim();if(transcript){$("input").value=transcript;handleCommand(transcript)}};
@@ -494,7 +494,13 @@ function init(){
 }
 window.RD2000ComposerAPI=Object.freeze({
  activate(){playingUI()},
- async deactivate(){if(listening)stopMic();await stopPlayback()},
+ async deactivate(){
+  // Leaving Compose must never submit an unfinished voice recording.
+  if(recorder&&recorder.state!=="inactive"){
+   recorder.onstop=null;recorder.stop();resetMicUI();
+  }else if(speech){speech.abort();resetMicUI()}
+  await stopPlayback();
+ },
  stop:stopPlayback
 });
 init();
