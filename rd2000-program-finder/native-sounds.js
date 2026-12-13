@@ -58,7 +58,7 @@ function familyOf(name){
  if(/sax/.test(x))return "sax";
  if(/flute|recorder|shakuhachi/.test(x))return "flute";
  if(/organ|harmonica|accordion|musette/.test(x))return "organ";
- if(/bass|contrabass/.test(x))return "bass";
+ if(/bass|contrabass|(?:^|\s)bs(?:\d+)?\b/.test(x))return "bass";
  if(/guitar|gtr|str gt|ukulele|sitar|banjo/.test(x))return "guitar";
  if(/violin|viola|cello|fiddle|strings|orchestra/.test(x))return "strings";
  if(/brass|trumpet|horn|trombone|tuba/.test(x))return "brass";
@@ -136,13 +136,19 @@ function resolve(queryText,family){
 function parseLines(text){
  const result=[];
  for(const line of String(text||"").split(/\r?\n/)){
-  const m=line.trim().match(/^(S\d{2}|\d{4})\s+(.+?)\s+(\d{2,3})\s+(\d{1,2})\s+(\d{1,3})$/);
+  const m=line.trim().match(/(?:^|\s)(S\d{2}|\d{4})\s+(.+?)\s+(\d{2,3})\s+(\d{1,2})\s+(\d{1,3})$/);
   if(!m)continue;
   const [,code,raw,ms,ls,pc]=m,msb=+ms,lsb=+ls,p=+pc;
   if(msb!==84||p<1||p>128||lsb>127)continue;
   const name=raw.replace(/\s*\(\*\d+\)\s*/g," ").trim();
   if(!name||name.length>60)continue;
-  result.push({name,msb,lsb,pc:p,family:familyOf(name),source:"roland-list",code});
+  const n=Number(code);
+  const byRange=Number.isInteger(n)&&n>0&&n<1200?
+    (n<=254?"piano":n<=339?"organ":n<=384?"strings":n<=521?"pad":n<=626?"bass":
+      n<=673?"guitar":n<=691?"strings":n<=717?"brass":n<=729?"flute":
+      n<=736?"sax":n<=739?"flute":n<=1100?"synth":"other"):null;
+  result.push({name,msb,lsb,pc:p,family:familyOf(name)==="other"?(byRange||"other"):familyOf(name),
+    source:"roland-list",code});
  }
  return result;
 }
