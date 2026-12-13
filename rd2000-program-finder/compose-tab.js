@@ -1,0 +1,492 @@
+(function(){
+"use strict";
+const bridge=window.RD2000Bridge;
+const $=id=>document.getElementById("co-"+id);
+const STORE="rd2000_composer_v1", URL_KEY="rd2000_composer_endpoint_v1";
+const PARTS=["drums","bass","piano","guitar","organ","strings"];
+const channelsDefault={drums:10,bass:2,piano:1,guitar:3,organ:4,strings:5};
+const gmPrograms={piano:0,bass:32,guitar:25,organ:19,strings:48,drums:0};
+let composition=null,chat=[],requesting=false,running=null,stopPromise=null,io=Promise.resolve();
+let speech=null,micStream=null,recorder=null,chunks=[],listening=false,endpoint="",secret="";
+let scroller=null;
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function line(role,text){const s=String(text||"");chat.push({role,text:s});if(chat.length>36)chat=chat.slice(-36);displayMessage(role,s);persist()}
+function displayMessage(role,s){
+ const el=document.createElement("div");el.className="co-bubble "+(role==="user"?"co-user":"co-assistant");
+ el.textContent=s;el.setAttribute("role","article");$("messages").appendChild(el);
+ $("messages").scrollTop=$("messages").scrollHeight;
+}
+function persist(){
+ try{localStorage.setItem(STORE,JSON.stringify({chat:chat.slice(-24),composition}))}catch(e){}
+}
+function showError(message){
+ const el=$("error");el.textContent=message||"";el.hidden=!message;
+}
+function showComposerMode(){
+ const b=$("aiMode");b.textContent=endpoint&&secret?"OpenAI connected via secure endpoint":"Offline composer · AI setup available";
+ $("aiSetupHint").textContent=endpoint? (secret?"Secure AI endpoint configured; no API key is stored in the browser.":"Enter your access token to enable OpenAI chat and voice transcription."):
+ "Runs local musical templates until a secure OpenAI backend is connected.";
+}
+function selectedChannels(){
+ const out={};
+ for(const part of PARTS){
+  const field=$("channel-"+part);
+  if(!field)continue;
+  const val=Number(field.value);
+  out[part]=Number.isInteger(val)&&val>=1&&val<=15?val:channelsDefault[part];
+ }
+ return out;
+}
+function safeNote(n){return Number.isInteger(n)&&n>=0&&n<=127}
+function normalize(raw){
+ if(!raw||typeof raw!=="object")throw Error("Composer returned no MIDI arrangement.");
+ const bpm=Number(raw.bpm),bars=Number(raw.bars);
+ if(!Number.isInteger(bpm)||bpm<5||bpm>300)throw Error("Tempo must be 5–300 BPM.");
+ if(!Number.isInteger(bars)||bars<1||bars>32)throw Error("Arrangement must be 1–32 bars.");
+ const meter=raw.meter;
+ if(!Array.isArray(meter)||meter.length!==2||!Number.isInteger(meter[0])||meter[0]<2||meter[0]>12||![4,8,16].includes(meter[1]))throw Error("Unsupported time signature.");
+ const loopBars=Number(raw.loopBars||bars);
+ if(!Number.isInteger(loopBars)||loopBars<1||loopBars>bars||bars%loopBars!==0)throw Error("The repeating phrase must divide the total bars.");
+ if(!Array.isArray(raw.tracks)||raw.tracks.length===0||raw.tracks.length>6)throw Error("Composition needs 1–6 instrument tracks.");
+ const seen=new Set(),channels=selectedChannels(),end=loopBars*meter[0];
+ const tracks=raw.tracks.map(tr=>{
+  if(!tr||!PARTS.includes(tr.id)||seen.has(tr.id))throw Error("Unknown or duplicate MIDI part.");
+  seen.add(tr.id);
+  if(!Array.isArray(tr.events)||tr.events.length>800)throw Error("Track exceeds 800 events.");
+  const events=tr.events.map(note=>{
+   const beat=Number(note.beat),duration=Number(note.duration),pitch=Number(note.note),velocity=Number(note.velocity);
+   if(!Number.isFinite(beat)||beat<0||beat>=end||!Number.isFinite(duration)||duration<=0||duration>meter[0]*2||
+      !safeNote(pitch)||!Number.isInteger(velocity)||velocity<1||velocity>127)
+    throw Error("Invalid MIDI note, duration, or velocity.");
+   return {beat:Math.round(beat*960)/960,duration:Math.round(Math.min(duration,end-beat)*960)/960,note:pitch,velocity};
+  });
+  return {id:tr.id,channel:channels[tr.id],program:gmPrograms[tr.id],events};
+ });
+ if(tracks.reduce((n,t)=>n+t.events.length,0)*bars/loopBars>6000)throw Error("Arrangement is too large to send safely over Bluetooth.");
+ return {title:String(raw.title||"New composition").slice(0,75),bpm,bars,meter,loopBars,
+  style:String(raw.style||"custom").slice(0,40),swing:clamp(Number(raw.swing)||0.5,0.5,0.75),tracks};
+}
+function displayComposition(){
+ const c=composition;
+ $("preview").hidden=!c;
+ if(!c)return;
+ $("title").textContent=c.title;
+ $("description").textContent=c.bars+" bars · "+c.meter.join("/")+" · "+c.bpm+" BPM · "+c.style+
+  " · "+c.tracks.map(t=>t.id).join(", ");
+ $("play").disabled=!bridge||!bridge.connected()||!!running;
+ $("stop").disabled=!running;
+ $("exportMidi").disabled=false;
+ $("loop").disabled=false;
+}
+function meterFrom(text,old){
+ let m=text.match(/(?:^|\s)(\d{1,2})\s*\/\s*(4|8|16)(?:\s|$)/);
+ if(m)return [Number(m[1]),Number(m[2])];
+ if(/(?:four.by.four|4\s*by\s*4|four four)/i.test(text))return [4,4];
+ if(/(?:six.eight|six by eight)/i.test(text))return [6,8];
+ return old||[4,4];
+}
+function determineKey(t,old){
+ const m=t.match(/\b(?:key of|in key of|in)\s+([a-g])(#|b)?\s*(?:major|minor)?\b/i);
+ return m?(m[1]+(m[2]||"")).toUpperCase():old||"C";
+}
+function parseLocal(text){
+ const t=text.toLowerCase(),old=composition,meter=meterFrom(t,old?.meter);
+ const bpmMatch=t.match(/\b(\d{2,3})\s*(?:bpm|beats per minute)\b/)||t.match(/\b(?:tempo|at)\s+(\d{2,3})\b/);
+ let bpm=bpmMatch?Number(bpmMatch[1]):old?.bpm||95;
+ if(/\bslower\b/.test(t)&&!bpmMatch)bpm-=10;
+ if(/\bfaster\b/.test(t)&&!bpmMatch)bpm+=10;
+ bpm=clamp(bpm,5,300);
+ let barMatch=t.match(/\b(\d{1,2})\s*[- ]?\s*bars?\b/);
+ let bars=barMatch?clamp(Number(barMatch[1]),1,32):old?.bars||(/blues/.test(t)?12:4);
+ let style=(t.match(/\b(blues|shuffle|swing|jazz|funk|rock|latin|reggae|hip.?hop|pop|waltz)\b/)||[])[1]||old?.style||"blues";
+ if(style==="shuffle")style="blues";
+ let key=determineKey(t,old?.key);
+ let swing=/straight|no swing/.test(t)?0.5:/shuffle|swing|swung/.test(t)?0.65:old?.swing??(style==="blues"||style==="jazz"?0.60:0.5);
+ let ids;
+ if(old&&/\b(add|remove|mute|unmute)\b/.test(t)){
+  ids=old.tracks.map(x=>x.id);
+  for(const part of PARTS){
+   if(new RegExp("\\b(?:remove|mute|without|no)\\s+(?:the\\s+)?"+part+"\\b").test(t))ids=ids.filter(x=>x!==part);
+   if(new RegExp("\\b(?:add|unmute|include)\\s+(?:the\\s+)?"+part+"\\b").test(t)&&!ids.includes(part))ids.push(part);
+  }
+ }else if(/(?:only drums|drums only|just drums|drum(?:s)? (?:groove|beat|rhythm) only)/.test(t))ids=["drums"];
+ else if(/(?:full band|whole band|with piano|piano and bass)/.test(t))ids=["drums","bass","piano"];
+ else if(/\bdrums\b/.test(t)&&!/\bbass\b|\bpiano\b/.test(t))ids=["drums"];
+ else if(/\bbass\b/.test(t)&&!/\bdrum|\bpiano\b/.test(t))ids=["bass"];
+ else if(/\bpiano\b/.test(t)&&!/\bdrum|\bbass\b/.test(t))ids=["piano"];
+ else ids=old?old.tracks.map(x=>x.id):["drums","bass","piano"];
+ if(!ids.length)ids=["drums"];
+ return {bpm,bars,meter,style,swing,ids,key};
+}
+const keys={C:0,"C#":1,DB:1,D:2,"D#":3,EB:3,E:4,F:5,"F#":6,GB:6,G:7,"G#":8,AB:8,A:9,"A#":10,BB:10,B:11};
+function offlineBuild(text){
+ const opt=parseLocal(text),{bpm,bars,meter,style,swing,ids,key}=opt;
+ const stepPerBar=meter[0],root=48+(keys[key]??0);
+ const is6=meter[1]===8&&meter[0]===6;
+ let snare=[1,3],kick=[0,2],hats=0.5;
+ if(is6){snare=[3];kick=[0,4.5];hats=1}
+ if(style==="funk")kick=is6?[0,3]:[0,1.5,2.75];
+ if(style==="rock")kick=is6?[0,3]:[0,2];
+ if(style==="jazz")kick=is6?[0,3]:[0,2.5];
+ if(/snare (?:on )?(?:beat )?(?:four|4|fourth)(?:\s|$)/.test(text.toLowerCase()))snare=[3];
+ if(/snare (?:on )?(?:beat )?(?:two|2)(?: and | & )(?:four|4)/.test(text.toLowerCase()))snare=[1,3];
+ if(/(?:kick (?:on )?every beat|four on the floor)/.test(text.toLowerCase()))kick=Array.from({length:stepPerBar},(_,i)=>i);
+ const notesFor={drums:[],bass:[],piano:[],guitar:[],organ:[],strings:[]};
+ const add=(part,beat,note,duration,velocity)=>{
+  if(beat>=0&&beat<bars*stepPerBar)notesFor[part].push({beat,note,duration,velocity});
+ };
+ const roots=bars===12&&meter[0]===4?[0,0,0,0,5,5,0,0,7,5,0,7]:null;
+ for(let bar=0;bar<bars;bar++){
+  const b=bar*stepPerBar,off=roots?roots[bar]:([0,0,5,0][bar%4]);
+  for(const x of kick)add("drums",b+x,36,0.18,bar%4===0?105:96);
+  for(const x of snare)if(x<stepPerBar)add("drums",b+x,38,0.18,100);
+  for(let x=0;x<stepPerBar;x+=hats)add("drums",b+x,style==="jazz"?51:42,0.11,x%1===0?73:53);
+  for(let x=0;x<stepPerBar;x+=(is6?1:1)){
+   const v=(x%4===0?0:x%4===1?4:x%4===2?7:10);
+   add("bass",b+x,root+off+v,Math.min(is6?.75:.85,stepPerBar-x),x===0?96:77);
+  }
+  const chord=[root+off+12,root+off+16,root+off+19,root+off+22];
+  for(const x of (is6?[0,3]:[0,2.5])){
+   for(let n=0;n<chord.length;n++){
+    add("piano",b+x,chord[n],x===0?0.8:0.55,60+(n%2)*7);
+    add("guitar",b+x,chord[n]-12,0.22,68);
+    add("organ",b+x,chord[n]-12,1.5,54);
+    add("strings",b+x,chord[n]-12,1.75,46);
+   }
+  }
+ }
+ const tracks=ids.map(id=>({id,events:notesFor[id],channel:channelsDefault[id],program:gmPrograms[id]}));
+ const title=(style==="blues"?"12-Bar Blues":style[0].toUpperCase()+style.slice(1)+" Groove")+" · "+bpm+" BPM";
+ const comp=normalize({title,bpm,meter,bars,loopBars:bars,style,swing,tracks});
+ comp.key=key;
+ return comp;
+}
+function beatsInBar(c){return c.meter[0]}
+function beatMs(c){return (60000/c.bpm)*(4/c.meter[1])}
+function timeline(c){
+ const events=[],barBeats=beatsInBar(c),loop=c.loopBars*barBeats;
+ const repeats=c.bars/c.loopBars;
+ const shift=b=>{
+  const frac=b-Math.floor(b);
+  return Math.abs(frac-0.5)<0.015?(c.swing-0.5)*0.66:b*0; // numeric beat offset
+ };
+ for(let j=0;j<repeats;j++)for(const tr of c.tracks)for(const e of tr.events){
+  const beat=e.beat+j*loop;
+  const warped=beat+shift(beat);
+  const start=warped*beatMs(c),end=(warped+e.duration)*beatMs(c);
+  events.push({at:start,channel:tr.channel,note:e.note,velocity:e.velocity,on:true});
+  events.push({at:end,channel:tr.channel,note:e.note,velocity:0,on:false});
+ }
+ events.sort((a,b)=>a.at-b.at||Number(a.on)-Number(b.on));
+ return {events,end:c.bars*barBeats*beatMs(c)};
+}
+function shortBytes(data){
+ const ms=Math.floor(performance.now())%8192;
+ return Uint8Array.from([0x80|((ms>>7)&0x3f),0x80|(ms&0x7f),...data]);
+}
+function sendShort(data){
+ if(data.length>3||data.some(v=>v<0||v>255))throw Error("Invalid short MIDI message");
+ io=io.catch(()=>{}).then(()=>bridge.write(shortBytes(data)));
+ return io;
+}
+function sendEvent(e){
+ const status=(e.on?0x90:0x80)+e.channel-1;
+ return sendShort([status,e.note,e.on?e.velocity:0]);
+}
+async function sendPatches(c){
+ if($("patchMode").value!=="gm")return;
+ const pcm=c.tracks.filter(t=>t.id!=="drums");
+ for(const t of pcm){
+  if(t.channel===16)throw Error("Channel 16 is reserved for Program selection.");
+  const ch=t.channel-1;
+  await sendShort([0xb0|ch,0,121]);await sendShort([0xb0|ch,32,0]);
+  await sendShort([0xc0|ch,gmPrograms[t.id]]);
+ }
+ // Do not send GM Reset, PC or bank select on ch.10 automatically; this could
+ // interfere with the RD-2000's active Program and rhythm-part settings.
+}
+function playingUI(){
+ const active=!!running;
+ $("play").disabled=active||!composition||!bridge.connected();
+ $("stop").disabled=!active;
+ $("play").textContent=active?"Playing on RD-2000…":"▶ Play on RD-2000";
+ $("playStatus").textContent=active?"Sending MIDI notes to RD-2000 · phone audio off":"Phone audio is always off.";
+}
+async function stopPlayback(){
+ if(stopPromise)return stopPromise;
+ const s=running;
+ if(!s){playingUI();return}
+ s.canceled=true;
+ if(s.timer!==null)clearTimeout(s.timer);
+ running=null;playingUI();
+ stopPromise=(async()=>{
+  try{
+   await io.catch(()=>{});
+   if(bridge.connected())for(const k of [...s.active]){
+    const [ch,n]=k.split(":").map(Number);
+    await sendShort([0x80|((ch-1)&15),n,0]);
+   }
+   await io.catch(()=>{});
+  }catch(e){showError("Unable to release some notes: "+e.message+". Use the keyboard's All Notes Off if needed.")}
+  finally{bridge.release();stopPromise=null;playingUI()}
+ })();
+ return stopPromise;
+}
+async function playPlayback(){
+ if(running||!composition)return;
+ if(!bridge.connected()){
+  showError("Connect MD-BT01 using the button at the top before playing. Audio is not generated on the phone.");return;
+ }
+ if(stopPromise)await stopPromise;
+ if(!bridge.acquire(false)){
+  showError("Bluetooth is busy or a Program rename is pending. Finish that operation before playback.");return;
+ }
+ showError("");
+ const s={canceled:false,timer:null,active:new Set(),position:0,start:0,pass:0};
+ running=s;playingUI();
+ try{await sendPatches(composition)}
+ catch(e){showError("Could not select RD-2000 tones: "+e.message);await stopPlayback();return}
+ if(s.canceled)return;
+ const seq=timeline(composition);s.start=performance.now()+80;
+ async function tick(){
+  if(s.canceled||running!==s)return;
+  if(!bridge.connected()){showError("Bluetooth disconnected; playback stopped.");await stopPlayback();return}
+  const now=performance.now(),delay=now-s.start;
+  if(delay>seq.end+250){
+   if($("loop").checked){
+    s.pass++;s.position=0;s.start=performance.now()+70;
+   }else{await stopPlayback();return}
+  }
+  if(s.position<seq.events.length){
+   const ev=seq.events[s.position],at=s.start+ev.at;
+   const ahead=at-performance.now();
+   if(ahead>4){
+    s.timer=setTimeout(tick,Math.max(1,Math.min(ahead,160)));return;
+   }
+   if(-ahead>850){
+    showError("Bluetooth or browser timing stalled; playback stopped to avoid losing the groove.");
+    await stopPlayback();return;
+   }
+   const k=ev.channel+":"+ev.note;
+   try{
+    await sendEvent(ev);
+    if(ev.on)s.active.add(k);else s.active.delete(k);
+    s.position++;
+    s.timer=setTimeout(tick,0);
+   }catch(e){showError("MIDI write failed: "+e.message);await stopPlayback()}
+  }else{
+   s.timer=setTimeout(tick,Math.max(10,Math.min(seq.end-(performance.now()-s.start)+10,200)));
+  }
+ }
+ s.timer=setTimeout(tick,80);
+}
+function midiVariable(n){
+ let b=n&127,arr=[];
+ while((n>>=7)>0){b<<=8;b|=(n&127)|128}
+ while(true){arr.push(b&255);if(b&128)b>>=8;else break}
+ return arr;
+}
+function chunk(bytes){
+ const n=bytes.length;return [77,84,114,107,(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255,...bytes];
+}
+function makeMidi(c){
+ const division=480,bpb=division*4/c.meter[1],meta=[];
+ const micros=Math.round(60000000/c.bpm);
+ meta.push(0,255,81,3,(micros>>>16)&255,(micros>>>8)&255,micros&255);
+ const denPow=Math.round(Math.log2(c.meter[1]));
+ meta.push(0,255,88,4,c.meter[0],denPow,24,8,0,255,47,0);
+ const chunks=[chunk(meta)];
+ for(const t of c.tracks){
+  const seq=[];
+  for(let j=0;j<c.bars/c.loopBars;j++)for(const e of t.events){
+   const beat=e.beat+j*c.loopBars*c.meter[0];
+   const off=Math.abs(beat-Math.floor(beat)-0.5)<0.01?(c.swing-0.5)*0.66:0;
+   const at=Math.round((beat+off)*bpb);
+   seq.push({at,bytes:[0x90+t.channel-1,e.note,e.velocity]});
+   seq.push({at:Math.round((beat+off+e.duration)*bpb),bytes:[0x80+t.channel-1,e.note,0]});
+  }
+  seq.sort((a,b)=>a.at-b.at||a.bytes[0]-b.bytes[0]);
+  const body=[0,255,3,t.id.length,...Array.from(t.id).map(ch=>ch.charCodeAt(0))];
+  // Instrument patch metadata is for DAW importing; it is never played through the phone.
+  if(t.id!=="drums")body.push(0,0xc0+t.channel-1,gmPrograms[t.id]);
+  let last=0;
+  for(const e of seq){body.push(...midiVariable(e.at-last),...e.bytes);last=e.at}
+  body.push(...midiVariable(Math.round(c.bars*c.meter[0]*bpb)-last),255,47,0);
+  chunks.push(chunk(body));
+ }
+ const count=chunks.length;
+ return Uint8Array.from([77,84,104,100,0,0,0,6,0,1,0,count,1,224,...chunks.flat()]);
+}
+function exportMidi(){
+ if(!composition)return;
+ const bytes=makeMidi(composition);
+ const url=URL.createObjectURL(new Blob([bytes],{type:"audio/midi"}));
+ const a=document.createElement("a");a.href=url;
+ a.download=(composition.title.replace(/[^a-z0-9-_ ]/gi,"").trim()||"RD2000-composition").replace(/\s+/g,"-")+".mid";
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),12000);
+}
+function install(raw){
+ composition=normalize(raw);
+ persist();displayComposition();
+}
+async function handleCommand(text){
+ const trimmed=text.trim();
+ if(!trimmed||requesting)return;
+ $("input").value="";showError("");
+ line("user",trimmed);
+ if(/^(?:stop|pause|silence|halt)(?:\s|$)/i.test(trimmed)){
+  await stopPlayback();line("assistant","Stopped MIDI playback on the RD-2000.");return;
+ }
+ if(/^(?:play|start|perform|audition)(?:\s|$)/i.test(trimmed)&&composition){
+  if(running)line("assistant","Already playing; tap Stop before starting again.");
+  else{await playPlayback();line("assistant",running?"Playing on the RD-2000 now.":"Playback couldn't start; see the message above.");}
+  return;
+ }
+ if(running)await stopPlayback();
+ requesting=true;$("send").disabled=true;
+ try{
+  let result;
+  if(endpoint&&secret){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
+   try{
+    const response=await fetch(endpoint.replace(/\/+$/,"")+"/compose",{
+     method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+secret},
+     body:JSON.stringify({message:trimmed,history:chat.slice(-12),composition}),
+     signal:controller.signal
+    });
+    const raw=await response.json();
+    if(!response.ok)throw Error(raw.error||"HTTP "+response.status);
+    result=raw;
+   }finally{clearTimeout(timeout)}
+  }else{
+   result={composition:offlineBuild(trimmed),reply:"Created an offline MIDI arrangement. Press Play to hear your RD-2000's own sounds. For free-form AI composition and revisions, connect the secure OpenAI endpoint in Settings."};
+  }
+  if(result.composition)install(result.composition);
+  line("assistant",result.reply||"Ready. Use Play to audition it through the RD-2000.");
+  if(result.composition&&/\b(play it|play now|and play|then play|start playing)\b/i.test(trimmed))await playPlayback();
+ }catch(e){
+  const msg="Could not compose: "+e.message+". The keyboard was not changed.";
+  showError(msg);line("assistant",msg);
+ }finally{requesting=false;$("send").disabled=false;$("input").focus()}
+}
+function voiceUnavailable(){
+ showError("Microphone transcription requires Bluefy speech recognition or a configured secure AI endpoint. You can also use the iPhone keyboard's dictation key.");
+}
+async function startMic(){
+ if(listening)return stopMic();
+ if(!navigator.mediaDevices?.getUserMedia&&!window.SpeechRecognition&&!window.webkitSpeechRecognition){voiceUnavailable();return}
+ showError("");
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(SpeechRecognition&&!endpoint){
+  const rec=new SpeechRecognition();
+  speech=rec;rec.lang="en-US";rec.continuous=false;rec.interimResults=false;
+  rec.onresult=e=>{const transcript=Array.from(e.results).map(r=>r[0]?.transcript||"").join(" ").trim();if(transcript){$("input").value=transcript;handleCommand(transcript)}};
+  rec.onerror=e=>{showError("Voice recognition failed: "+e.error+". Try iPhone keyboard dictation.");resetMicUI()};
+  rec.onend=resetMicUI;
+  try{rec.start();listening=true;micUI()}catch(e){showError(e.message);resetMicUI()}
+  return;
+ }
+ if(!endpoint||!secret){voiceUnavailable();return}
+ if(typeof MediaRecorder==="undefined"){voiceUnavailable();return}
+ try{
+  micStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const types=["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg"];
+  const type=types.find(t=>MediaRecorder.isTypeSupported(t))||"";
+  recorder=new MediaRecorder(micStream,type?{mimeType:type}:undefined);
+  chunks=[];
+  recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
+  recorder.onstop=transcribeMic;
+  recorder.start();listening=true;micUI();
+ }catch(e){resetMicUI();showError("Microphone unavailable: "+e.message)}
+}
+function micUI(){
+ $("mic").textContent=listening?"■ Stop recording":"🎙 Speak";
+ $("mic").setAttribute("aria-pressed",String(listening));
+ $("micHint").textContent=listening?"Listening… Tap Stop when finished.":"Voice input · music comes only from RD-2000.";
+}
+function resetMicUI(){
+ listening=false;
+ if(micStream){micStream.getTracks().forEach(track=>track.stop());micStream=null}
+ recorder=null;speech=null;micUI();
+}
+function stopMic(){
+ if(recorder&&recorder.state!=="inactive"){recorder.stop();listening=false;micUI();return}
+ if(speech){speech.stop();resetMicUI()}
+}
+async function transcribeMic(){
+ const parts=chunks;chunks=[];const mime=parts[0]?.type||"audio/mp4";resetMicUI();
+ if(!parts.length){showError("No audio captured.");return}
+ if(!endpoint||!secret){voiceUnavailable();return}
+ try{
+  $("micHint").textContent="Transcribing your command…";
+  const blob=new Blob(parts,{type:mime});
+  if(blob.size>12*1024*1024)throw Error("Recording too large; use a shorter command.");
+  const form=new FormData();form.append("audio",blob,"command."+(mime.includes("webm")?"webm":mime.includes("ogg")?"ogg":"mp4"));
+  const response=await fetch(endpoint.replace(/\/+$/,"")+"/transcribe",{method:"POST",
+   headers:{"Authorization":"Bearer "+secret},body:form});
+  const result=await response.json();
+  if(!response.ok)throw Error(result.error||"Transcription failed");
+  const transcript=String(result.text||"").trim();
+  if(!transcript)throw Error("No speech recognized");
+  $("input").value=transcript;await handleCommand(transcript);
+ }catch(e){showError("Speech transcription failed: "+e.message)}
+ finally{$("micHint").textContent="Voice input · music comes only from RD-2000."}
+}
+function init(){
+ scroller=$("messages");
+ try{
+  const state=JSON.parse(localStorage.getItem(STORE)||"null");
+  if(state?.composition)composition=normalize(state.composition);
+  if(Array.isArray(state?.chat))chat=state.chat.filter(m=>["user","assistant"].includes(m.role)&&typeof m.text==="string").slice(-24);
+ }catch(e){}
+ if(!chat.length){
+  chat=[{role:"assistant",text:"Describe what you'd like to compose. For example: “Make a 12-bar shuffle blues in 4/4 at 96 BPM, with drums, bass and piano.” I generate MIDI; only your RD-2000 produces the music."}];
+ }
+ chat.forEach(m=>displayMessage(m.role,m.text));
+ try{endpoint=localStorage.getItem(URL_KEY)||"";secret=sessionStorage.getItem("rd2000_compose_session_token")||""}catch(e){}
+ $("endpoint").value=endpoint;
+ $("accessToken").value=secret;
+ showComposerMode();displayComposition();playingUI();
+ $("send").onclick=()=>handleCommand($("input").value);
+ $("input").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();handleCommand($("input").value)}};
+ $("play").onclick=playPlayback;$("stop").onclick=stopPlayback;
+ $("exportMidi").onclick=exportMidi;
+ $("mic").onclick=startMic;
+ $("saveEndpoint").onclick=()=>{
+  const candidate=$("endpoint").value.trim().replace(/\/+$/,"");
+  if(candidate&&(!/^https:\/\/[a-z0-9.-]+(?::\d+)?(?:\/[a-z0-9\/_.-]*)?$/i.test(candidate)||candidate.includes("@"))){
+   showError("Use a secure HTTPS URL for your AI backend.");return;
+  }
+  endpoint=candidate;secret=$("accessToken").value.trim();
+  try{localStorage.setItem(URL_KEY,endpoint);sessionStorage.setItem("rd2000_compose_session_token",secret)}catch(e){}
+  showError("");showComposerMode();
+  $("settings").open=false;
+ };
+ for(const [id,txt] of [["example1","Make a 12-bar blues in 4/4 at 95 BPM"],["example2","Create a shuffle drum beat at 105 BPM"],["example3","Add piano and bass to the groove"]]){
+  $(id).onclick=()=>handleCommand(txt);
+ }
+ for(const part of PARTS){
+  const field=$("channel-"+part);
+  if(field){
+   field.value=String(channelsDefault[part]);
+   field.addEventListener("change",()=>{
+    if(!composition)return;
+    try{composition=normalize({...composition,tracks:composition.tracks});displayComposition();persist()}catch(e){showError(e.message)}
+   });
+  }
+ }
+ if(bridge)bridge.subscribeConnection(on=>{
+  if(!on&&running)stopPlayback();
+  playingUI();
+ });
+ if(!bridge)showError("MIDI bridge unavailable. Reload the controller.");
+}
+window.RD2000ComposerAPI=Object.freeze({
+ activate(){playingUI()},
+ async deactivate(){if(listening)stopMic();await stopPlayback()},
+ stop:stopPlayback
+});
+init();
+})();
