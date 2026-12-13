@@ -542,7 +542,7 @@ function offlineRevise(command){
   const next=clamp(c.bpm+(/slower|slow/.test(t)?-delta:delta),5,300);
   if(next!==c.bpm){c.bpm=next;updates.push("tempo to "+next+" BPM");changed=true}
  }
- if(/\b(more swing|more shuffle|swingier|swing it|make it swing|less swing|straighten|straight rhythm|straight beat|no swing)\b/.test(t)){
+ if(/\b(more swing|more swingy|more shuffle|swingier|swingy|swing it|make it swing|less swing|less swung|straighten|straight rhythm|straight beat|no swing)\b/.test(t)){
   const next=/less swing|straight|no swing/.test(t)?0.5:0.67;
   if(c.swing!==next){c.swing=next;updates.push(next===0.5?"straight timing":"a stronger swing feel");changed=true}
  }
@@ -635,7 +635,7 @@ function clearComposition(){
 }
 function freshRequest(text){
  return /\b(from scratch|start (?:from scratch|over)|completely new|brand.new|new (?:piece|composition|song|arrangement)|different (?:piece|song|composition))\b/i.test(text)||
-  /^(?:make|create|compose|generate|write|build|give me)\s+(?:a|an|the|some)\s+/i.test(text)&&
+  /^(?:make|create|compose|generate|write|build|give me)\s+(?:a|an|some)\s+/i.test(text)&&
     !/\b(it|this|that|previous|same|existing)\b/i.test(text);
 }
 
