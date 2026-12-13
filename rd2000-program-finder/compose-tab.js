@@ -205,17 +205,173 @@ function sendEvent(e){
  const status=(e.on?0x90:0x80)+e.channel-1;
  return sendShort([status,e.note,e.on?e.velocity:0]);
 }
-async function sendPatches(c){
- if($("patchMode").value!=="gm")return;
- const pcm=c.tracks.filter(t=>t.id!=="drums");
- for(const t of pcm){
-  if(t.channel===16)throw Error("Channel 16 is reserved for Program selection.");
-  const ch=t.channel-1;
-  await sendShort([0xb0|ch,0,121]);await sendShort([0xb0|ch,32,0]);
-  await sendShort([0xc0|ch,gmPrograms[t.id]]);
+
+function drumKit(style){
+ const jazz=/jazz|swing|blues|shuffle/.test(style);
+ const funk=/funk|electro|hip.?hop|analog/.test(style);
+ return jazz?{name:"Roland GM2 Jazz Kit",msb:84,lsb:8,pc:87}:
+  funk?{name:"Roland GM2 Analog Kit",msb:84,lsb:8,pc:86}:
+  {name:"Roland GM2 Standard Kit",msb:84,lsb:8,pc:82};
+}
+function choicesFor(t,c){
+ const mode=$("patchMode").value||"native";
+ const melodic=c.tracks.filter(x=>x.id!=="drums").length;
+ const choices=[];
+ if(t.id==="drums"){
+  const kit=drumKit(c.style);
+  choices.push({id:"native:"+kit.msb+":"+kit.lsb+":"+kit.pc,name:kit.name,kind:"roland",tone:kit});
+ }else{
+  const match=native?.resolve(t.tone||t.id,t.id);
+  // Saved Programs recall a whole performance (all zones), so they can be
+  // recommended for single-melodic-part arrangements only.
+  if(melodic===1&&match?.programs?.[0]?.score>=80){
+   const p=match.programs[0];
+   choices.push({id:"program:"+p.index,name:"Your Program "+String.fromCharCode(65+Math.floor(p.index/20))+"-"+String(p.index%20+1).padStart(2,"0")+" · "+p.name,kind:"program",program:p});
+  }
+  for(const tone of match?.tonelist||[]){
+   choices.push({id:"native:"+tone.msb+":"+tone.lsb+":"+tone.pc,
+     name:"Roland Tone · "+tone.name,kind:"roland",tone});
+  }
  }
- // Do not send GM Reset, PC or bank select on ch.10 automatically; this could
- // interfere with the RD-2000's active Program and rhythm-part settings.
+ choices.push({id:"current",name:"Use current Roland voice (no sound change)",kind:"current"});
+ const idx=native?.count()||0;
+ // Unresolved sound requests stay on the RD-2000's existing patch until the
+ // factory Tone index is complete. Do NOT mislabel unknown as missing.
+ if(idx>=1000||mode==="gm"){
+  choices.push({id:"gm",name:"GM fallback · only if no Roland Tone matches",kind:"gm"});
+ }else if(!choices.some(x=>x.kind==="roland"||x.kind==="program")){
+  choices.push({id:"gm",name:"Manual GM fallback (factory index incomplete)",kind:"gm"});
+ }
+ return choices;
+}
+function planVoices(c){
+ const mode=$("patchMode").value||"native";
+ return c.tracks.map(t=>{
+  const opts=choicesFor(t,c);
+  const desired=toneOverrides[t.id];
+  let choice=opts.find(o=>o.id===desired);
+  if(!choice){
+   choice=mode==="current"?opts.find(o=>o.kind==="current"):
+    mode==="gm"?opts.find(o=>o.kind==="gm")||opts.find(o=>o.kind==="current"):
+    opts.find(o=>o.kind==="program")||opts.find(o=>o.kind==="roland")||
+      opts.find(o=>o.kind==="current");
+  }
+  return {track:t,choices:opts,choice:choice||opts[0]};
+ });
+}
+function renderVoicePlan(){
+ const root=$("voiceList");if(!root)return;
+ root.textContent="";
+ if(!composition)return;
+ const plan=planVoices(composition);
+ for(const v of plan){
+  const box=document.createElement("div");box.className="co-voice";
+  const title=document.createElement("strong");title.textContent=
+    v.track.id.toUpperCase()+" · "+v.track.tone+" · MIDI ch "+v.track.channel;
+  const subtitle=document.createElement("small");
+  subtitle.textContent=v.choice?.kind==="program"?"Uses your indexed Program. It recalls the whole keyboard setup.":
+   v.choice?.kind==="roland"?"Native Roland bank MSB / LSB / PC: "+
+     [v.choice.tone.msb,v.choice.tone.lsb,v.choice.tone.pc].join("/")+".":
+   v.choice?.kind==="gm"?"GM fallback requested; keyboard still creates the sound.":
+   "Existing Roland part sound; no change sent.";
+  const select=document.createElement("select");
+  select.setAttribute("aria-label","Sound choice for "+v.track.id);
+  for(const choice of v.choices){
+   const option=document.createElement("option");
+   option.value=choice.id;option.textContent=choice.name;option.selected=choice.id===v.choice.id;
+   select.appendChild(option);
+  }
+  select.value=v.choice.id;
+  select.onchange=()=>{
+   toneOverrides[v.track.id]=select.value;
+   renderVoicePlan();
+  };
+  box.appendChild(title);box.appendChild(subtitle);box.appendChild(select);
+  root.appendChild(box);
+ }
+}
+function findTones(){
+ const el=$("toneCount");if(!el)return;
+ const n=native?.count()||0;
+ el.textContent=n+" native Roland Tones indexed"+(n<1000?" · import the official Sound List to cover the full library":" · full index available");
+ const root=$("toneResults");root.textContent="";
+ const q=$("toneSearch").value.trim();
+ if(!q||!native)return;
+ const matches=native.query(q,{kind:"tone",limit:25});
+ for(const tone of matches){
+  const b=document.createElement("button");b.className="co-toneResult";
+  b.textContent=tone.name+" · MSB "+tone.msb+" / LSB "+tone.lsb+" / PC "+tone.pc;
+  b.onclick=()=>{
+   if(!composition){$("input").value="Compose a "+tone.name+" melody";$("input").focus();return}
+   const t=composition.tracks.find(t=>t.id!=="drums");
+   if(!t){showError("Compose a melodic instrument part first.");return}
+   toneOverrides[t.id]="native:"+tone.msb+":"+tone.lsb+":"+tone.pc;
+   renderVoicePlan();$("toneSearch").value="";
+   findTones();showError("");
+  };
+  root.appendChild(b);
+ }
+}
+async function importToneIndex(){
+ const file=$("toneFile").files?.[0];if(!file||!native)return;
+ try{
+  $("toneCount").textContent="Indexing Roland factory tones…";
+  const n=await native.importFile(file);
+  $("toneSearch").value="";
+  findTones();renderVoicePlan();
+  line("assistant",n+" Roland native sounds are indexed locally. I’ll search these before any GM fallback.");
+ }catch(e){showError("Tone indexing failed: "+e.message);findTones()}
+ finally{$("toneFile").value=""}
+}
+async function sendNativeBank(channel,bank){
+ if(channel<1||channel>15)throw Error("Composer MIDI channel must be 1–15.");
+ if(!Number.isInteger(bank.msb)||!Number.isInteger(bank.lsb)||!Number.isInteger(bank.pc)||
+    bank.pc<1||bank.pc>128)throw Error("Invalid Roland sound bank.");
+ const ch=channel-1;
+ await sendShort([0xb0|ch,0,bank.msb]);
+ await sendShort([0xb0|ch,32,bank.lsb]);
+ await sendShort([0xc0|ch,bank.pc-1]);
+}
+async function sendPatches(c){
+ const plan=planVoices(c);
+ const requested=plan.filter(x=>x.choice.kind!=="current");
+ if(!requested.length)return;
+ const signature=JSON.stringify(requested.map(x=>[x.track.id,x.choice.id,x.track.channel]));
+ if(confirmedPatchSetup!==signature){
+  if(!confirm("Set up "+requested.length+" instrument sound(s) on the RD-2000?"+
+   "\n\nYour existing unsaved temporary Program tone settings may change. Your saved Programs will NOT be overwritten. Save keyboard edits before continuing."+
+   "\n\nDrum parts require a receiving drum part (typically MIDI channel 10). Press Cancel to keep current sounds.")){
+   throw Error("Sound setup canceled; no MIDI playback started.");
+  }
+  confirmedPatchSetup=signature;
+ }
+ // One saved Program can be recalled as the base when there is only one
+ // melodic instrument, never one Program recall per independent MIDI track.
+ const program=plan.find(x=>x.choice.kind==="program");
+ if(program){
+  const i=program.choice.program.index;
+  const ch=Number(document.getElementById("channel")?.value)||16;
+  if(ch<1||ch>16)throw Error("Invalid Program Control Channel.");
+  const msb=84,lsb=64+Math.floor(i/128),pc=i%128;
+  await sendShort([0xb0|ch-1,0,msb]);
+  await sendShort([0xb0|ch-1,32,lsb]);
+  await sendShort([0xc0|ch-1,pc]);
+  await sleep(300);
+ }
+ for(const entry of plan){
+  const {choice,track}=entry;
+  if(choice.kind==="current"||choice.kind==="program")continue;
+  if(choice.kind==="roland")await sendNativeBank(track.channel,choice.tone);
+  else if(choice.kind==="gm"){
+   if(track.id==="drums"){
+    await sendNativeBank(track.channel,{msb:84,lsb:8,pc:82});
+   }else{
+    const ch=track.channel-1;
+    await sendShort([0xb0|ch,0,121]);await sendShort([0xb0|ch,32,0]);
+    await sendShort([0xc0|ch,gmPrograms[track.id]??0]);
+   }
+  }
+ }
 }
 function playingUI(){
  const active=!!running;
@@ -340,6 +496,7 @@ function exportMidi(){
 }
 function install(raw){
  composition=normalize(raw);
+ toneOverrides={};confirmedPatchSetup="";
  persist();displayComposition();
 }
 async function handleCommand(text){
@@ -465,6 +622,10 @@ function init(){
  $("play").onclick=playPlayback;$("stop").onclick=stopPlayback;
  $("exportMidi").onclick=exportMidi;
  $("mic").onclick=startMic;
+ $("toneSearch").oninput=findTones;
+ $("toneFile").onchange=importToneIndex;
+ $("patchMode").onchange=()=>{confirmedPatchSetup="";renderVoicePlan()};
+ findTones();
  $("saveEndpoint").onclick=()=>{
   const candidate=$("endpoint").value.trim().replace(/\/+$/,"");
   if(candidate&&(!/^https:\/\/[a-z0-9.-]+(?::\d+)?(?:\/[a-z0-9\/_.-]*)?$/i.test(candidate)||candidate.includes("@"))){
