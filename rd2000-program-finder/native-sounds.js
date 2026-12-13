@@ -54,7 +54,7 @@ const synonyms={
 function norm(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
 function familyOf(name){
  const x=norm(name);
- if(/piano|grand|upright|rhodes|tine|e pno|electric p|clav/.test(x))return "piano";
+ if(/piano|grand|upright|rhodes|tine|e pno|electric p|clav|pno|epiano/.test(x))return "piano";
  if(/sax/.test(x))return "sax";
  if(/flute|recorder|shakuhachi/.test(x))return "flute";
  if(/organ|harmonica|accordion|musette/.test(x))return "organ";
@@ -88,7 +88,7 @@ function safeSet(arr){
   if(!validTone(t))continue;
   byCode.set([t.msb,t.lsb,t.pc].join(":"),{
    name:t.name.trim(),msb:t.msb,lsb:t.lsb,pc:t.pc,
-   family:t.family||familyOf(t.name),source:"roland-list"
+   family:t.family&&t.family!=="other"?t.family:(byCode.get([t.msb,t.lsb,t.pc].join(":"))?.family||familyOf(t.name)),source:"roland-list"
   });
  }
  tones=[...byCode.values()];
