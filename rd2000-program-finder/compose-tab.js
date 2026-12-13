@@ -3,9 +3,10 @@
 const bridge=window.RD2000Bridge;
 const $=id=>document.getElementById("co-"+id);
 const STORE="rd2000_composer_v1", URL_KEY="rd2000_composer_endpoint_v1";
-const PARTS=["drums","bass","piano","guitar","organ","strings"];
-const channelsDefault={drums:10,bass:2,piano:1,guitar:3,organ:4,strings:5};
-const gmPrograms={piano:0,bass:32,guitar:25,organ:19,strings:48,drums:0};
+const PARTS=["drums","bass","piano","guitar","organ","strings","brass","sax","flute","synth","pad","mallet","lead"];
+const channelsDefault={drums:10,bass:2,piano:1,guitar:3,organ:4,strings:5,brass:6,sax:7,flute:8,synth:9,pad:11,mallet:12,lead:13};
+const gmPrograms={piano:0,bass:32,guitar:25,organ:19,strings:48,drums:0,brass:56,sax:65,flute:73,synth:80,pad:88,mallet:11,lead:80};
+const native=window.RD2000NativeSounds;let toneOverrides={},confirmedPatchSetup="";
 let composition=null,chat=[],requesting=false,running=null,stopPromise=null,io=Promise.resolve();
 let speech=null,micStream=null,recorder=null,chunks=[],listening=false,endpoint="",secret="";
 let scroller=null;
@@ -48,7 +49,7 @@ function normalize(raw){
  if(!Array.isArray(meter)||meter.length!==2||!Number.isInteger(meter[0])||meter[0]<2||meter[0]>12||![4,8,16].includes(meter[1]))throw Error("Unsupported time signature.");
  const loopBars=Number(raw.loopBars||bars);
  if(!Number.isInteger(loopBars)||loopBars<1||loopBars>bars||bars%loopBars!==0)throw Error("The repeating phrase must divide the total bars.");
- if(!Array.isArray(raw.tracks)||raw.tracks.length===0||raw.tracks.length>6)throw Error("Composition needs 1–6 instrument tracks.");
+ if(!Array.isArray(raw.tracks)||raw.tracks.length===0||raw.tracks.length>8)throw Error("Composition needs 1–8 instrument tracks.");
  const seen=new Set(),channels=selectedChannels(),end=loopBars*meter[0];
  const tracks=raw.tracks.map(tr=>{
   if(!tr||!PARTS.includes(tr.id)||seen.has(tr.id))throw Error("Unknown or duplicate MIDI part.");
@@ -61,7 +62,7 @@ function normalize(raw){
     throw Error("Invalid MIDI note, duration, or velocity.");
    return {beat:Math.round(beat*960)/960,duration:Math.round(Math.min(duration,end-beat)*960)/960,note:pitch,velocity};
   });
-  return {id:tr.id,channel:channels[tr.id],program:gmPrograms[tr.id],events};
+  return {id:tr.id,tone:String(tr.tone||tr.instrument||tr.id).slice(0,60),channel:channels[tr.id],program:gmPrograms[tr.id],events};
  });
  if(tracks.reduce((n,t)=>n+t.events.length,0)*bars/loopBars>6000)throw Error("Arrangement is too large to send safely over Bluetooth.");
  return {title:String(raw.title||"New composition").slice(0,75),bpm,bars,meter,loopBars,
@@ -73,7 +74,8 @@ function displayComposition(){
  if(!c)return;
  $("title").textContent=c.title;
  $("description").textContent=c.bars+" bars · "+c.meter.join("/")+" · "+c.bpm+" BPM · "+c.style+
-  " · "+c.tracks.map(t=>t.id).join(", ");
+  " · "+c.tracks.map(t=>t.tone||t.id).join(", ");
+ renderVoicePlan();
  $("play").disabled=!bridge||!bridge.connected()||!!running;
  $("stop").disabled=!running;
  $("exportMidi").disabled=false;
@@ -116,6 +118,12 @@ function parseLocal(text){
  else if(/\bbass\b/.test(t)&&!/\bdrum|\bpiano\b/.test(t))ids=["bass"];
  else if(/\bpiano\b/.test(t)&&!/\bdrum|\bbass\b/.test(t))ids=["piano"];
  else ids=old?old.tracks.map(x=>x.id):["drums","bass","piano"];
+ const specific=[["brass",/\b(trumpet|trombone|tuba|brass|french horn)\b/],["sax",/\b(sax|saxophone)\b/],["flute",/\b(flute|recorder)\b/],["synth",/\b(synth|synthesizer)\b/],["pad",/\b(pad|choir)\b/],["mallet",/\b(marimba|vibraphone|xylophone|glockenspiel|mallet)\b/]];
+ const wanted=specific.filter(x=>x[1].test(t)).map(x=>x[0]);
+ if(wanted.length){
+  if(!/\b(drums|bass|piano|guitar|organ|strings)\b/.test(t)&&!old)ids=[];
+  ids=[...new Set(ids.concat(wanted))].slice(0,8);
+ }
  if(!ids.length)ids=["drums"];
  return {bpm,bars,meter,style,swing,ids,key};
 }
@@ -132,7 +140,7 @@ function offlineBuild(text){
  if(/snare (?:on )?(?:beat )?(?:four|4|fourth)(?:\s|$)/.test(text.toLowerCase()))snare=[3];
  if(/snare (?:on )?(?:beat )?(?:two|2)(?: and | & )(?:four|4)/.test(text.toLowerCase()))snare=[1,3];
  if(/(?:kick (?:on )?every beat|four on the floor)/.test(text.toLowerCase()))kick=Array.from({length:stepPerBar},(_,i)=>i);
- const notesFor={drums:[],bass:[],piano:[],guitar:[],organ:[],strings:[]};
+ const notesFor=Object.fromEntries(PARTS.map(p=>[p,[]]));
  const add=(part,beat,note,duration,velocity)=>{
   if(beat>=0&&beat<bars*stepPerBar)notesFor[part].push({beat,note,duration,velocity});
  };
@@ -153,6 +161,11 @@ function offlineBuild(text){
     add("guitar",b+x,chord[n]-12,0.22,68);
     add("organ",b+x,chord[n]-12,1.5,54);
     add("strings",b+x,chord[n]-12,1.75,46);
+   }
+  }
+  for(const part of ["brass","sax","flute","synth","pad","mallet","lead"]){
+   for(const x of (is6?[0,3]:[0,2])){
+    add(part,b+x,root+off+12+(bar%2?7:0),Math.min(is6?1.3:1.5,stepPerBar-x),78);
    }
   }
  }
