@@ -1,0 +1,53 @@
+# RD-2000 Compose with AI — secure backend
+
+This small Cloudflare Worker powers **text AI composition** and **microphone transcription** for the [Compose with AI tab](../phone.html). It never generates or returns sound; the web page plays MIDI notes through the Roland RD-2000 using its existing Bluefy/MD-BT01 BLE connection. Neither your OpenAI API key nor an OpenAI voice/audio stream goes into the public GitHub Pages source.
+
+## What works without deploying this
+
+The **Compose with AI** tab and chat UI are already in the static app. Offline MIDI templates for blues, shuffle, rock, funk, jazz and simple follow-up changes run without credentials or a server. You can Play, Stop, Loop and Export .mid; the RD-2000 must be connected for actual playback. On browsers supporting `SpeechRecognition`, voice dictation may work without the backend. Otherwise, the iPhone keyboard's microphone/dictation is an alternative.
+
+This offline composer is intentionally labeled **Offline composer**. It is not an LLM. For unrestricted composition and contextual musical revisions, deploy this Worker and connect it below.
+
+## Deploying on your Cloudflare account
+
+1. Install Node.js, have a Cloudflare account, then in `rd2000-program-finder/ai-backend/` run `npx wrangler login`.
+2. Run `npx wrangler secret put OPENAI_API_KEY` and paste your OpenAI Platform API key at the CLI prompt. **Never paste the API key into a web form, GitHub commit, chat, or source file.**
+3. Run `npx wrangler secret put APP_ACCESS_TOKEN` and enter a long independently generated random passphrase (32+ characters). This is your personal access token protecting your Worker from unauthorized API use. Treat it like a password.
+4. Run `npx wrangler deploy` and note the HTTPS `*.workers.dev` URL printed by Wrangler. If necessary, add the secrets again after the Worker is created; Cloudflare secret commands can create the Worker when the config is present.
+5. Open [the live Controller](https://hambik.github.io/music/rd2000-program-finder/phone.html) in Bluefy, choose **Compose with AI**, expand **AI connection & MIDI channels**, enter your Worker URL and **your personal app access token** (NOT your OpenAI key), then tap **Save AI connection settings**.
+6. Send a message such as “Create a 12-bar blues in 4/4 with swung drums, walking bass and light piano at 100 BPM.” Tap **Play on RD-2000** to hear it.
+
+The Worker expects its `ALLOWED_ORIGIN` to match the controller's website. GitHub Pages origin is `https://hambik.github.io`. Do not set `ALLOWED_ORIGIN=*`. The Worker rejects requests without the personal token, and the controller keeps the token in browser `sessionStorage` only, not GitHub or persistent local storage. Rotate and revoke it if a device is compromised. This is a personal-use proof of concept, not a multiuser authentication service.
+
+The secret `OPENAI_MODEL` config defaults to `gpt-5.5`; change it in `wrangler.toml` if your OpenAI Platform project has access to another structured-output-capable Responses model. API billing is **separate from your ChatGPT subscription**. Do not confuse the personal app token with your API key.
+
+### ChatGPT-account integration
+
+OpenAI now documents **Sign in with ChatGPT** for eligible open-source/local applications, with optional ChatGPT plan usage for Responses requests. The documented open-source flow uses a local runtime and loopback callback. A public static GitHub Pages site cannot simply import this chat session or reuse your browser login as a working API credential. This first implementation uses a secured backend; a local native companion or a dedicated approved authentication architecture is a possible future step toward ChatGPT-based sign-in. See https://developers.openai.com/siwc/quickstart and https://developers.openai.com/siwc/token-sharing-open-source/sign-in for requirements and eligibility.
+
+### Voice input
+
+The microphone button uses browser `SpeechRecognition` when supported **and no backend is configured**. With a configured Worker, it captures a short recording using `getUserMedia` + `MediaRecorder`, sends it to `/transcribe` using **gpt-transcribe**, then submits the recognized text to `/compose`. It is **push-to-talk transcription**, not full-duplex Realtime audio, and there is intentionally **no assistant speech playback** on the phone. This ensures the only musical audio comes from the instrument. To add natural interruptions and streaming voice, use Realtime transcription over WebRTC and keep assistant audio output disabled.
+
+## RD-2000 sound path and constraints
+
+`OpenAI text -> structured note plan -> local sequencer -> BLE MIDI -> MD-BT01 -> RD-2000 tone generator -> RD-2000 line/headphone outputs`
+
+- No `AudioContext`, oscillator, phone soundfont, `<audio>`, or speech synthesis is used for playback. The phone's microphone input is for commands only.
+- Set the RD-2000's **PART SW** MIDI receive switches to accept channels selected under composer settings; initial MIDI mapping is **piano 1, bass 2, guitar 3, organ 4, strings 5, drums 10**. The RD-2000's **Program Control Channel 16** is not used for musical notes. If the RD makes no sound, check the keyboard's PART SW receive settings, the chosen Program's tones, and its output/headphones/speakers.
+- Default tone mode **Use voices currently configured on RD-2000** preserves your sound setup and does not request Program Changes. Optional **Request GM2 melodic patches** sends CC 0/32 + PC only on melodic channels (e.g. piano 0, bass 32); it never blindly resets the keyboard or changes ch. 16. The exact sound depends on your Roland's tone bank/part configuration. Channel 10 uses GM drum note conventions and the drum part must be enabled/assigned appropriately on the RD.
+- Note timing is driven by a monotonic browser clock, NOT the language model, but Bluetooth and iOS scheduling are **not sample-accurate**. For tight live timing, use the exported MIDI file in a dedicated hardware or desktop sequencer instead.
+- The app does not WRITE/overwrite RD Programs or start/stop RD's factory rhythm engine. Its generated drum and instrumental tracks are MIDI notes, not factory Rhythm Pattern edits.
+
+## API contract
+
+`POST /compose` with JSON `{message, history, composition}` returns `{reply, composition}`. `composition` may be null for informational answers; otherwise it contains `{title,style,bpm,bars,meter:[numerator,denominator],loopBars,swing,tracks:[{id,events:[{beat,note,duration,velocity}]}]}`. Client validates all values and maps track IDs to the configured receive channels. `POST /transcribe` accepts an `audio` multipart file and returns `{text}`. Both require `Authorization: Bearer APP_ACCESS_TOKEN` and the configured website Origin. The Worker holds the OpenAI API key and calls the Responses and audio transcription APIs. No text-to-speech or audio generation endpoint exists.
+
+**Security:** the Worker checks Origin and a separate personal access token. Origin alone is not authentication; the token is essential. For use by others, add per-user authorization, rate limits, usage monitoring and budget caps before exposing API costs.
+
+## References
+
+- OpenAI structured outputs: https://developers.openai.com/api/docs/guides/structured-outputs
+- OpenAI file transcription: https://developers.openai.com/api/docs/guides/speech-to-text
+- Cloudflare Worker secrets: https://developers.cloudflare.com/workers/configuration/secrets/
+- Roland RD-2000 MIDI receive settings: https://support.roland.com/hc/en-us/articles/16947002314395-RD-2000-How-to-activate-a-Zone-to-accept-MIDI
