@@ -255,6 +255,8 @@ details.summary-note summary{cursor:pointer}
    <input id="co-accessToken" type="password" autocomplete="off" placeholder="Your private app access token"></div>
   <button type="button" id="co-saveEndpoint">Save AI connection settings</button>
   <p id="co-aiSetupHint">No backend configured.</p>
+  <p>If Bluefy reports <code>service-not-allowed</code>, its embedded browser cannot use Web Speech recognition even when the API appears available. The Speak button switches to <strong>Dictate</strong>: tap it, then tap the microphone on the iPhone keyboard and press Send. A configured AI backend uses recorded microphone audio instead of Web Speech.</p>
+  <button type="button" id="co-retrySpeech" style="font-size:12px;min-height:36px;padding:6px 10px">Retry browser speech recognition</button>
   <p><strong>RD-2000 MIDI receive channels.</strong> Set PART SW to receive notes on these channels. Avoid channel 16, commonly used for Program selection. Voices come from the RD-2000, not the phone.</p>
   <div class="co-channels">
    <label>Drums<select id="co-channel-drums"><option>10</option></select></label>
@@ -809,7 +811,7 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 <script src="./rhythm-catalog.js?v=20261211e"></script>
 <script src="./rhythm-tab.js?v=20261211m"></script>
 <script src="./native-sounds.js?v=20261212b"></script>
-<script src="./compose-tab.js?v=20261212fix2"></script>
+<script src="./compose-tab.js?v=20261212speech1"></script>
 <script>
 try{const tab=sessionStorage.getItem("rd2000_active_tab");if(tab&&tab!=="programs")window.RD2000SelectTab(tab)}catch(e){}
 </script>
