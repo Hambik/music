@@ -33,7 +33,7 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 .rdRename #renameRD:disabled{opacity:.55}
 .note{color:var(--yellow)}a{color:#8bbdff}
 [hidden]{display:none!important}
-.mainTabs{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:6px;margin-top:14px;padding:5px;border:1px solid var(--line);background:#101d2e;border-radius:15px;position:sticky;top:0;z-index:3}
+.mainTabs{display:grid;grid-template-columns:.83fr .83fr 1.5fr .75fr;gap:4px;margin-top:14px;padding:5px;border:1px solid var(--line);background:#101d2e;border-radius:15px;position:sticky;top:0;z-index:3}
 .mainTabs button{border:0;background:transparent;border-radius:10px;color:var(--dim);font-size:16px;font-weight:750;min-height:43px;padding:9px}
 .mainTabs button[aria-selected="true"]{background:#2679c8;color:#fff;box-shadow:0 2px 9px #0004}
 #programChannelRow[hidden]{display:none!important}
@@ -139,7 +139,28 @@ details.summary-note summary{cursor:pointer}
 .co-voice select{width:100%;margin-top:7px;background:#0e1b2c;border:1px solid #426181;padding:8px}
 .co-toneResult{min-height:33px;font-size:12px;text-align:left;padding:7px 9px;border:1px solid #314964}
 
-@media(max-width:400px){.mainTabs button{font-size:13px;padding:8px 4px}#co-settings .co-channels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:400px){.mainTabs button{font-size:12px;padding:8px 2px}#co-settings .co-channels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#tonePane .pill{background:#22364c;border:1px solid #476485;border-radius:999px;color:#c9dafa;padding:6px 9px;font-size:11px}
+.to-indexBar{padding:12px;background:#10273c;border-radius:12px;border:1px solid #356585;margin:12px 0}
+.to-indexBar a{display:block;font-size:12px;margin:9px 0}
+.to-indexBar button{font-size:12px;padding:8px;min-height:38px}
+.to-filters{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}
+.to-filters select,.to-channel select{background:#101c2e;border:1px solid #485a71;padding:8px;min-height:40px;max-width:100%}
+.to-filters label{font-size:12px;white-space:nowrap}
+.to-channel{display:flex;align-items:center;gap:8px;margin:10px 0;flex-wrap:wrap}
+.to-channel label{font-size:12px}
+#to-results{display:grid;gap:8px}
+.to-card{border:1px solid #2d455e;border-radius:12px;background:#132336;padding:10px}
+.to-card.selected{border-color:#52ab9d;background:#173343}
+.to-row{display:flex;gap:8px;align-items:center}
+.to-desc{min-width:0;flex:1}
+.to-desc strong{display:block;font-size:15px}
+.to-desc small{display:block;font-size:11px;margin-top:3px;color:var(--dim)}
+.to-star{border:0;background:none;color:#eecb75;font-size:24px;min-height:34px;padding:0 5px}
+.to-actions{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
+.to-actions button{font-size:12px;min-height:36px;padding:7px 10px}
+#to-status,#to-applyInfo{margin:9px 0}
 </style></head>
 <body><main>
 <header class="top">
@@ -150,6 +171,7 @@ details.summary-note summary{cursor:pointer}
  <button id="tabPrograms" role="tab" type="button" aria-controls="programPane" aria-selected="true" tabindex="0">Programs</button>
  <button id="tabRhythms" role="tab" type="button" aria-controls="rhythmPane" aria-selected="false" tabindex="-1">Rhythms</button>
  <button id="tabCompose" role="tab" type="button" aria-controls="composePane" aria-selected="false" tabindex="-1">Compose with AI</button>
+ <button id="tabTones" role="tab" type="button" aria-controls="tonePane" aria-selected="false" tabindex="-1">Tones</button>
 </nav>
 <section class="panel" id="bluetoothPanel" aria-label="Shared Bluetooth connection">
 <div class="row" id="connectionFallback"><button id="pair" hidden>Pair MD-BT01</button><button id="scanAll" hidden>Find adapter</button></div>
@@ -229,12 +251,51 @@ details.summary-note summary{cursor:pointer}
 </section>
 </div>
 
+
+<div id="tonePane" role="tabpanel" aria-labelledby="tabTones" hidden>
+<section class="panel" aria-label="Native Roland RD-2000 Tone library">
+ <div class="top"><div><h2 style="font-size:21px;margin:0 0 4px">Roland Tone Library</h2>
+ <p class="sub">Browse and search individual RD-2000 sounds, not whole Programs.</p></div>
+ <span class="pill" id="to-count">Loading Tones…</span></div>
+ <p class="sub" id="to-coverage" style="margin-top:9px"></p>
+ <div id="to-indexBar" class="to-indexBar">
+   <div class="row">
+    <button type="button" id="to-autoIndex" class="primary">Index complete Tone list</button>
+    <button type="button" id="to-importBtn">Import PDF</button>
+    <button type="button" id="to-refresh">↻</button>
+   </div>
+   <a href="https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf" target="_blank" rel="noopener">Roland's official RD-2000 Sound List</a>
+   <input id="to-file" type="file" accept=".pdf,.json,.txt,application/pdf" hidden>
+   <p class="sub">If automatic indexing is blocked, save Roland's PDF to iPhone Files and tap Import PDF. Indexing and favorites stay on this phone.</p>
+ </div>
+ <p class="sub" id="to-status" role="status" aria-live="polite" hidden></p>
+ <p class="inline-error" id="to-error" role="alert" hidden></p>
+ <div class="search"><span>⌕</span>
+   <input id="to-search" type="search" placeholder="Search grand, sax, nylon…" spellcheck="false" autocomplete="off">
+   <button id="to-clear" aria-label="Clear Tone search">×</button>
+ </div>
+ <div class="to-filters">
+   <select id="to-family" aria-label="Tone family"><option value="">All families</option></select>
+   <select id="to-sort" aria-label="Sort Tones"><option value="number">Factory number</option><option value="category">Category</option><option value="name">A–Z</option></select>
+   <label><input id="to-favoritesOnly" type="checkbox"> Favorites</label>
+ </div>
+ <div class="to-channel"><label for="to-channel">Select Tone on MIDI channel</label><select id="to-channel"></select></div>
+ <p id="to-applyInfo" class="sub" role="status" aria-live="polite"></p>
+ <div class="toolbar"><span id="to-resultCount">— results</span><span>Scroll to browse</span></div>
+ <div id="to-results" aria-label="Tone results"></div>
+ <button id="to-more" type="button" hidden style="width:100%;margin-top:10px">Show more Tones</button>
+ <p class="sub" style="margin-top:12px">Selecting a Tone sends its native Roland bank MSB, LSB and Program Change to a MIDI receive part. It does not overwrite saved Programs; the keyboard must be configured to receive on that channel.</p>
+</section></div>
+
 <div id="composePane" role="tabpanel" aria-labelledby="tabCompose" hidden>
 <section class="panel" aria-label="MIDI composing chat">
  <div class="co-head"><h2>Compose with AI</h2><span id="co-aiMode">Offline MIDI composer</span></div>
- <p class="sub">Describe a groove, arrangement or change. Only your Roland RD-2000 creates the sound; your phone sends MIDI.</p>
+ <p class="sub">Compose a piece, then send follow-up changes. Tap New piece to start from scratch. Only the Roland RD-2000 produces sound.</p>
  <div id="co-messages" role="log" aria-label="Composition conversation" aria-live="polite"></div>
  <div class="co-exampleRow">
+  <button id="co-newPiece" type="button">＋ New piece</button>
+  <button id="co-editTempo" type="button">Tempo to 110</button>
+  <button id="co-editSnare" type="button">Snare on beat 4</button>
   <button type="button" id="co-example1">12-bar blues · 95 BPM</button>
   <button type="button" id="co-example2">Shuffle drum groove</button>
   <button type="button" id="co-example3">Add piano + bass</button>
@@ -347,18 +408,19 @@ function status(msg,mode){
 }
 function signalRhythmConnection(){for(const fn of rhythmStatusListeners){try{fn(connected())}catch(e){log("Rhythm connection subscriber failed: "+e.message)}}}
 async function selectTab(tab){
- if(!["programs","rhythms","compose"].includes(tab))return;
+ if(!["programs","rhythms","compose","tones"].includes(tab))return;
  if(!$("composePane").hidden&&tab!=="compose"){
   var comp=window.RD2000ComposerAPI;
   if(comp&&typeof comp.deactivate==="function")await comp.deactivate();
  }
  if(busy)return; // Never interrupt another MIDI transaction.
- var rhythms=tab==="rhythms",composing=tab==="compose";
+ var rhythms=tab==="rhythms",composing=tab==="compose",tones=tab==="tones";
  $("programPane").hidden=tab!=="programs";
  $("rhythmPane").hidden=!rhythms;
  $("composePane").hidden=!composing;
+ $("tonePane").hidden=!tones;
  $("programChannelRow").hidden=tab!=="programs";
- for(const [name,id] of [["programs","tabPrograms"],["rhythms","tabRhythms"],["compose","tabCompose"]]){
+ for(const [name,id] of [["programs","tabPrograms"],["rhythms","tabRhythms"],["compose","tabCompose"],["tones","tabTones"]]){
   $(id).setAttribute("aria-selected",String(tab===name));
   $(id).setAttribute("tabindex",tab===name?"0":"-1");
  }
@@ -374,18 +436,21 @@ async function selectTab(tab){
   var co=window.RD2000ComposerAPI;
   if(co&&typeof co.activate==="function")co.activate();
  }
+ const tonesApi=window.RD2000TonesAPI;
+ if(tones&&tonesApi?.activate)tonesApi.activate();
+ else if(tonesApi?.deactivate)tonesApi.deactivate();
  try{sessionStorage.setItem("rd2000_active_tab",tab)}catch(e){}
  if(window.scrollTo)window.scrollTo({top:0,behavior:"instant"});
 }
-const tabs=["programs","rhythms","compose"];
+const tabs=["programs","rhythms","compose","tones"];
 for(const [index,tab] of tabs.entries()){
- const id={programs:"tabPrograms",rhythms:"tabRhythms",compose:"tabCompose"}[tab];
+ const id={programs:"tabPrograms",rhythms:"tabRhythms",compose:"tabCompose",tones:"tabTones"}[tab];
  $(id).addEventListener("click",function(){selectTab(tab)});
  $(id).addEventListener("keydown",function(evt){
   if(evt.key==="ArrowLeft"||evt.key==="ArrowRight"){
    evt.preventDefault();
    const next=tabs[(index+(evt.key==="ArrowRight"?1:tabs.length-1))%tabs.length];
-   selectTab(next).then(()=>$( {programs:"tabPrograms",rhythms:"tabRhythms",compose:"tabCompose"}[next]).focus());
+   selectTab(next).then(()=>$( {programs:"tabPrograms",rhythms:"tabRhythms",compose:"tabCompose",tones:"tabTones"}[next]).focus());
   }
  });
 }
@@ -811,7 +876,8 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 <script src="./rhythm-catalog.js?v=20261211e"></script>
 <script src="./rhythm-tab.js?v=20261211m"></script>
 <script src="./native-sounds.js?v=20261212b"></script>
-<script src="./compose-tab.js?v=20261212speech2"></script>
+<script src="./compose-tab.js?v=20261212tones2"></script>
+<script src="./tone-tab.js?v=20261212a"></script>
 <script>
 try{const tab=sessionStorage.getItem("rd2000_active_tab");if(tab&&tab!=="programs")window.RD2000SelectTab(tab)}catch(e){}
 </script>
