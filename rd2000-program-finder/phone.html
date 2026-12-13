@@ -33,7 +33,7 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 .rdRename #renameRD:disabled{opacity:.55}
 .note{color:var(--yellow)}a{color:#8bbdff}
 [hidden]{display:none!important}
-.mainTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px;padding:5px;border:1px solid var(--line);background:#101d2e;border-radius:15px;position:sticky;top:0;z-index:3}
+.mainTabs{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:6px;margin-top:14px;padding:5px;border:1px solid var(--line);background:#101d2e;border-radius:15px;position:sticky;top:0;z-index:3}
 .mainTabs button{border:0;background:transparent;border-radius:10px;color:var(--dim);font-size:16px;font-weight:750;min-height:43px;padding:9px}
 .mainTabs button[aria-selected="true"]{background:#2679c8;color:#fff;box-shadow:0 2px 9px #0004}
 #programChannelRow[hidden]{display:none!important}
@@ -101,8 +101,40 @@ details.summary-note summary{cursor:pointer}
 #rhythmPane .rt-selected{color:var(--green)}
 #rhythmPane .rt-star{border:0;background:transparent;font-size:23px;padding:8px 12px}
 
-
-
+/* Dedicated, phone-first composition workspace. All audible output comes
+   from the RD-2000 via MIDI, never from HTML audio or WebAudio. */
+#composePane .co-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+#composePane #co-aiMode{font-size:11px;color:var(--dim)}
+#co-messages{max-height:46vh;min-height:245px;overflow:auto;display:flex;flex-direction:column;gap:12px;
+  background:#0d192b;border:1px solid #2c3e57;border-radius:14px;padding:13px;margin:12px 0;scroll-behavior:smooth}
+.co-bubble{padding:12px 13px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;max-width:91%;line-height:1.48}
+.co-user{align-self:flex-end;background:#235f95;color:white;border-bottom-right-radius:5px}
+.co-assistant{align-self:flex-start;background:#223248;border-bottom-left-radius:5px;color:#eaf1fa}
+.co-inputRow{display:flex;align-items:stretch;gap:7px}
+#co-input{flex:1;min-width:0;min-height:62px;max-height:150px;resize:vertical;
+ border:1px solid #4c6788;border-radius:13px;background:#0e1b2c;padding:12px;font-size:16px}
+#co-send{align-self:stretch;background:#287dcb;border-color:#3b8fdf;font-weight:750}
+.co-exampleRow{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.co-exampleRow button{font-size:12px;min-height:35px;padding:6px 9px;text-align:left;background:#1b3046}
+.co-micRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 0}
+#co-mic{border:1px solid #5e86b3;background:#1b3553;font-weight:700}
+#co-micHint{font-size:11px;color:var(--dim);flex:1;margin:0}
+#co-error{color:#ffb6aa;background:#43242e;border:1px solid #835460;padding:10px;border-radius:10px;font-size:12px;margin:12px 0}
+#co-preview{background:#112b38;border-color:#426e85}
+#co-preview h2{font-size:19px;margin-bottom:3px}
+#co-description{font-size:13px;color:#b4cfe2;margin:0 0 12px}
+.co-playRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#co-play{flex:1;background:#277b9b;color:white;border:1px solid #49a9c8;font-weight:750}
+#co-stop{border-color:#9c6464}
+#co-playStatus{font-size:11px;color:var(--dim);margin:9px 0 0}
+#co-settings{margin-top:14px;padding:0 2px}
+#co-settings .field{margin:10px 0}
+#co-settings input,#co-settings select{width:100%;padding:9px;background:#101d2f;border:1px solid #435875}
+#co-settings .co-channels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#co-settings .co-channels label{font-size:11px}
+#co-settings .co-channels select{display:block}
+#co-settings p{font-size:12px;color:var(--dim)}
+@media(max-width:400px){.mainTabs button{font-size:13px;padding:8px 4px}#co-settings .co-channels{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body><main>
 <header class="top">
@@ -112,6 +144,7 @@ details.summary-note summary{cursor:pointer}
 <nav class="mainTabs" role="tablist" aria-label="RD-2000 functions">
  <button id="tabPrograms" role="tab" type="button" aria-controls="programPane" aria-selected="true" tabindex="0">Programs</button>
  <button id="tabRhythms" role="tab" type="button" aria-controls="rhythmPane" aria-selected="false" tabindex="-1">Rhythms</button>
+ <button id="tabCompose" role="tab" type="button" aria-controls="composePane" aria-selected="false" tabindex="-1">Compose with AI</button>
 </nav>
 <section class="panel" id="bluetoothPanel" aria-label="Shared Bluetooth connection">
 <div class="row" id="connectionFallback"><button id="pair" hidden>Pair MD-BT01</button><button id="scanAll" hidden>Find adapter</button></div>
@@ -190,6 +223,63 @@ details.summary-note summary{cursor:pointer}
  <div id="rt-results"></div>
 </section>
 </div>
+
+<div id="composePane" role="tabpanel" aria-labelledby="tabCompose" hidden>
+<section class="panel" aria-label="MIDI composing chat">
+ <div class="co-head"><h2>Compose with AI</h2><span id="co-aiMode">Offline MIDI composer</span></div>
+ <p class="sub">Describe a groove, arrangement or change. Only your Roland RD-2000 creates the sound; your phone sends MIDI.</p>
+ <div id="co-messages" role="log" aria-label="Composition conversation" aria-live="polite"></div>
+ <div class="co-exampleRow">
+  <button type="button" id="co-example1">12-bar blues · 95 BPM</button>
+  <button type="button" id="co-example2">Shuffle drum groove</button>
+  <button type="button" id="co-example3">Add piano + bass</button>
+ </div>
+ <div class="co-inputRow">
+  <textarea id="co-input" rows="2" aria-label="Describe the music to compose" placeholder="e.g. 12-bar 4/4 blues at 96 BPM, swinging drums, walking bass and piano"></textarea>
+  <button type="button" id="co-send">Send</button>
+ </div>
+ <div class="co-micRow"><button type="button" id="co-mic" aria-pressed="false">🎙 Speak</button>
+  <p id="co-micHint">Voice input · music comes only from RD-2000.</p></div>
+ <div id="co-error" role="alert" hidden></div>
+ <details id="co-settings">
+  <summary>AI connection & MIDI channels</summary>
+  <p>Without an OpenAI endpoint, local rhythm templates work immediately; free-form AI music editing and server speech transcription require a secure backend. Never enter your OpenAI API key here.</p>
+  <div class="field"><label for="co-endpoint">Secure AI backend URL (HTTPS)</label>
+   <input id="co-endpoint" type="url" placeholder="https://your-composer.workers.dev" autocomplete="off" spellcheck="false"></div>
+  <div class="field"><label for="co-accessToken">App access token (this Bluefy tab only)</label>
+   <input id="co-accessToken" type="password" autocomplete="off" placeholder="Your private app access token"></div>
+  <button type="button" id="co-saveEndpoint">Save AI connection settings</button>
+  <p id="co-aiSetupHint">No backend configured.</p>
+  <p><strong>RD-2000 MIDI receive channels.</strong> Set PART SW to receive notes on these channels. Avoid channel 16, commonly used for Program selection. Voices come from the RD-2000, not the phone.</p>
+  <div class="co-channels">
+   <label>Drums<select id="co-channel-drums"><option>10</option></select></label>
+   <label>Bass<select id="co-channel-bass"></select></label>
+   <label>Piano<select id="co-channel-piano"></select></label>
+   <label>Guitar<select id="co-channel-guitar"></select></label>
+   <label>Organ<select id="co-channel-organ"></select></label>
+   <label>Strings<select id="co-channel-strings"></select></label>
+  </div>
+  <div class="field"><label for="co-patchMode">Tone selection</label>
+   <select id="co-patchMode">
+    <option value="current">Use voices currently configured on RD-2000 (safest)</option>
+    <option value="gm">Request GM2 melodic patches (may change current tones)</option>
+   </select></div>
+  <p>When GM2 is selected, the app requests a piano, bass, guitar, organ or strings sound from the Roland using MIDI Bank/Program messages. Drum kit selection stays under keyboard control. Some presets and receive channels require manual setup on the RD-2000.</p>
+ </details>
+</section>
+<section class="panel" id="co-preview" hidden aria-label="Generated MIDI composition">
+ <h2 id="co-title">Arrangement</h2><p id="co-description"></p>
+ <div class="co-playRow">
+  <button type="button" id="co-play" class="primary">▶ Play on RD-2000</button>
+  <button type="button" id="co-stop" disabled>■ Stop</button>
+ </div>
+ <p id="co-playStatus">Phone audio is always off.</p>
+ <div class="row" style="margin-top:12px">
+  <label><input type="checkbox" id="co-loop"> Loop</label>
+  <button type="button" id="co-exportMidi">Export .mid</button>
+ </div>
+</section>
+</div>
 <footer class="sub" style="margin-top:20px">RD-2000 Program Finder · BLE MIDI test · <a href="https://github.com/Hambik/music/tree/main/rd2000-program-finder">Source on GitHub</a></footer>
 </main>
 <div class="modal" id="editor"><div class="dialog" role="dialog" aria-modal="true" aria-label="Edit program">
@@ -234,45 +324,50 @@ function status(msg,mode){
  syncBluetoothButtons();log(msg);signalRhythmConnection();
 }
 function signalRhythmConnection(){for(const fn of rhythmStatusListeners){try{fn(connected())}catch(e){log("Rhythm connection subscriber failed: "+e.message)}}}
-function selectTab(tab){
- if(tab!=="programs"&&tab!=="rhythms")return;
- if(busy)return; // Keep the same MIDI owner during an active transfer.
- var rhythms=tab==="rhythms";
- $("programPane").hidden=rhythms;
+async function selectTab(tab){
+ if(!["programs","rhythms","compose"].includes(tab))return;
+ if(!$("composePane").hidden&&tab!=="compose"){
+  var comp=window.RD2000ComposerAPI;
+  if(comp&&typeof comp.deactivate==="function")await comp.deactivate();
+ }
+ if(busy)return; // Never interrupt another MIDI transaction.
+ var rhythms=tab==="rhythms",composing=tab==="compose";
+ $("programPane").hidden=tab!=="programs";
  $("rhythmPane").hidden=!rhythms;
- $("programChannelRow").hidden=rhythms;
- $("tabPrograms").setAttribute("aria-selected",String(!rhythms));
- $("tabRhythms").setAttribute("aria-selected",String(rhythms));
- $("tabPrograms").setAttribute("tabindex",rhythms?"-1":"0");
- $("tabRhythms").setAttribute("tabindex",rhythms?"0":"-1");
+ $("composePane").hidden=!composing;
+ $("programChannelRow").hidden=tab!=="programs";
+ for(const [name,id] of [["programs","tabPrograms"],["rhythms","tabRhythms"],["compose","tabCompose"]]){
+  $(id).setAttribute("aria-selected",String(tab===name));
+  $(id).setAttribute("tabindex",tab===name?"0":"-1");
+ }
  if(!rhythms){
   var rhythmAPI=window.RD2000RhythmsAPI;
   if(rhythmAPI&&typeof rhythmAPI.deactivate==="function")rhythmAPI.deactivate();
  }
  if(rhythms){
-  // Rhythm controls are now in THIS document. Auto-read via our single MIDI
-  // connection; neither an iframe nor page navigation is involved.
   var api=window.RD2000RhythmsAPI;
   if(api&&typeof api.activate==="function")api.activate();
-  else{
-   var msg=document.getElementById("rt-actionStatus");
-   if(msg)msg.textContent="Rhythm controller did not load. Refresh the Controller in Bluefy.";
-  }
  }
+ if(composing){
+  var co=window.RD2000ComposerAPI;
+  if(co&&typeof co.activate==="function")co.activate();
+ }
+ try{sessionStorage.setItem("rd2000_active_tab",tab)}catch(e){}
  if(window.scrollTo)window.scrollTo({top:0,behavior:"instant"});
 }
-$("tabPrograms").addEventListener("click",function(){selectTab("programs")});
-$("tabRhythms").addEventListener("click",function(){selectTab("rhythms")});
-for(const item of [["tabPrograms","programs","rhythms"],["tabRhythms","rhythms","programs"]]){
- $(item[0]).addEventListener("keydown",function(evt){
+const tabs=["programs","rhythms","compose"];
+for(const [index,tab] of tabs.entries()){
+ const id={programs:"tabPrograms",rhythms:"tabRhythms",compose:"tabCompose"}[tab];
+ $(id).addEventListener("click",function(){selectTab(tab)});
+ $(id).addEventListener("keydown",function(evt){
   if(evt.key==="ArrowLeft"||evt.key==="ArrowRight"){
    evt.preventDefault();
-   var next=evt.key==="ArrowRight"?item[2]:item[2];
-   selectTab(next);
-   $(next==="rhythms"?"tabRhythms":"tabPrograms").focus();
+   const next=tabs[(index+(evt.key==="ArrowRight"?1:tabs.length-1))%tabs.length];
+   selectTab(next).then(()=>$( {programs:"tabPrograms",rhythms:"tabRhythms",compose:"tabCompose"}[next]).focus());
   }
  });
 }
+window.RD2000SelectTab=selectTab;
 window.RD2000Bridge=Object.freeze({
  connected:function(){return connected()},
  connect:function(){return connect(false)},
@@ -693,4 +788,8 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 </script>
 <script src="./rhythm-catalog.js?v=20261211e"></script>
 <script src="./rhythm-tab.js?v=20261211m"></script>
+<script src="./compose-tab.js?v=20261212a"></script>
+<script>
+try{const tab=sessionStorage.getItem("rd2000_active_tab");if(tab&&tab!=="programs")window.RD2000SelectTab(tab)}catch(e){}
+</script>
 </body></html>
