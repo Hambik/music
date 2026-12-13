@@ -5,6 +5,18 @@
 **Status:** iPhone + Bluefy + Yamaha MD-BT01 Program selection **and SysEx Program-name reading were confirmed on real RD-2000 hardware**. New temporary SysEx name-writing + physical WRITE verification workflow is implemented and simulated, but still needs real-hardware validation. Native Xcode app remains uncompiled/untested.
 
 
+## Compose with AI — MIDI-only music creator (December 2026)
+
+The third **Compose with AI** tab in [phone.html](phone.html) offers a chat-style composer, **🎙 Speak** input, and **Play on RD-2000 / Stop / Loop / Export .mid** controls. It uses the **same Bluefy → Yamaha MD-BT01** Bluetooth connection as Programs and Rhythms. It **does not produce music through the iPhone**: generated notes travel as MIDI to the RD-2000's actual tone generator. The chosen MIDI channels must have their PART SW receive settings enabled on the keyboard.
+
+**Immediately usable without credentials:** a clearly labeled *Offline composer* handles starter grooves, styles, tempo/time signatures, a 12-bar blues arrangement, and simple edits. This is deterministic local composition, not an AI model. It is usable with the existing RD-2000 connection.
+
+**OpenAI mode:** a secure Cloudflare Worker is included at [ai-backend/](ai-backend/). Once deployed with your own OpenAI Platform API secret and a separate personal access token, it can respond to flexible musical instructions with a structured MIDI score; `gpt-transcribe` processes microphone recordings. The GitHub Pages frontend has **no OpenAI API key**. Without a deployed backend it cannot make genuine AI model requests. This uses API billing separate from ChatGPT; do not put your API key in the website. [Deployment and instrument setup instructions](ai-backend/README.md).
+
+Voice input is push-to-talk, with browser SpeechRecognition fallback (availability depends on Bluefy/WebKit) or the iPhone keyboard microphone. It is **not yet a full-duplex ChatGPT Voice session**. There is no assistant speech/audio output; only the keyboard sounds. No autoplay: the user presses Play (or explicitly asks to play). MIDI timing can vary with iOS/Bluefy scheduling, so treat live performance as experimental.
+
+**Safe default:** preserves RD's selected tones and sends note-on/off to melodic MIDI channels 1–5 and percussion 10. Optional GM2 melodic patch requests are deliberately off until enabled in Composer settings. Program Control Channel 16 is never used for generated musical notes. Stop sends note-offs for notes the app is playing.
+
 ## iPhone-only: no Xcode required (experimental)
 
 **[Open phone-first program selector](phone.html)** — searchable list, favorites, large one-tap Program selection, and direct Yamaha MD-BT01 BLE-MIDI support in the **Bluefy** browser. When GitHub Pages publishes from main/root, the expected HTTPS URL is:
@@ -17,7 +29,7 @@ See **[phone-only setup and testing](PHONE_ONLY_SETUP.md)** for pairing, RD-2000
 
 - The MD-BT01 connection stays open while Bluefy permits foreground BLE access. Unexpected disconnections trigger a bounded-backoff reconnect using the existing authorized device; on page resume/reopen, the app attempts to recover the previous adapter without triggering a new Bluetooth permission picker.
 - Automatic restoration after page reload requires the browser to expose previously authorized devices (Web Bluetooth `getDevices()`). If Bluefy does not expose it, tap **Connect Bluetooth MIDI** again; iOS may also suspend or terminate Bluetooth connections when the browser is backgrounded or the phone locks.
-- **Disconnect** explicitly turns off automatic reconnect until the user taps **Connect** again.
+- The old **Disconnect** button was removed from the integrated controller. Connection status is a compact clickable button; the pairing fallback appears only when disconnected.
 - Selecting a Program sends only its Bank Select/Program Change messages: **no automatic name reading or background sync**. The phone displays the last verified cached name and memo.
 - Opening the Sync page only reestablishes Bluetooth when possible. **Full 300-Program synchronization starts only when the user presses Sync all 300 names and confirms the disruptive operation.** A running scan stops on interruption and is never automatically resumed.
 - Diagnostic log panels were removed from both phone pages. Errors appear inline; advanced details remain in the browser console for troubleshooting.
@@ -25,7 +37,7 @@ See **[phone-only setup and testing](PHONE_ONLY_SETUP.md)** for pairing, RD-2000
 
 ## Built-in rhythm browser (new experimental feature)
 
-**[Open the combined Programs + Rhythms app](phone.html)** in Bluefy: https://hambik.github.io/music/rd2000-program-finder/phone.html — use the **Programs** and **Rhythms** tabs. The stand-alone [rhythms.html](rhythms.html) remains as a fallback.
+**[Open the combined Programs + Rhythms + Compose app](phone.html)** in Bluefy: https://hambik.github.io/music/rd2000-program-finder/phone.html — use the **Programs** and **Rhythms** tabs. The stand-alone [rhythms.html](rhythms.html) remains as a fallback.
 
 - Browse the official indexed **201 factory rhythms** with search by pattern number, name, genre, and drum set. Factory rhythm names stay read-only; phone-only favorites are supported.
 - **Rhythms reads automatically every time you open its tab:** the current pattern (000–200), tempo, volume, mode, and output are fetched using five read-only MIDI requests. There is **no Read or Refresh button**. Failed reads receive one bounded retry and display an error.
