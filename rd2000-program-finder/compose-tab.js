@@ -93,7 +93,12 @@ function determineKey(t,old){
  return m?(m[1]+(m[2]||"")).toUpperCase():old||"C";
 }
 function parseLocal(text){
- const t=text.toLowerCase(),old=composition,meter=meterFrom(t,old?.meter);
+ const t=text.toLowerCase();
+ // A fresh composition request starts with its own instruments and defaults;
+ // follow-up edits ("add bass", "make it slower") retain the previous score.
+ const fresh=/^(?:make|create|compose|generate|write|build|give me|new)\b/.test(t.trim())&&
+  !/\b(it|this|that|previous|same)\b/.test(t);
+ const old=fresh?null:composition,meter=meterFrom(t,old?.meter);
  const bpmMatch=t.match(/\b(\d{2,3})\s*(?:bpm|beats per minute)\b/)||t.match(/\b(?:tempo|at)\s+(\d{2,3})\b/);
  let bpm=bpmMatch?Number(bpmMatch[1]):old?.bpm||95;
  if(/\bslower\b/.test(t)&&!bpmMatch)bpm-=10;
@@ -117,6 +122,10 @@ function parseLocal(text){
  else if(/\bdrums\b/.test(t)&&!/\bbass\b|\bpiano\b/.test(t))ids=["drums"];
  else if(/\bbass\b/.test(t)&&!/\bdrum|\bpiano\b/.test(t))ids=["bass"];
  else if(/\bpiano\b/.test(t)&&!/\bdrum|\bbass\b/.test(t))ids=["piano"];
+ else if(/\b(?:guitar|nylon str|steel string|classical guitar)\b/.test(t)&&
+  !/\b(?:drums|bass|piano)\b/.test(t))ids=["guitar"];
+ else if(/\borgan\b/.test(t)&&!/\b(?:drums|bass|piano|guitar)\b/.test(t))ids=["organ"];
+ else if(/\b(?:strings|violin|viola|cello)\b/.test(t)&&!/\b(?:drums|bass|piano|guitar)\b/.test(t))ids=["strings"];
  else ids=old?old.tracks.map(x=>x.id):["drums","bass","piano"];
  const specific=[["brass",/\b(trumpet|trombone|tuba|brass|french horn)\b/],["sax",/\b(sax|saxophone)\b/],["flute",/\b(flute|recorder)\b/],["synth",/\b(synth|synthesizer)\b/],["pad",/\b(pad|choir)\b/],["mallet",/\b(marimba|vibraphone|xylophone|glockenspiel|mallet)\b/]];
  const wanted=specific.filter(x=>x[1].test(t)).map(x=>x[0]);
