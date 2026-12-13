@@ -53,6 +53,16 @@ AI track output now includes a `tone` string describing a requested sound such a
 
 The RD-2000's first four zones ordinarily use internal sounds; zones 5–8 default to external and may need setup. Use the keyboard's PART SW receive channel settings, and save your existing user Programs before testing. The controller will ask before requesting a bank change; it does not save over your Programs. Full factory Tone indexing on phone uses the official PDF selected locally by the user, keeping the copyrighted manual out of the repository.
 
+## Multi-turn music editing and microphone limitation
+
+The chat composer preserves the current MIDI arrangement and conversational history for each new request sent to the secure OpenAI backend. OpenAI may create or revise any native-tone track according to the user's musical instructions; the client validates the returned MIDI before allowing playback. The **New piece** button clears the local arrangement and history. When the backend is not deployed, the static app uses deterministic, limited revision commands—tempo, swing, instrument additions/removals, snare position/strength, kick variations, and key—and explicitly says when a revision could not be understood. This fallback is **not an LLM**.
+
+Bluefy can reject the WebKit speech service with `service-not-allowed`. In that case **Dictate** focuses the chat field; the user must tap the **microphone on the iPhone keyboard** to dictate and then press **Send** for each turn. No website can initiate iPhone system keyboard dictation or hear it in the background. With a working secure AI endpoint, **Record voice** uses microphone recording, transcription and then compositional MIDI instructions. The audio playback still comes only from RD-2000.
+
+### Fourth tab: Tones
+
+The Tones tab browses the indexed native factory Tone entries by name, family, or factory number. It supports favorites and MIDI bank selection to a user-chosen receive channel, with safety confirmation. It automatically attempts to read Roland's official Sound List PDF when first opened. If Roland's CORS headers or Bluefy's PDF support block automatic indexing, the user can save the [official PDF](https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf) and tap **Import PDF** to index it locally. Starter catalog has 56 entries; the complete index must be fetched or imported. The app doesn't misrepresent partial Tone indexes as complete.
+
 ## API contract
 
 `POST /compose` with JSON `{message, history, composition}` returns `{reply, composition}`. `composition` may be null for informational answers; otherwise it contains `{title,style,key,bpm,bars,meter:[numerator,denominator],loopBars,swing,tracks:[{id,tone,events:[{beat,note,duration,velocity}]}]}`. Client validates all values and maps track IDs to the configured receive channels. `POST /transcribe` accepts an `audio` multipart file and returns `{text}`. Both require `Authorization: Bearer APP_ACCESS_TOKEN` and the configured website Origin. The Worker holds the OpenAI API key and calls the Responses and audio transcription APIs. No text-to-speech or audio generation endpoint exists.
