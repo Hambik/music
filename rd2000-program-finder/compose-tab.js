@@ -33,7 +33,7 @@ function selectedChannels(){
  const out={};
  for(const part of PARTS){
   const field=$("channel-"+part);
-  if(!field)continue;
+  if(!field){out[part]=channelsDefault[part];continue}
   const val=Number(field.value);
   out[part]=Number.isInteger(val)&&val>=1&&val<=15?val:channelsDefault[part];
  }
@@ -254,6 +254,7 @@ function planVoices(c){
    choice=mode==="current"?opts.find(o=>o.kind==="current"):
     mode==="gm"?opts.find(o=>o.kind==="gm")||opts.find(o=>o.kind==="current"):
     opts.find(o=>o.kind==="program")||opts.find(o=>o.kind==="roland")||
+      ((native?.count()||0)>=1000?opts.find(o=>o.kind==="gm"):null)||
       opts.find(o=>o.kind==="current");
   }
   return {track:t,choices:opts,choice:choice||opts[0]};
@@ -642,6 +643,14 @@ function init(){
  let savedChannels={};
  try{savedChannels=JSON.parse(localStorage.getItem("rd2000_compose_channels_v1")||"{}")||{}}catch(e){}
  for(const part of PARTS){
+  if(!$("channel-"+part)){
+   const container=document.querySelector("#co-settings .co-channels");
+   if(container){
+    const label=document.createElement("label");label.textContent=part[0].toUpperCase()+part.slice(1);
+    const select=document.createElement("select");select.id="co-channel-"+part;
+    label.appendChild(select);container.appendChild(label);
+   }
+  }
   const field=$("channel-"+part);
   if(!field)continue;
   field.textContent="";
