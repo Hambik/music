@@ -134,6 +134,11 @@ details.summary-note summary{cursor:pointer}
 #co-settings .co-channels label{font-size:11px}
 #co-settings .co-channels select{display:block}
 #co-settings p{font-size:12px;color:var(--dim)}
+.co-voice{border:1px solid #365172;border-radius:11px;padding:9px;background:#152b40}
+.co-voice strong{font-size:13px}.co-voice small{display:block;margin-top:4px;font-size:11px}
+.co-voice select{width:100%;margin-top:7px;background:#0e1b2c;border:1px solid #426181;padding:8px}
+.co-toneResult{min-height:33px;font-size:12px;text-align:left;padding:7px 9px;border:1px solid #314964}
+
 @media(max-width:400px){.mainTabs button{font-size:13px;padding:8px 4px}#co-settings .co-channels{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body><main>
@@ -259,17 +264,32 @@ details.summary-note summary{cursor:pointer}
    <label>Organ<select id="co-channel-organ"></select></label>
    <label>Strings<select id="co-channel-strings"></select></label>
   </div>
-  <div class="field"><label for="co-patchMode">Tone selection</label>
+  <div class="field"><label for="co-toneSearch">Find any Roland native Tone</label>
+<input id="co-toneSearch" type="search" placeholder="e.g. Stage Grand, trumpet, clarinet…" autocomplete="off">
+<div class="sub" id="co-toneCount"></div>
+<div id="co-toneResults" style="display:grid;gap:5px;max-height:240px;overflow:auto;margin-top:7px"></div>
+</div>
+<div class="field"><label for="co-toneFile">Index the complete factory Tone List</label>
+<input id="co-toneFile" type="file" accept=".pdf,.txt,.json,application/pdf" style="padding:7px">
+<p class="sub"><a href="https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf" target="_blank" rel="noopener">Download Roland's official Sound List</a>, then select the PDF here. Processing stays on your phone. Factory tone names and their MIDI banks become searchable locally.</p>
+</div>
+<div class="field"><label for="co-patchMode">Tone selection</label>
    <select id="co-patchMode">
-    <option value="current">Use voices currently configured on RD-2000 (safest)</option>
-    <option value="gm">Request GM2 melodic patches (may change current tones)</option>
+    <option value="native" selected>Prefer indexed Programs → RD-2000 Tones → GM fallback</option>
+    <option value="current">Leave RD-2000 voices unchanged (manual setup)</option>
+    <option value="gm">Force GM/GM2 instead of native Roland tones</option>
    </select></div>
-  <p>When GM2 is selected, the app requests a piano, bass, guitar, organ or strings sound from the Roland using MIDI Bank/Program messages. Drum kit selection stays under keyboard control. Some presets and receive channels require manual setup on the RD-2000.</p>
+  <p>Native selection uses Roland's official bank MSB/LSB/Program values. The app asks permission before recalling a saved Program or applying a Tone to temporary instrument settings. It does not WRITE or save over your Programs. A Program controls all zones: for multitrack songs, sound selection is done per part using native Tones instead of recalling a separate Program per track.</p>
  </details>
 </section>
 <section class="panel" id="co-preview" hidden aria-label="Generated MIDI composition">
  <h2 id="co-title">Arrangement</h2><p id="co-description"></p>
- <div class="co-playRow">
+ <div id="co-voicePlan" class="panel" style="margin:10px 0;background:#102137" aria-live="polite">
+ <h2 style="font-size:14px">RD-2000 sound selection</h2>
+ <p class="sub">First look for your indexed Programs, then Roland native Tones, then GM only if no RD Tone matches. No phone audio.</p>
+ <div id="co-voiceList" style="display:grid;gap:8px;margin-top:10px"></div>
+</div>
+<div class="co-playRow">
   <button type="button" id="co-play" class="primary">▶ Play on RD-2000</button>
   <button type="button" id="co-stop" disabled>■ Stop</button>
  </div>
@@ -788,7 +808,8 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 </script>
 <script src="./rhythm-catalog.js?v=20261211e"></script>
 <script src="./rhythm-tab.js?v=20261211m"></script>
-<script src="./compose-tab.js?v=20261212b"></script>
+<script src="./native-sounds.js?v=20261212a"></script>
+<script src="./compose-tab.js?v=20261212c"></script>
 <script>
 try{const tab=sessionStorage.getItem("rd2000_active_tab");if(tab&&tab!=="programs")window.RD2000SelectTab(tab)}catch(e){}
 </script>
