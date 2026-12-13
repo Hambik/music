@@ -25,6 +25,14 @@ The secret `OPENAI_MODEL` config defaults to `gpt-5.5`; change it in `wrangler.t
 
 OpenAI now documents **Sign in with ChatGPT** for eligible open-source/local applications, with optional ChatGPT plan usage for Responses requests. The documented open-source flow uses a local runtime and loopback callback. A public static GitHub Pages site cannot simply import this chat session or reuse your browser login as a working API credential. This first implementation uses a secured backend; a local native companion or a dedicated approved authentication architecture is a possible future step toward ChatGPT-based sign-in. See https://developers.openai.com/siwc/quickstart and https://developers.openai.com/siwc/token-sharing-open-source/sign-in for requirements and eligibility.
 
+### Voice input in Bluefy on iPhone
+
+Bluefy is an embedded iOS WebKit browser. On some versions, `webkitSpeechRecognition` appears in JavaScript but actually fails with `service-not-allowed`. This is a known WebKit problem for WKWebView-based applications (see [WebKit issue 239816](https://bugs.webkit.org/show_bug.cgi?id=239816)). The website cannot grant the recognition service permission or invoke Apple’s system Dictation microphone directly.
+
+The app now handles that error without looping: **Speak** changes to **Dictate** and focuses the message field. Tap the **microphone key on the iPhone keyboard**, speak the music request, then tap **Send**. That uses iOS keyboard dictation, not the unavailable Web Speech service. The same screen also offers **Retry browser speech recognition** in the expanded settings.
+
+For *one-button, in-app voice commands* rather than keyboard dictation, configure this Worker. Its `/transcribe` endpoint uses microphone recordings captured through `MediaRecorder`, not `SpeechRecognition`. Bluefy must permit microphone capture, and the Worker must be deployed with your OpenAI API secret and personal access token. A deployed and configured backend is **not** included in the public GitHub Pages installation.
+
 ### Voice input
 
 The microphone button uses browser `SpeechRecognition` when supported **and no backend is configured**. With a configured Worker, it captures a short recording using `getUserMedia` + `MediaRecorder`, sends it to `/transcribe` using **gpt-transcribe**, then submits the recognized text to `/compose`. It is **push-to-talk transcription**, not full-duplex Realtime audio, and there is intentionally **no assistant speech playback** on the phone. This ensures the only musical audio comes from the instrument. To add natural interruptions and streaming voice, use Realtime transcription over WebRTC and keep assistant audio output disabled.
