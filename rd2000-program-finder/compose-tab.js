@@ -96,8 +96,7 @@ function parseLocal(text){
  const t=text.toLowerCase();
  // A fresh composition request starts with its own instruments and defaults;
  // follow-up edits ("add bass", "make it slower") retain the previous score.
- const fresh=/^(?:make|create|compose|generate|write|build|give me|new)\b/.test(t.trim())&&
-  !/\b(it|this|that|previous|same)\b/.test(t);
+ const fresh=freshRequest(text);
  const old=fresh?null:composition,meter=meterFrom(t,old?.meter);
  const bpmMatch=t.match(/\b(\d{2,3})\s*(?:bpm|beats per minute)\b/)||t.match(/\b(?:tempo|at)\s+(\d{2,3})\b/);
  let bpm=bpmMatch?Number(bpmMatch[1]):old?.bpm||95;
