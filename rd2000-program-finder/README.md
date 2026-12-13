@@ -5,6 +5,18 @@
 **Status:** iPhone + Bluefy + Yamaha MD-BT01 Program selection **and SysEx Program-name reading were confirmed on real RD-2000 hardware**. New temporary SysEx name-writing + physical WRITE verification workflow is implemented and simulated, but still needs real-hardware validation. Native Xcode app remains uncompiled/untested.
 
 
+### Fourth tab: searchable Roland Tones
+
+The **Tones** tab is separate from Programs, Rhythms and Compose with AI. Browse factory Tone names, filter by family, search by name or factory number, favorite Tones and see Roland native bank MSB/LSB/PC values. Tap **Select on RD-2000** to send the native bank messages to a selected MIDI receive channel (1–15) after a confirmation; this changes only temporary sound settings and requires the piano's receive PART SW to be configured. Tap **Use in Compose** to assign the exact native Tone to an appropriate MIDI track or prepare a new part. No phone soundfont is used.
+
+This tab begins with the verified **56-tone starter index** shared with Composer. On first opening, it attempts to fetch and index the complete [official RD-2000 Sound List PDF](https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf) in Bluefy. If Roland's server blocks cross-origin downloading, save the PDF in iPhone Files and tap **Import PDF**. Tone names, Roland bank numbers and user favorites are cached locally. Original RD-2000 extra expansions or EX-specific installations require the corresponding installed sounds and documentation.
+
+### Continuing a composition
+
+The **Compose with AI** tab supports follow-up text edits without erasing the previously generated notes: “move snare to beat four”, “make the snare louder”, “make it more swingy”, “change tempo to 110 BPM”, “add organ” and “remove bass” are implemented in offline mode. **New piece** clears the score and chat, and explicit “from scratch” instructions start a new arrangement. An unsupported offline request is reported as unsupported; the app no longer pretends it modified the MIDI.
+
+For real *free-form* voice-driven revisions, a secure OpenAI backend must be deployed (see [ai-backend/](ai-backend/)); without it the controller is only a rule-based editor. Bluefy may deny browser `SpeechRecognition`, in which case its **Dictate** fallback uses the iPhone keyboard microphone; **tap Send after dictating each instruction**. This is not a full-duplex voice conversation. The app uses MIDI for all music and never plays a synthesized sound through the phone.
+
 ## Compose with AI — MIDI-only music creator (December 2026)
 
 The third **Compose with AI** tab in [phone.html](phone.html) offers a chat-style composer, **🎙 Speak** input, and **Play on RD-2000 / Stop / Loop / Export .mid** controls. It uses the **same Bluefy → Yamaha MD-BT01** Bluetooth connection as Programs and Rhythms. It **does not produce music through the iPhone**: generated notes travel as MIDI to the RD-2000's actual tone generator. The chosen MIDI channels must have their PART SW receive settings enabled on the keyboard.
