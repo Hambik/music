@@ -8,7 +8,7 @@ const channelsDefault={drums:10,bass:2,piano:1,guitar:3,organ:4,strings:5,brass:
 const gmPrograms={piano:0,bass:32,guitar:25,organ:19,strings:48,drums:0,brass:56,sax:65,flute:73,synth:80,pad:88,mallet:11,lead:80};
 const native=window.RD2000NativeSounds;let toneOverrides={},confirmedPatchSetup="";
 let composition=null,chat=[],requesting=false,running=null,stopPromise=null,io=Promise.resolve();
-let speech=null,micStream=null,recorder=null,chunks=[],listening=false,endpoint="",secret="",browserSpeechBlocked=false,dictationHint="";
+let speech=null,micStream=null,recorder=null,chunks=[],listening=false,endpoint="",secret="",browserSpeechBlocked=false,recordingBlocked=false,dictationHint="";
 let scroller=null;
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -573,8 +573,8 @@ function hasBrowserSpeech(){
  return Boolean(window.SpeechRecognition||window.webkitSpeechRecognition)&&!browserSpeechBlocked;
 }
 function keyboardDictation(reason){
- if(speech){try{speech.abort()}catch(e){}}
- speech=null;
+ const activeSpeech=speech;speech=null;
+ if(activeSpeech){try{activeSpeech.abort()}catch(e){}}
  listening=false;
  browserSpeechBlocked=true;
  try{sessionStorage.setItem("rd2000_speech_service_blocked_v1","true")}catch(e){}
@@ -593,6 +593,10 @@ function voiceUnavailable(){
 async function startMic(){
  if(listening)return stopMic();
  showError("");
+ if(recordingBlocked){
+  $("input").focus();
+  return;
+ }
  if(!hasBackendVoice()){
   if(!hasBrowserSpeech()){
    if(!dictationHint)dictationHint="Use the microphone on the iPhone keyboard, then press Send.";
@@ -634,7 +638,7 @@ async function startMic(){
  // the user's microphone command, transcribe it server-side, and send text
  // to the MIDI score composer; no audio is synthesized on the phone.
  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"){
-  voiceUnavailable();return;
+  recordingBlocked=true;voiceUnavailable();return;
  }
  try{
   micStream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -647,12 +651,14 @@ async function startMic(){
   recorder.start();listening=true;micUI();
  }catch(e){
   resetMicUI();
-  showError("Microphone access failed: "+e.message+
-   ". Check Bluefy microphone permissions, or use iPhone keyboard dictation.");
+  recordingBlocked=true;
+  dictationHint="Bluefy couldn't record microphone audio ("+e.message+
+   "). Tap Dictate and use the iPhone keyboard microphone, then Send. You may need to allow microphone access in iOS Settings.";
+  micUI();$("input").focus();
  }
 }
 function micUI(){
- const backend=hasBackendVoice(),native=hasBrowserSpeech();
+ const backend=hasBackendVoice()&&!recordingBlocked,native=hasBrowserSpeech()&&!recordingBlocked;
  $("mic").textContent=listening?"■ Stop recording":backend?"🎙 Record voice":native?"🎙 Speak":"⌨ Dictate";
  $("mic").setAttribute("aria-pressed",String(listening));
  $("micHint").textContent=listening?"Listening… Tap Stop when finished.":
@@ -722,7 +728,7 @@ function init(){
   if(candidate&&(!/^https:\/\/[a-z0-9.-]+(?::\d+)?(?:\/[a-z0-9\/_.-]*)?$/i.test(candidate)||candidate.includes("@"))){
    showError("Use a secure HTTPS URL for your AI backend.");return;
   }
-  endpoint=candidate;secret=$("accessToken").value.trim();
+  endpoint=candidate;secret=$("accessToken").value.trim();recordingBlocked=false;
   try{localStorage.setItem(URL_KEY,endpoint);sessionStorage.setItem("rd2000_compose_session_token",secret)}catch(e){}
   showError("");showComposerMode();micUI();
   $("settings").open=false;
