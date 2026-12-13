@@ -6,10 +6,18 @@
 const n=window.RD2000NativeSounds,bridge=window.RD2000Bridge,$=id=>document.getElementById("to-"+id);
 const FAV="rd2000_tone_favorites_v1",CHANNEL="rd2000_tone_channel_v1";
 const SOURCE_URL="https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf";
-let favorite=new Set(),toneSelection=null,shown=0,lastList=[],loading=false,allowTemporaryChanges=false,active=false;
+let favorite=new Set(),toneSelection=null,shown=0,lastList=[],loading=false,allowTemporaryChanges=false,active=false,autoAttempted=false;
 const normalize=val=>String(val||"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ");
 const toneKey=t=>[t.msb,t.lsb,t.pc].join(":");
 function loadState(){
+ const selector=$("channel");
+ if(selector&&!selector.children.length){
+  for(let channel=1;channel<=15;channel++){
+   const option=document.createElement("option");option.value=String(channel);option.textContent="Ch "+channel;
+   selector.appendChild(option);
+  }
+  selector.value="1";
+ }
  try{
   favorite=new Set(JSON.parse(localStorage.getItem(FAV)||"[]"));
   const channel=Number(localStorage.getItem(CHANNEL));
@@ -148,7 +156,7 @@ async function importFile(file){
 }
 async function tryAutoIndex(){
  if(loading)return;
- if(!navigator.onLine){error("Open Bluefy with internet to index the official Roland PDF, or select an already-downloaded copy.");return}
+ if(navigator.onLine===false){error("Open Bluefy with internet to index the official Roland PDF, or select an already-downloaded copy.");return}
  loading=true;error("");status("Fetching Roland's official Sound List…");
  $("autoIndex").disabled=true;$("importBtn").disabled=true;
  try{
@@ -185,7 +193,15 @@ function init(){
  if(bridge)bridge.subscribeConnection(()=>{if(active&&toneSelection)render()});
 }
 window.RD2000TonesAPI=Object.freeze({
- activate(){active=true;categories();render()},
+ activate(){
+  active=true;categories();render();
+  // On first opening Tones, attempt to index Roland's complete factory list.
+  // If CORS blocks remote fetching, user can import the same official PDF.
+  if(!autoAttempted&&n?.count()<1000){
+   autoAttempted=true;
+   tryAutoIndex();
+  }
+ },
  deactivate(){active=false},
  refresh(){categories();render()},
  getSelectedTone(){return toneSelection}
