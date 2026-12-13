@@ -8,7 +8,7 @@ const channelsDefault={drums:10,bass:2,piano:1,guitar:3,organ:4,strings:5,brass:
 const gmPrograms={piano:0,bass:32,guitar:25,organ:19,strings:48,drums:0,brass:56,sax:65,flute:73,synth:80,pad:88,mallet:11,lead:80};
 const native=window.RD2000NativeSounds;let toneOverrides={},confirmedPatchSetup="";
 let composition=null,chat=[],requesting=false,running=null,stopPromise=null,io=Promise.resolve();
-let speech=null,micStream=null,recorder=null,chunks=[],listening=false,endpoint="",secret="";
+let speech=null,micStream=null,recorder=null,chunks=[],listening=false,endpoint="",secret="",browserSpeechBlocked=false,dictationHint="";
 let scroller=null;
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -564,25 +564,78 @@ async function handleCommand(text){
   showError(msg);line("assistant",msg);
  }finally{requesting=false;$("send").disabled=false;$("input").focus()}
 }
+// WebKit exposes webkitSpeechRecognition inside some iOS embedded browsers
+// even when the recognition service is forbidden (service-not-allowed).
+// Do not retry the same failing service repeatedly. A configured secure AI
+// backend uses getUserMedia/MediaRecorder instead; no phone music is played.
+function hasBackendVoice(){return Boolean(endpoint&&secret)}
+function hasBrowserSpeech(){
+ return Boolean(window.SpeechRecognition||window.webkitSpeechRecognition)&&!browserSpeechBlocked;
+}
+function keyboardDictation(reason){
+ if(speech){try{speech.abort()}catch(e){}}
+ speech=null;
+ listening=false;
+ browserSpeechBlocked=true;
+ try{sessionStorage.setItem("rd2000_speech_service_blocked_v1","true")}catch(e){}
+ resetMicUI();
+ dictationHint=(reason||"Bluefy cannot access the browser's speech-recognition service.")+
+  " Tap the Dictate button, use the microphone on your iPhone keyboard, then press Send.";
+ showError("");
+ micUI();
+ // Focus may not open the iOS keyboard after an asynchronous recognition
+ // error. The next tap on Dictate invokes focus in a direct click gesture.
+ $("input").focus();
+}
 function voiceUnavailable(){
- showError("Microphone transcription requires Bluefy speech recognition or a configured secure AI endpoint. You can also use the iPhone keyboard's dictation key.");
+ keyboardDictation("Direct microphone transcription is unavailable in this browser.");
 }
 async function startMic(){
  if(listening)return stopMic();
- if(!navigator.mediaDevices?.getUserMedia&&!window.SpeechRecognition&&!window.webkitSpeechRecognition){voiceUnavailable();return}
  showError("");
- const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(SpeechRecognition&&!(endpoint&&secret)){
-  const rec=new SpeechRecognition();
-  speech=rec;rec.lang="en-US";rec.continuous=false;rec.interimResults=false;
-  rec.onresult=e=>{const transcript=Array.from(e.results).map(r=>r[0]?.transcript||"").join(" ").trim();if(transcript){$("input").value=transcript;handleCommand(transcript)}};
-  rec.onerror=e=>{showError("Voice recognition failed: "+e.error+". Try iPhone keyboard dictation.");resetMicUI()};
-  rec.onend=resetMicUI;
-  try{rec.start();listening=true;micUI()}catch(e){showError(e.message);resetMicUI()}
+ if(!hasBackendVoice()){
+  if(!hasBrowserSpeech()){
+   if(!dictationHint)dictationHint="Use the microphone on the iPhone keyboard, then press Send.";
+   micUI();$("input").focus();
+   return;
+  }
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  let rec;
+  try{
+   rec=new SpeechRecognition();
+   speech=rec;
+   rec.lang="en-US";rec.continuous=false;rec.interimResults=false;
+   rec.onresult=e=>{
+    if(speech!==rec)return;
+    const transcript=Array.from(e.results||[]).map(r=>r[0]?.transcript||"").join(" ").trim();
+    if(transcript){$("input").value=transcript;handleCommand(transcript)}
+   };
+   rec.onerror=e=>{
+    if(speech!==rec)return;
+    const kind=e?.error||"unknown";
+    if(["service-not-allowed","not-allowed","language-not-supported","language-unavailable"].includes(kind)){
+     keyboardDictation(kind==="service-not-allowed"?
+      "Bluefy's embedded WebKit blocks its speech-recognition service.":
+      "Browser speech recognition isn't permitted ("+kind+").");
+     return;
+    }
+    resetMicUI();
+    if(kind!=="aborted")showError("Voice recognition: "+kind+". You can use iPhone keyboard dictation.");
+   };
+   rec.onend=()=>{if(speech===rec)resetMicUI()};
+   rec.start();
+   dictationHint="";listening=true;micUI();
+  }catch(e){
+   keyboardDictation("Browser speech recognition couldn't start ("+String(e.message||"unavailable")+").");
+  }
   return;
  }
- if(!endpoint||!secret){voiceUnavailable();return}
- if(typeof MediaRecorder==="undefined"){voiceUnavailable();return}
+ // With a securely configured backend, don't use Web Speech. Capture only
+ // the user's microphone command, transcribe it server-side, and send text
+ // to the MIDI score composer; no audio is synthesized on the phone.
+ if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"){
+  voiceUnavailable();return;
+ }
  try{
   micStream=await navigator.mediaDevices.getUserMedia({audio:true});
   const types=["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg"];
@@ -592,12 +645,20 @@ async function startMic(){
   recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
   recorder.onstop=transcribeMic;
   recorder.start();listening=true;micUI();
- }catch(e){resetMicUI();showError("Microphone unavailable: "+e.message)}
+ }catch(e){
+  resetMicUI();
+  showError("Microphone access failed: "+e.message+
+   ". Check Bluefy microphone permissions, or use iPhone keyboard dictation.");
+ }
 }
 function micUI(){
- $("mic").textContent=listening?"■ Stop recording":"🎙 Speak";
+ const backend=hasBackendVoice(),native=hasBrowserSpeech();
+ $("mic").textContent=listening?"■ Stop recording":backend?"🎙 Record voice":native?"🎙 Speak":"⌨ Dictate";
  $("mic").setAttribute("aria-pressed",String(listening));
- $("micHint").textContent=listening?"Listening… Tap Stop when finished.":"Voice input · music comes only from RD-2000.";
+ $("micHint").textContent=listening?"Listening… Tap Stop when finished.":
+  backend?"Record a command, tap Stop, then it is transcribed by your AI backend.":
+  native?"Speak your MIDI instruction. If Bluefy blocks recognition, use iPhone keyboard dictation.":
+  dictationHint||"Tap Dictate, use the iPhone keyboard microphone, then Send.";
 }
 function resetMicUI(){
  listening=false;
@@ -606,7 +667,7 @@ function resetMicUI(){
 }
 function stopMic(){
  if(recorder&&recorder.state!=="inactive"){recorder.stop();listening=false;micUI();return}
- if(speech){speech.stop();resetMicUI()}
+ if(speech){listening=false;micUI();speech.stop()}
 }
 async function transcribeMic(){
  const parts=chunks;chunks=[];const mime=parts[0]?.type||"audio/mp4";resetMicUI();
@@ -638,15 +699,20 @@ function init(){
   chat=[{role:"assistant",text:"Describe what you'd like to compose. For example: “Make a 12-bar shuffle blues in 4/4 at 96 BPM, with drums, bass and piano.” I generate MIDI; only your RD-2000 produces the music."}];
  }
  chat.forEach(m=>displayMessage(m.role,m.text));
- try{endpoint=localStorage.getItem(URL_KEY)||"";secret=sessionStorage.getItem("rd2000_compose_session_token")||""}catch(e){}
+ try{endpoint=localStorage.getItem(URL_KEY)||"";secret=sessionStorage.getItem("rd2000_compose_session_token")||"";browserSpeechBlocked=sessionStorage.getItem("rd2000_speech_service_blocked_v1")==="true"}catch(e){}
  $("endpoint").value=endpoint;
  $("accessToken").value=secret;
- showComposerMode();displayComposition();playingUI();
+ showComposerMode();micUI();displayComposition();playingUI();
  $("send").onclick=()=>handleCommand($("input").value);
  $("input").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();handleCommand($("input").value)}};
  $("play").onclick=playPlayback;$("stop").onclick=stopPlayback;
  $("exportMidi").onclick=exportMidi;
  $("mic").onclick=startMic;
+ $("retrySpeech").onclick=()=>{
+  browserSpeechBlocked=false;dictationHint="";
+  try{sessionStorage.removeItem("rd2000_speech_service_blocked_v1")}catch(e){}
+  showError("");micUI();
+ };
  $("toneSearch").oninput=findTones;
  $("toneFile").onchange=importToneIndex;
  $("patchMode").onchange=()=>{confirmedPatchSetup="";renderVoicePlan()};
@@ -658,7 +724,7 @@ function init(){
   }
   endpoint=candidate;secret=$("accessToken").value.trim();
   try{localStorage.setItem(URL_KEY,endpoint);sessionStorage.setItem("rd2000_compose_session_token",secret)}catch(e){}
-  showError("");showComposerMode();
+  showError("");showComposerMode();micUI();
   $("settings").open=false;
  };
  for(const [id,txt] of [["example1","Make a 12-bar blues in 4/4 at 95 BPM"],["example2","Create a shuffle drum beat at 105 BPM"],["example3","Add piano and bass to the groove"]]){
