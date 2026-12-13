@@ -24,8 +24,8 @@ function showError(message){
  const el=$("error");el.textContent=message||"";el.hidden=!message;
 }
 function showComposerMode(){
- const b=$("aiMode");b.textContent=endpoint&&secret?"OpenAI connected via secure endpoint":"Offline composer · AI setup available";
- $("aiSetupHint").textContent=endpoint? (secret?"Secure AI endpoint configured; no API key is stored in the browser.":"Enter your access token to enable OpenAI chat and voice transcription."):
+ const b=$("aiMode");b.textContent=endpoint&&secret?"AI backend configured · verify on first request":"Offline composer · AI setup available";
+ $("aiSetupHint").textContent=endpoint? (secret?"Backend details saved. Send a request to test connectivity; your OpenAI key stays on the server.":"Enter your access token to enable OpenAI chat and voice transcription."):
  "Runs local musical templates until a secure OpenAI backend is connected.";
 }
 function selectedChannels(){
