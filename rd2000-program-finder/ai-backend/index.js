@@ -1,7 +1,7 @@
 // Cloudflare Worker for the open-source RD-2000 Composer.
 // OPENAI_API_KEY and APP_ACCESS_TOKEN are Worker secrets, never browser data.
 // The Worker returns text and structured MIDI instructions ONLY, never audio.
-const parts=["drums","bass","piano","guitar","organ","strings"];
+const parts=["drums","bass","piano","guitar","organ","strings","brass","sax","flute","synth","pad","mallet","lead"];
 const eventSchema={type:"object",properties:{
  beat:{type:"number",description:"Zero-based position in numerator-sized beat units of the repeating phrase."},
  note:{type:"integer",description:"MIDI pitch 0–127; GM drum note map for drums."},
@@ -10,8 +10,9 @@ const eventSchema={type:"object",properties:{
 },required:["beat","note","duration","velocity"],additionalProperties:false};
 const trackSchema={type:"object",properties:{
  id:{type:"string",enum:parts},
+ tone:{type:"string",description:"Requested physical RD-2000 instrument or native Tone name, e.g. Solo Trumpet, Alto Sax, nylon guitar, V-Piano. This is matched against the user's indexed Programs first, then Roland native Tones, then GM only if genuinely unavailable."},
  events:{type:"array",items:eventSchema,description:"Up to 160 notes in this repeating phrase; fewer for clarity. For drum rhythm GM note 36=kick, 38=snare, 42=closed hat, 46=open hat, 51=ride."}
-},required:["id","events"],additionalProperties:false};
+},required:["id","tone","events"],additionalProperties:false};
 const compSchema={type:"object",properties:{
  title:{type:"string"},style:{type:"string"},key:{type:"string"},bpm:{type:"integer"},bars:{type:"integer"},
  meter:{type:"array",items:{type:"integer"}},loopBars:{type:"integer"},swing:{type:"number"},
@@ -28,7 +29,8 @@ const prompt=[
 "When the user asks to compose, return a complete musical arrangement. For follow-up edits, preserve the prior arrangement unless the request changes it, and return the revised full composition, not a partial patch.",
 "If the user only asks a question, respond in reply and set composition=null (the browser keeps the earlier music).",
 "Composition rules: key is a standard musical tonic like C, G, F#, Bb; bpm integer 5–300; bars 1–32; meter [numerator,denominator] numerator 2–12, denominator 4/8/16; loopBars 1–bars and divides bars exactly; swing 0.5 straight to 0.75 swung.",
-"Track ids: drums,bass,piano,guitar,organ,strings. Do not assign channels or instruments in output; client safely maps tracks to the RD-2000 receive channels.",
+"Track ids: drums,bass,piano,guitar,organ,strings,brass,sax,flute,synth,pad,mallet,lead. Include a meaningful \"tone\" field on every track specifying the requested instrument or native RD-2000 Tone name (e.g. Alto Sax, Concert Grand, Acoustic Bass, Nylon Guitar, Trumpet, Hammond Organ, Marimba). Client resolves that exact instrument against previously indexed user Programs first, then its native Tone List, finally GM only if no equivalent. Never choose GM yourself.",
+"Do not assign channels in output; client safely maps track IDs to Roland receive parts. Write note events suitable for the requested instrument, with reasonable ranges and articulations.",
 "Events use beat positions starting from zero within the loopBars*meter[0] phrase; duration positive, <=2 measures, pitch 0–127, velocity 1–127; no note outside phrase.",
 "Use GM percussion note numbers on drums (36 kick, 38 snare, 42 closed hat, 46 open hat, 51 ride, 49 crash, 37 rim). For music, make human, recognizable, playable patterns with syncopation, accents and appropriate subdivisions.",
 "For 12-bar blues, prefer loopBars=12 so chord movements I-IV-V are genuine. For short drum grooves, prefer loopBars=1 or 2.",
