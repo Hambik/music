@@ -13,10 +13,10 @@ const trackSchema={type:"object",properties:{
  events:{type:"array",items:eventSchema,description:"Up to 160 notes in this repeating phrase; fewer for clarity. For drum rhythm GM note 36=kick, 38=snare, 42=closed hat, 46=open hat, 51=ride."}
 },required:["id","events"],additionalProperties:false};
 const compSchema={type:"object",properties:{
- title:{type:"string"},style:{type:"string"},bpm:{type:"integer"},bars:{type:"integer"},
+ title:{type:"string"},style:{type:"string"},key:{type:"string"},bpm:{type:"integer"},bars:{type:"integer"},
  meter:{type:"array",items:{type:"integer"}},loopBars:{type:"integer"},swing:{type:"number"},
  tracks:{type:"array",items:trackSchema}
-},required:["title","style","bpm","bars","meter","loopBars","swing","tracks"],additionalProperties:false};
+},required:["title","style","key","bpm","bars","meter","loopBars","swing","tracks"],additionalProperties:false};
 const responseSchema={type:"object",properties:{
  reply:{type:"string",description:"Short natural response describing the musical choice; do not claim playback began."},
  composition:{anyOf:[compSchema,{type:"null"}]}
@@ -27,7 +27,7 @@ const prompt=[
 "The client handles MIDI playback after an explicit Play gesture. Always refer to RD-2000 as the sound source.",
 "When the user asks to compose, return a complete musical arrangement. For follow-up edits, preserve the prior arrangement unless the request changes it, and return the revised full composition, not a partial patch.",
 "If the user only asks a question, respond in reply and set composition=null (the browser keeps the earlier music).",
-"Composition rules: bpm integer 5–300; bars 1–32; meter [numerator,denominator] numerator 2–12, denominator 4/8/16; loopBars 1–bars and divides bars exactly; swing 0.5 straight to 0.75 swung.",
+"Composition rules: key is a standard musical tonic like C, G, F#, Bb; bpm integer 5–300; bars 1–32; meter [numerator,denominator] numerator 2–12, denominator 4/8/16; loopBars 1–bars and divides bars exactly; swing 0.5 straight to 0.75 swung.",
 "Track ids: drums,bass,piano,guitar,organ,strings. Do not assign channels or instruments in output; client safely maps tracks to the RD-2000 receive channels.",
 "Events use beat positions starting from zero within the loopBars*meter[0] phrase; duration positive, <=2 measures, pitch 0–127, velocity 1–127; no note outside phrase.",
 "Use GM percussion note numbers on drums (36 kick, 38 snare, 42 closed hat, 46 open hat, 51 ride, 49 crash, 37 rim). For music, make human, recognizable, playable patterns with syncopation, accents and appropriate subdivisions.",
