@@ -1,0 +1,11 @@
+name = "rd2000-ai-composer"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://hambik.github.io"
+OPENAI_MODEL = "gpt-5.5"
+
+# Set secrets with these commands, never in this file:
+#   npx wrangler secret put OPENAI_API_KEY
+#   npx wrangler secret put APP_ACCESS_TOKEN
