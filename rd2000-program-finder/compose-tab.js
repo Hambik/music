@@ -524,6 +524,121 @@ function install(raw){
  toneOverrides={};confirmedPatchSetup="";
  persist();displayComposition();
 }
+// Offline edits are intentionally explicit: never tell the user a revision was
+// applied when our rule-based composer cannot understand the instruction.
+function offlineRevise(command){
+ if(!composition)return null;
+ const t=command.toLowerCase().trim(),c=JSON.parse(JSON.stringify(composition));
+ let changed=false;const updates=[];
+ const beatWord=s=>({one:1,first:1,two:2,second:2,three:3,third:3,four:4,fourth:4,five:5,six:6}[s]||Number(s));
+ const bpm=t.match(/\b(\d{2,3})\s*(?:bpm|beats per minute)\b/)||
+    t.match(/\b(?:tempo\s*(?:to|at|is)?|set (?:the )?tempo to)\s+(\d{2,3})\b/);
+ if(bpm&&/\b(?:bpm|tempo|speed|slow|fast|at)\b/.test(t)){
+  const next=clamp(Number(bpm[1]),5,300);
+  if(next!==c.bpm){c.bpm=next;updates.push("tempo to "+next+" BPM");changed=true}
+ }else if(/\b(slower|slow it down|slow down|faster|speed up|speed it up)\b/.test(t)){
+  const m=t.match(/(?:by\s+)(\d{1,3})\s*(?:bpm)?/);
+  const delta=m?clamp(Number(m[1]),1,100):10;
+  const next=clamp(c.bpm+(/slower|slow/.test(t)?-delta:delta),5,300);
+  if(next!==c.bpm){c.bpm=next;updates.push("tempo to "+next+" BPM");changed=true}
+ }
+ if(/\b(more swing|more shuffle|swingier|swing it|make it swing|less swing|straighten|straight rhythm|straight beat|no swing)\b/.test(t)){
+  const next=/less swing|straight|no swing/.test(t)?0.5:0.67;
+  if(c.swing!==next){c.swing=next;updates.push(next===0.5?"straight timing":"a stronger swing feel");changed=true}
+ }
+ const keyMatch=t.match(/\b(?:key\s*(?:to|of|in)?|transpose\s+to|move to key)\s+([a-g])(#|b)?\b/);
+ if(keyMatch){
+  const newKey=(keyMatch[1]+(keyMatch[2]||"")).toUpperCase();
+  const oldSemitone=keys[c.key]??0,nextSemitone=keys[newKey]??oldSemitone;
+  const delta=((nextSemitone-oldSemitone+18)%12)-6;
+  for(const tr of c.tracks)if(tr.id!=="drums")for(const event of tr.events)
+   event.note=clamp(event.note+delta,0,127);
+  c.key=newKey;updates.push("key to "+newKey);changed=true;
+ }
+ const removing=/\b(remove|mute|without|drop|delete|no)\s+(?:the\s+)?(drums?|bass|piano|guitar|organ|strings?|sax(?:ophone)?|trumpet|flute|synth|pad)\b/g;
+ let match;
+ const family={drum:"drums",drums:"drums",string:"strings",saxophone:"sax",trumpet:"brass"};
+ while((match=removing.exec(t))){
+  const id=family[match[2]]||match[2];const idx=c.tracks.findIndex(tr=>tr.id===id);
+  if(idx>=0&&c.tracks.length>1){c.tracks.splice(idx,1);updates.push("removed "+id);changed=true}
+ }
+ const adding=/\b(add|include|bring in|unmute)\s+(?:a\s+|an\s+|the\s+)?(drums?|bass|piano|guitar|organ|strings?|sax(?:ophone)?|trumpet|flute|synth|pad)\b/g;
+ while((match=adding.exec(t))){
+  const id=family[match[2]]||match[2];if(!PARTS.includes(id)||c.tracks.some(tr=>tr.id===id))continue;
+  if(c.tracks.length>=8)continue;
+  const donor=offlineBuild("make a "+c.bars+" bar "+c.meter.join("/")+" "+c.style+
+    " at "+c.bpm+" bpm with "+id);
+  const source=donor.tracks.find(tr=>tr.id===id);
+  if(source){
+   source.events=source.events.filter(x=>x.beat<c.loopBars*c.meter[0]);
+   source.channel=channelsDefault[id];c.tracks.push(source);
+   updates.push("added "+id);changed=true;
+  }
+ }
+ const drums=c.tracks.find(tr=>tr.id==="drums");
+ if(drums){
+  const snareBeat=t.match(/\b(?:snare|rimshot|rim)\s+(?:on\s+)?(?:beat\s+)?(one|two|three|four|first|second|third|fourth|[1-9])\b/);
+  if(snareBeat){
+   const beat=beatWord(snareBeat[1])-1;
+   if(beat>=0&&beat<c.meter[0]){
+    const existing=drums.events.filter(ev=>ev.note===38||ev.note===37);
+    const isRim=/rim/.test(t),note=isRim?37:38;
+    const bars=c.loopBars;
+    drums.events=drums.events.filter(ev=>ev.note!==38&&ev.note!==37);
+    for(let i=0;i<bars;i++)drums.events.push({beat:i*c.meter[0]+beat,note,duration:0.16,velocity:100});
+    updates.push((isRim?"rim":"snare")+" on beat "+(beat+1));
+    changed=true;
+   }
+  }
+  if(/\b(?:four on the floor|kick on every beat|kick every beat)\b/.test(t)){
+   drums.events=drums.events.filter(e=>e.note!==36);
+   for(let i=0;i<c.loopBars*c.meter[0];i++)drums.events.push({beat:i,note:36,duration:0.14,velocity:102});
+   updates.push("kick on every beat");changed=true;
+  }
+  const stronger=t.match(/\b(?:make (?:the )?|more |louder |stronger |boost (?:the )?)(snare|kick|hats?|hi.hat|ride)\b|\b(snare|kick|hats?|hi.hat|ride)\s+(?:louder|stronger|harder|more prominent)\b/);
+  const softer=t.match(/\b(?:softer|quieter|reduce|less loud)\s+(?:the )?(snare|kick|hats?|hi.hat|ride)\b|\b(snare|kick|hats?|hi.hat|ride)\s+(?:softer|quieter)\b/);
+  if(stronger||softer){
+   const instrument=(stronger||softer)[1]||(stronger||softer)[2];
+   const target=instrument==="snare"?[38,37]:instrument==="kick"?[36]:
+     /ride/.test(instrument)?[51,59]:[42,44,46];
+   const delta=stronger?18:-18;
+   for(const note of drums.events)if(target.includes(note.note))note.velocity=clamp(note.velocity+delta,1,127);
+   updates.push(instrument+" "+(stronger?"louder":"softer"));changed=true;
+  }
+  if(/\b(?:different|new|change|vary|variation|alternate|busier|more active)\s+(?:the\s+)?(?:drum|beat|rhythm|kick|groove)|\b(?:more active|busier)\s+(?:drums|kick|rhythm|groove)\b/.test(t)){
+   let count=0;
+   for(let bar=0;bar<c.loopBars;bar++){
+    const start=bar*c.meter[0],extra=start+(bar%2===0?1.5:2.5);
+    if(extra<start+c.meter[0]&&!drums.events.some(e=>e.note===36&&Math.abs(e.beat-extra)<0.01)){
+     drums.events.push({beat:extra,note:36,duration:0.14,velocity:82});count++;
+    }
+   }
+   if(count){updates.push("a syncopated kick variation");changed=true}
+  }
+ }
+ if(/\b(?:stronger|louder|softer|quieter)\s+(?:the\s+)?(?:whole|overall|everything|all instruments|entire)\b/.test(t)){
+  const delta=/softer|quieter/.test(t)?-12:12;
+  for(const tr of c.tracks)for(const e of tr.events)e.velocity=clamp(e.velocity+delta,1,127);
+  updates.push("overall MIDI velocities "+(delta>0?"raised":"lowered"));changed=true;
+ }
+ if(!changed)return null;
+ c.title=(c.title||"Arrangement").replace(/\s*·\s*\d+\s*BPM.*$/,"")+" · "+c.bpm+" BPM";
+ return {composition:normalize(c),reply:"Updated the current MIDI arrangement: "+updates.join(", ")+". Press Play to hear the changes on your RD-2000."};
+}
+const START_OVER=/^(?:start (?:over|again)|new (?:piece|song|composition|arrangement)|clear (?:the )?(?:song|composition|arrangement)|reset (?:the )?(?:composer|song)|forget (?:that|the last))\s*[.!?]?$/i;
+function clearComposition(){
+ composition=null;toneOverrides={};confirmedPatchSetup="";
+ chat=[];$("messages").textContent="";
+ $("preview").hidden=true;
+ persist();showError("");
+ line("assistant","New piece ready. Describe the music you want to create, or dictate a new request using the iPhone keyboard microphone.");
+}
+function freshRequest(text){
+ return /\b(from scratch|start (?:from scratch|over)|completely new|brand.new|new (?:piece|composition|song|arrangement)|different (?:piece|song|composition))\b/i.test(text)||
+  /^(?:make|create|compose|generate|write|build|give me)\s+(?:a|an|the|some)\s+/i.test(text)&&
+    !/\b(it|this|that|previous|same|existing)\b/i.test(text);
+}
+
 async function handleCommand(text){
  const trimmed=text.trim();
  if(!trimmed||requesting)return;
@@ -536,6 +651,9 @@ async function handleCommand(text){
   if(running)line("assistant","Already playing; tap Stop before starting again.");
   else{await playPlayback();line("assistant",running?"Playing on the RD-2000 now.":"Playback couldn't start; see the message above.");}
   return;
+ }
+ if(START_OVER.test(trimmed)){
+  await stopPlayback();clearComposition();return;
  }
  if(running)await stopPlayback();
  requesting=true;$("send").disabled=true;
@@ -554,7 +672,14 @@ async function handleCommand(text){
     result=raw;
    }finally{clearTimeout(timeout)}
   }else{
-   result={composition:offlineBuild(trimmed),reply:"Created an offline MIDI arrangement. Press Play to hear your RD-2000's own sounds. For free-form AI composition and revisions, connect the secure OpenAI endpoint in Settings."};
+   if(composition&&!freshRequest(trimmed)){
+    result=offlineRevise(trimmed);
+    if(!result){
+     result={composition:null,reply:"I couldn't identify a supported offline change, so I kept your existing MIDI unchanged. Try commands such as “snare on beat four”, “make the kick stronger”, “add bass”, “remove guitar”, “change tempo to 110 BPM”, or start a new piece. More complex musical revisions require connecting the AI backend."};
+    }
+   }else{
+    result={composition:offlineBuild(trimmed),reply:"Created a fresh offline MIDI composition. Press Play to hear your RD-2000. You can revise tempo, swing, drum accents, instruments and key in follow-up messages; free-form AI composition requires the secure backend."};
+   }
   }
   if(result.composition)install(result.composition);
   line("assistant",result.reply||"Ready. Use Play to audition it through the RD-2000.");
@@ -710,6 +835,9 @@ function init(){
  $("accessToken").value=secret;
  showComposerMode();micUI();displayComposition();playingUI();
  $("send").onclick=()=>handleCommand($("input").value);
+ $("newPiece").onclick=async()=>{await stopPlayback();clearComposition();$("input").focus()};
+ $("editTempo").onclick=()=>handleCommand("make it 110 BPM");
+ $("editSnare").onclick=()=>handleCommand("snare on beat four");
  $("input").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();handleCommand($("input").value)}};
  $("play").onclick=playPlayback;$("stop").onclick=stopPlayback;
  $("exportMidi").onclick=exportMidi;
