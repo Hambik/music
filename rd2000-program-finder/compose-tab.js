@@ -632,7 +632,7 @@ function offlineRevise(command){
  c.title=(c.title||"Arrangement").replace(/\s*·\s*\d+\s*BPM.*$/,"")+" · "+c.bpm+" BPM";
  return {composition:normalize(c),reply:"Updated the current MIDI arrangement: "+updates.join(", ")+". Press Play to hear the changes on your RD-2000."};
 }
-const START_OVER=/^(?:start (?:over|again)|new (?:piece|song|composition|arrangement)|clear (?:the )?(?:song|composition|arrangement)|reset (?:the )?(?:composer|song)|forget (?:that|the last))\s*[.!?]?$/i;
+const START_OVER=/^(?:start (?:over|again|from scratch|anew)|recreate from scratch|redo from scratch|new (?:piece|song|composition|arrangement)|clear (?:the )?(?:song|composition|arrangement)|reset (?:the )?(?:composer|song)|forget (?:that|the last))\s*[.!?]?$/i;
 function clearComposition(){
  composition=null;toneOverrides={};stagedTone=null;confirmedPatchSetup="";
  chat=[];$("messages").textContent="";
