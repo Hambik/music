@@ -121,8 +121,11 @@ function parseLocal(text){
  const specific=[["brass",/\b(trumpet|trombone|tuba|brass|french horn)\b/],["sax",/\b(sax|saxophone)\b/],["flute",/\b(flute|recorder)\b/],["synth",/\b(synth|synthesizer)\b/],["pad",/\b(pad|choir)\b/],["mallet",/\b(marimba|vibraphone|xylophone|glockenspiel|mallet)\b/]];
  const wanted=specific.filter(x=>x[1].test(t)).map(x=>x[0]);
  if(wanted.length){
-  if(!/\b(drums|bass|piano|guitar|organ|strings)\b/.test(t)&&!old)ids=[];
-  ids=[...new Set(ids.concat(wanted))].slice(0,8);
+  if(/\bsolo\b/.test(t))ids=wanted.slice();
+  else{
+   if(!/\b(drums|bass|piano|guitar|organ|strings)\b/.test(t))ids=[];
+   ids=[...new Set(ids.concat(wanted))].slice(0,8);
+  }
  }
  if(!ids.length)ids=["drums"];
  return {bpm,bars,meter,style,swing,ids,key};
@@ -169,7 +172,18 @@ function offlineBuild(text){
    }
   }
  }
- const tracks=ids.map(id=>({id,events:notesFor[id],channel:channelsDefault[id],program:gmPrograms[id]}));
+ const tracks=ids.map(id=>{
+  const explicit={brass:/(trombone|trumpet|french horn|tuba)/,sax:/(soprano sax|alto sax|tenor sax|baritone sax|saxophone)/,
+   flute:/(piccolo|flute|recorder)/,guitar:/(nylon guitar|classical guitar|electric guitar|acoustic guitar|steel guitar)/,
+   bass:/(upright bass|acoustic bass|fretless bass|electric bass|synth bass)/,
+   piano:/(concert grand|upright piano|grand piano|electric piano)/,
+   organ:/(hammond|tonewheel|church organ|pipe organ)/,
+   strings:/(violin|viola|cello|string orchestra)/,
+   mallet:/(marimba|vibraphone|glockenspiel|xylophone)/,
+   synth:/(analog synth|synth lead)/,pad:/(string pad|choir pad)/};
+  const tone=explicit[id]?.exec(t)?.[0]||id;
+  return {id,tone,events:notesFor[id],channel:channelsDefault[id],program:gmPrograms[id]};
+ });
  const title=(style==="blues"?bars+"-Bar Blues":style[0].toUpperCase()+style.slice(1)+" Groove")+" · "+bpm+" BPM";
  return normalize({title,bpm,meter,bars,loopBars:bars,style,key,swing,tracks});
 }
