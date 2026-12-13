@@ -132,6 +132,7 @@ function parseLocal(text){
 }
 const keys={C:0,"C#":1,DB:1,D:2,"D#":3,EB:3,E:4,F:5,"F#":6,GB:6,G:7,"G#":8,AB:8,A:9,"A#":10,BB:10,B:11};
 function offlineBuild(text){
+ const requestedText=text.toLowerCase();
  const opt=parseLocal(text),{bpm,bars,meter,style,swing,ids,key}=opt;
  const stepPerBar=meter[0],root=48+(keys[key]??0);
  const is6=meter[1]===8&&meter[0]===6;
@@ -181,7 +182,7 @@ function offlineBuild(text){
    strings:/(violin|viola|cello|string orchestra)/,
    mallet:/(marimba|vibraphone|glockenspiel|xylophone)/,
    synth:/(analog synth|synth lead)/,pad:/(string pad|choir pad)/};
-  const tone=explicit[id]?.exec(t)?.[0]||id;
+  const tone=explicit[id]?.exec(requestedText)?.[0]||id;
   return {id,tone,events:notesFor[id],channel:channelsDefault[id],program:gmPrograms[id]};
  });
  const title=(style==="blues"?bars+"-Bar Blues":style[0].toUpperCase()+style.slice(1)+" Groove")+" · "+bpm+" BPM";
