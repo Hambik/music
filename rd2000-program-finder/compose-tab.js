@@ -900,6 +900,31 @@ function init(){
  if(!bridge)showError("MIDI bridge unavailable. Reload the controller.");
 }
 window.RD2000ComposerAPI=Object.freeze({
+ chooseTone(tone){
+  if(!tone||!Number.isInteger(tone.msb)||!Number.isInteger(tone.lsb)||!Number.isInteger(tone.pc))return false;
+  const family=tone.family||"piano",requested=tone.name||family;
+  if(!composition){
+   $("input").value="Create a 4 bar melody with "+requested;
+   line("assistant","Tone "+requested+" selected from the Roland library. Compose a part using the prefilled prompt, then press Play to audition it.");
+   return true;
+  }
+  const target=composition.tracks.find(t=>t.id===family||
+    (family==="sax"&&t.id==="sax")||
+    (family==="brass"&&t.id==="brass")||
+    (family==="pad"&&t.id==="pad"))||
+    composition.tracks.find(t=>t.id!=="drums");
+  if(!target){
+   $("input").value="Add a "+family+" instrument using "+requested;
+   line("assistant","Choose this Tone by adding a melodic part. The prompt is ready in the composer.");
+   return true;
+  }
+  target.tone=requested;
+  toneOverrides[target.id]="native:"+tone.msb+":"+tone.lsb+":"+tone.pc;
+  confirmedPatchSetup="";
+  persist();displayComposition();
+  line("assistant","Selected Roland Tone "+requested+" for the "+target.id+" MIDI part. Press Play to send its native bank; the RD-2000 makes the sound.");
+  return true;
+ },
  activate(){playingUI()},
  async deactivate(){
   // Leaving Compose must never submit an unfinished voice recording.
