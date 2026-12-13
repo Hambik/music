@@ -6,7 +6,7 @@ const STORE="rd2000_composer_v1", URL_KEY="rd2000_composer_endpoint_v1";
 const PARTS=["drums","bass","piano","guitar","organ","strings","brass","sax","flute","synth","pad","mallet","lead"];
 const channelsDefault={drums:10,bass:2,piano:1,guitar:3,organ:4,strings:5,brass:6,sax:7,flute:8,synth:9,pad:11,mallet:12,lead:13};
 const gmPrograms={piano:0,bass:32,guitar:25,organ:19,strings:48,drums:0,brass:56,sax:65,flute:73,synth:80,pad:88,mallet:11,lead:80};
-const native=window.RD2000NativeSounds;let toneOverrides={},confirmedPatchSetup="";
+const native=window.RD2000NativeSounds;let toneOverrides={},confirmedPatchSetup="",stagedTone=null;
 let composition=null,chat=[],requesting=false,running=null,stopPromise=null,io=Promise.resolve();
 let speech=null,micStream=null,recorder=null,chunks=[],listening=false,endpoint="",secret="",browserSpeechBlocked=false,recordingBlocked=false,dictationHint="";
 let scroller=null;
@@ -522,6 +522,14 @@ function exportMidi(){
 function install(raw){
  composition=normalize(raw);
  toneOverrides={};confirmedPatchSetup="";
+ if(stagedTone){
+  const target=composition.tracks.find(t=>t.id===stagedTone.family);
+  if(target){
+   target.tone=stagedTone.tone.name;
+   toneOverrides[target.id]="native:"+[stagedTone.tone.msb,stagedTone.tone.lsb,stagedTone.tone.pc].join(":");
+   stagedTone=null;
+  }
+ }
  persist();displayComposition();
 }
 // Offline edits are intentionally explicit: never tell the user a revision was
@@ -627,7 +635,7 @@ function offlineRevise(command){
 }
 const START_OVER=/^(?:start (?:over|again)|new (?:piece|song|composition|arrangement)|clear (?:the )?(?:song|composition|arrangement)|reset (?:the )?(?:composer|song)|forget (?:that|the last))\s*[.!?]?$/i;
 function clearComposition(){
- composition=null;toneOverrides={};confirmedPatchSetup="";
+ composition=null;toneOverrides={};stagedTone=null;confirmedPatchSetup="";
  chat=[];$("messages").textContent="";
  $("preview").hidden=true;
  persist();showError("");
@@ -902,20 +910,18 @@ function init(){
 window.RD2000ComposerAPI=Object.freeze({
  chooseTone(tone){
   if(!tone||!Number.isInteger(tone.msb)||!Number.isInteger(tone.lsb)||!Number.isInteger(tone.pc))return false;
-  const family=tone.family||"piano",requested=tone.name||family;
+  const family=tone.family&&PARTS.includes(tone.family)?tone.family:"piano",requested=tone.name||family;
   if(!composition){
-   $("input").value="Create a 4 bar melody with "+requested;
-   line("assistant","Tone "+requested+" selected from the Roland library. Compose a part using the prefilled prompt, then press Play to audition it.");
+   stagedTone={tone,family};
+   $("input").value="Create a 4 bar melody with "+family+" using "+requested;
+   line("assistant","Selected native Roland Tone "+requested+". The new-piece prompt is ready; tap Send to compose its part.");
    return true;
   }
-  const target=composition.tracks.find(t=>t.id===family||
-    (family==="sax"&&t.id==="sax")||
-    (family==="brass"&&t.id==="brass")||
-    (family==="pad"&&t.id==="pad"))||
-    composition.tracks.find(t=>t.id!=="drums");
+  const target=composition.tracks.find(t=>t.id===family);
   if(!target){
-   $("input").value="Add a "+family+" instrument using "+requested;
-   line("assistant","Choose this Tone by adding a melodic part. The prompt is ready in the composer.");
+   stagedTone={tone,family};
+   $("input").value="Add "+family+" to this piece";
+   line("assistant","To use "+requested+", add a "+family+" part. The revision prompt is ready; tap Send.");
    return true;
   }
   target.tone=requested;
