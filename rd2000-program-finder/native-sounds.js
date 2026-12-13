@@ -88,7 +88,8 @@ function safeSet(arr){
   if(!validTone(t))continue;
   byCode.set([t.msb,t.lsb,t.pc].join(":"),{
    name:t.name.trim(),msb:t.msb,lsb:t.lsb,pc:t.pc,
-   family:t.family&&t.family!=="other"?t.family:(byCode.get([t.msb,t.lsb,t.pc].join(":"))?.family||familyOf(t.name)),source:"roland-list"
+   family:t.family&&t.family!=="other"?t.family:(byCode.get([t.msb,t.lsb,t.pc].join(":"))?.family||familyOf(t.name)),
+   code:String(t.code||byCode.get([t.msb,t.lsb,t.pc].join(":"))?.code||""),source:"roland-list"
   });
  }
  tones=[...byCode.values()];
@@ -198,7 +199,7 @@ async function indexPdf(file){
    }
   }
  }
- if(found.length<250)throw Error("Only "+found.length+" tones were extracted. This PDF may not be the official RD-2000 Sound List; try .txt or .json.");
+ if(found.length<750)throw Error("Only "+found.length+" Tones could be parsed. This does not look like a complete original RD-2000 Sound List. Try downloading the official PDF again or use extracted .txt/.json.");
  return safeSet(found);
 }
 async function importFile(file){
