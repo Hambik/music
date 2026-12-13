@@ -65,7 +65,7 @@ function normalize(raw){
  });
  if(tracks.reduce((n,t)=>n+t.events.length,0)*bars/loopBars>6000)throw Error("Arrangement is too large to send safely over Bluetooth.");
  return {title:String(raw.title||"New composition").slice(0,75),bpm,bars,meter,loopBars,
-  style:String(raw.style||"custom").slice(0,40),swing:clamp(Number(raw.swing)||0.5,0.5,0.75),tracks};
+  style:String(raw.style||"custom").slice(0,40),key:String(raw.key||"C").slice(0,2),swing:clamp(Number(raw.swing)||0.5,0.5,0.75),tracks};
 }
 function displayComposition(){
  const c=composition;
@@ -158,9 +158,7 @@ function offlineBuild(text){
  }
  const tracks=ids.map(id=>({id,events:notesFor[id],channel:channelsDefault[id],program:gmPrograms[id]}));
  const title=(style==="blues"?"12-Bar Blues":style[0].toUpperCase()+style.slice(1)+" Groove")+" · "+bpm+" BPM";
- const comp=normalize({title,bpm,meter,bars,loopBars:bars,style,swing,tracks});
- comp.key=key;
- return comp;
+ return normalize({title,bpm,meter,bars,loopBars:bars,style,key,swing,tracks});
 }
 function beatsInBar(c){return c.meter[0]}
 function beatMs(c){return (60000/c.bpm)*(4/c.meter[1])}
@@ -467,15 +465,26 @@ function init(){
  for(const [id,txt] of [["example1","Make a 12-bar blues in 4/4 at 95 BPM"],["example2","Create a shuffle drum beat at 105 BPM"],["example3","Add piano and bass to the groove"]]){
   $(id).onclick=()=>handleCommand(txt);
  }
+ let savedChannels={};
+ try{savedChannels=JSON.parse(localStorage.getItem("rd2000_compose_channels_v1")||"{}")||{}}catch(e){}
  for(const part of PARTS){
   const field=$("channel-"+part);
-  if(field){
-   field.value=String(channelsDefault[part]);
-   field.addEventListener("change",()=>{
-    if(!composition)return;
-    try{composition=normalize({...composition,tracks:composition.tracks});displayComposition();persist()}catch(e){showError(e.message)}
-   });
+  if(!field)continue;
+  field.textContent="";
+  for(let channel=1;channel<=15;channel++){
+   const option=document.createElement("option");
+   option.value=String(channel);option.textContent="Ch "+channel;
+   field.appendChild(option);
   }
+  const chosen=Number(savedChannels[part]);
+  field.value=String(Number.isInteger(chosen)&&chosen>=1&&chosen<=15?chosen:channelsDefault[part]);
+  field.addEventListener("change",()=>{
+   try{localStorage.setItem("rd2000_compose_channels_v1",JSON.stringify(selectedChannels()))}catch(e){}
+   if(composition){
+    try{composition=normalize({...composition,tracks:composition.tracks});displayComposition();persist()}
+    catch(e){showError(e.message)}
+   }
+  });
  }
  if(bridge)bridge.subscribeConnection(on=>{
   if(!on&&running)stopPlayback();
