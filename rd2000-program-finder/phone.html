@@ -168,16 +168,74 @@ details.summary-note summary{cursor:pointer}
 <div class="connectionActions"><button id="connectionCheck" class="connectionCheck" aria-label="Check Bluetooth connection or reconnect"><span id="dot" class="statusDot"></span><span id="connectedLabel">Checking…</span></button><button id="reloadPage" class="reloadButton" title="Reload controller">↻ Reload</button></div>
 </header>
 <nav class="mainTabs" role="tablist" aria-label="RD-2000 functions">
- <button id="tabPrograms" role="tab" type="button" aria-controls="programPane" aria-selected="true" tabindex="0">Programs</button>
+ <button id="tabSounds" role="tab" type="button" aria-controls="soundsPane" aria-selected="true" tabindex="0">Sounds</button>
  <button id="tabRhythms" role="tab" type="button" aria-controls="rhythmPane" aria-selected="false" tabindex="-1">Rhythms</button>
  <button id="tabCompose" role="tab" type="button" aria-controls="composePane" aria-selected="false" tabindex="-1">Compose with AI</button>
- <button id="tabTones" role="tab" type="button" aria-controls="tonePane" aria-selected="false" tabindex="-1">Tones</button>
 </nav>
 <section class="panel" id="bluetoothPanel" aria-label="Shared Bluetooth connection">
 <div class="row" id="connectionFallback"><button id="pair" hidden>Pair MD-BT01</button><button id="scanAll" hidden>Find adapter</button></div>
 <div id="connection" role="status" aria-live="polite" class="connectionStatus">Looking for a previously authorized MD-BT01…</div>
 </section>
-<div id="programPane" role="tabpanel" aria-labelledby="tabPrograms">
+
+<div id="soundsPane" role="tabpanel" aria-labelledby="tabSounds">
+<section class="panel" aria-label="Search Programs and Roland Tones" style="margin-top:11px">
+ <div class="top"><div><h2 style="font-size:20px;margin:0">Sounds</h2><p class="sub">Your Programs and the RD-2000 native Tone library, together.</p></div>
+ <button type="button" id="so-refresh" style="font-size:12px;padding:8px 10px;min-height:36px">↻ Refresh index</button></div>
+ <div class="so-filters" role="group" aria-label="Show Sounds">
+  <button id="so-filterBoth" aria-pressed="true" type="button">Both</button>
+  <button id="so-filterProgram" aria-pressed="false" type="button">Programs</button>
+  <button id="so-filterTone" aria-pressed="false" type="button">Tones</button>
+ </div>
+ <div class="search" style="margin:11px 0">
+  <span aria-hidden="true">⌕</span>
+  <input id="so-query" type="search" placeholder="Search names, notes, tags or numbers…" aria-label="Search Sounds" autocomplete="off" spellcheck="false">
+  <button id="so-clear" aria-label="Clear Sound search">×</button>
+ </div>
+ <div class="so-filterRow">
+  <select id="so-category" aria-label="Sound category"><option value="">All categories</option></select>
+  <label><input id="so-favoritesOnly" type="checkbox"> Favorites only</label>
+ </div>
+ <div id="so-pendingHolder"></div>
+ <p id="so-count" class="sub" style="margin:12px 0 6px">Loading Sounds…</p>
+ <p id="so-status" role="status" aria-live="polite" hidden></p>
+ <div id="so-toneChannelHolder" class="so-toneChannel"></div>
+ <p id="so-toneCoverage" class="sub"></p>
+</section>
+
+<section class="so-group" id="so-programSection" aria-label="Programs">
+ <div class="so-groupTitle"><h2>Programs</h2><span id="so-programCount" class="sub"></span></div>
+ <p class="sub so-empty" hidden>No Programs match the current filters.</p>
+ <div id="so-programList" class="so-list"></div>
+ <button id="so-programMore" type="button" class="so-more" hidden>Show more Programs</button>
+</section>
+
+<section class="so-group" id="so-toneSection" aria-label="Tones">
+ <div class="so-groupTitle"><h2>Tones</h2><span id="so-toneCount" class="sub"></span></div>
+ <p class="sub so-empty" hidden>No Tones match the current filters.</p>
+ <div id="so-toneList" class="so-list"></div>
+ <button id="so-toneMore" type="button" class="so-more" hidden>Show more Tones</button>
+</section>
+
+<details class="panel so-toolPanel" id="so-programTools">
+ <summary>Program tools · Sync names, import, export, WRITE</summary>
+ <div id="so-programAdvanced" style="margin-top:10px">
+  <p class="sub">Program names are cached from the keyboard. Renaming requires sending the name and verifying the physical RD-2000 WRITE operation.</p>
+  <div class="row" style="margin:11px 0"><a href="./sync.html" class="so-link">Sync Program names</a>
+   <button id="so-export" type="button">Export JSON</button>
+   <button id="so-import" type="button">Import JSON</button>
+   <button id="so-reset" type="button">Clear my labels</button>
+  </div>
+ </div>
+</details>
+<details class="panel so-toolPanel" id="so-toneTools">
+ <summary>Tone tools · Factory index & MIDI selection</summary>
+ <p class="sub" style="margin:11px 0">The Tone index and phone-only tags are searchable offline. Import Roland's factory Sound List to browse all installed original RD-2000 Tones.</p>
+ <div id="so-toneAdvanced"></div>
+</details>
+<p class="sub" style="margin:16px 2px">Sounds are stored in this browser. Programs retain their editable names and the keyboard WRITE workflow; factory Tone names are fixed, but you can add categories, tags, notes and favorites on your phone.</p>
+</div>
+
+<div id="programPane" hidden aria-label="Existing Program MIDI/editor controls">
 <div class="row" id="programChannelRow" style="margin:12px 2px 0"><label for="channel" style="font-size:12px">Program Control Channel</label><select id="channel" aria-label="MIDI channel"></select></div>
 <section class="panel" style="background:#10283a;border-color:#356c87"><div class="top"><div><strong>Import your real Program names</strong><div class="sub">Read names from the RD-2000 over Bluetooth, or import an RDS backup.</div></div><a href="./sync.html" style="font-weight:750;white-space:nowrap">Sync names ›</a></div></section>
 <section class="pending" id="pendingBox" hidden aria-live="polite"><strong>Program rename awaiting WRITE verification</strong><p id="pendingText"></p><div class="row"><button class="primary" id="resumePending">I pressed WRITE · verify saved name</button><button class="primary" id="retryPending" hidden>Resend name</button><button id="reopenPending">View rename</button><button id="discardPending">Dismiss pending rename</button></div></section>
@@ -252,7 +310,7 @@ details.summary-note summary{cursor:pointer}
 </div>
 
 
-<div id="tonePane" role="tabpanel" aria-labelledby="tabTones" hidden>
+<div id="tonePane" hidden aria-label="Existing Tone index controls">
 <section class="panel" aria-label="Native Roland RD-2000 Tone library">
  <div class="top"><div><h2 style="font-size:21px;margin:0 0 4px">Roland Tone Library</h2>
  <p class="sub">Browse and search individual RD-2000 sounds, not whole Programs.</p></div>
@@ -365,9 +423,23 @@ details.summary-note summary{cursor:pointer}
 </div>
 <footer class="sub" style="margin-top:20px">RD-2000 Program Finder · BLE MIDI test · <a href="https://github.com/Hambik/music/tree/main/rd2000-program-finder">Source on GitHub</a></footer>
 </main>
+
+<div class="modal" id="so-toneEditor"><div class="dialog" role="dialog" aria-modal="true" aria-label="Edit Tone phone metadata">
+ <div class="eyebrow">NATIVE ROLAND TONE</div>
+ <h2 id="so-factoryName" style="margin:7px 0">Tone name</h2>
+ <p id="so-factoryBank" class="sub"></p>
+ <p class="sub" style="margin:10px 0">Factory Tone names cannot be renamed or saved from this screen. Tags, categories and notes are saved only on this phone.</p>
+ <div class="field"><label for="so-toneCategory">Category</label><select id="so-toneCategory" style="padding:10px;background:#0d1729;border:1px solid #405875"></select></div>
+ <div class="field"><label for="so-toneTags">Search tags</label><input id="so-toneTags" maxlength="500" autocomplete="off" placeholder="Warm, ballad, solo, Sunday set…"></div>
+ <div class="field"><label for="so-toneMemo">Personal notes</label><textarea id="so-toneMemo" maxlength="3000" placeholder="Best used in zones, live mix adjustments, references…"></textarea></div>
+ <label><input type="checkbox" id="so-toneFavorite"> Favorite</label>
+ <footer><button id="so-toneClose" type="button">Cancel</button><button id="so-toneSave" type="button" class="primary">Save phone metadata</button></footer>
+</div></div>
+
 <div class="modal" id="editor"><div class="dialog" role="dialog" aria-modal="true" aria-label="Edit program">
 <div class="eyebrow" id="editSlot">A-01</div><h2 style="margin-top:6px">Edit Program</h2>
 <div class="field"><label for="editName">Program name on RD-2000 (1–16 ASCII characters)</label><input id="editName" maxlength="16" autocomplete="off" spellcheck="false"><div class="small" id="nameProvenance">This name is a cached copy; refresh from keyboard to confirm.</div></div>
+<div class="field"><label for="editSoundCategory">Sound category (phone only)</label><select id="editSoundCategory" style="background:#0d1729;border:1px solid #405875;padding:10px"></select></div>
 <div class="field"><label for="editMemo">Stage memo (phone only)</label><textarea id="editMemo" maxlength="3000"></textarea></div>
 <div class="field"><label for="editTags">Search keywords (phone only)</label><input id="editTags" maxlength="400"></div>
 <label><input type="checkbox" id="editFav"> Favorite</label>
