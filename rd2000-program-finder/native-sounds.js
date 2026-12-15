@@ -67,12 +67,19 @@ function familyOf(name){
  if(/lead|saw|sqr|synth/.test(x))return "synth";
  return "other";
 }
+// GM2 kit names lack the "Kit" keyword. Older imports may only have MIDI addresses.
+function classifyKit(t){
+ const n=Number(t.code);
+ const kit=Number.isInteger(n)&&n>=1106&&n<=1113;
+ const addressOnly=!t.code&&t.msb===84&&t.lsb===8&&t.pc>=82&&t.pc<=89;
+ return kit||addressOnly?{...t,family:"drums"}:t;
+}
 function load(){
  try{
   const v=JSON.parse(localStorage.getItem(TONE_KEY)||"null");
   if(v?.version===1&&Array.isArray(v.tones)){
    const arr=v.tones.filter(validTone);
-   if(arr.length)return arr;
+   if(arr.length)return arr.map(classifyKit);
   }
  }catch(e){}
  return seedData.slice();
@@ -92,7 +99,7 @@ function safeSet(arr){
    code:String(t.code||byCode.get([t.msb,t.lsb,t.pc].join(":"))?.code||""),source:"roland-list"
   });
  }
- tones=[...byCode.values()];
+ tones=[...byCode.values()].map(classifyKit);
  try{localStorage.setItem(TONE_KEY,JSON.stringify({version:1,tones}))}
  catch(e){throw Error("Bluefy storage is full. Export other data or free browser storage.")}
  return tones.length;
@@ -161,7 +168,7 @@ function parseLines(text){
   result.push({name,msb,lsb,pc:p,family:familyOf(name)==="other"?(byRange||"other"):familyOf(name),
     source:"roland-list",code});
  }
- return result;
+ return result.map(classifyKit);
 }
 async function ensurePdfJs(){
  if(window.pdfjsLib)return window.pdfjsLib;
