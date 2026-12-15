@@ -200,6 +200,10 @@ header.top{gap:4px}header h1{font-size:17px;margin:0}
 .so-actions button{border:0;background:none;min-height:30px;padding:2px 7px;font-size:21px}
 .so-star{color:#f0ce83}
 .so-edit{color:#b7ccdf}
+.so-sync{align-self:center;min-width:44px;min-height:44px;padding:0 5px;margin-right:4px;color:#91c8ff;font-size:12px;font-weight:600;border:0;background:transparent}
+.so-sync:active{background:#254260}
+#so-syncNotice{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92%,480px);z-index:4;background:#173653;border:1px solid #5484ad;color:white;padding:10px 14px;font-size:14px;border-radius:12px;box-shadow:0 4px 18px #0007;pointer-events:none}
+#so-syncNotice.err{background:#45232c;border-color:#d77e87}
 .so-use{display:block;margin:0 10px 10px 53px;min-height:32px;font-size:12px;padding:5px 11px}
 .so-more{display:block;width:100%;margin:9px 0;padding:10px;min-height:40px;font-size:13px}
 .so-more[hidden]{display:none}
@@ -241,6 +245,7 @@ header.top{gap:4px}header h1{font-size:17px;margin:0}
   <input id="so-query" type="search" placeholder="Search sounds, tags, notes…" aria-label="Search Sounds" autocomplete="off" spellcheck="false">
   <button id="so-clear" aria-label="Clear Sound search">×</button>
  </div>
+ <div id="so-syncNotice" role="status" aria-live="polite" hidden></div>
  <div id="so-pendingHolder"></div>
 </section>
 
@@ -583,9 +588,11 @@ try{var channel=Number(localStorage.getItem(CH_KEY));if(channel>=1&&channel<=16)
 try{var pending=JSON.parse(localStorage.getItem(PENDING_KEY)||"null");if(pending&&Number.isInteger(pending.index)&&pending.index>=0&&pending.index<300&&typeof pending.name==="string")pendingRename=pending}catch(e){log("Pending rename restore failed: "+e.message)}
 showPending();}
 function saveCatalog(){
+ var saved=true;
  try{localStorage.setItem(KEY,JSON.stringify({version:1,programs:data}))}
- catch(e){alert("Browser storage unavailable; export your catalog to a file.")}
+ catch(e){saved=false;alert("Browser storage unavailable. Export your catalog to a file.")}
  window.RD2000SoundsAPI?.refresh?.();
+ return saved;
 }
 function matches(p,q){var s=(slot(p.index)+" "+p.name+" "+p.memo+" "+p.tags).toLocaleLowerCase();return q.split(/\s+/).every(function(token){return s.indexOf(token)!==-1})}
 function render(){
@@ -892,10 +899,11 @@ function updateFromKeyboard(i,name){
  data[i].name=name.trimEnd();
  data[i].nameSource="keyboard";
  data[i].nameVerifiedAt=Date.now();
- saveCatalog();render();
+ var saved=saveCatalog();render();
  if(editIndex===i){
   $("nameProvenance").textContent="Verified on RD-2000: "+new Date(data[i].nameVerifiedAt).toLocaleString();
  }
+ return saved;
 }
 async function refreshProgramName(i){
  if(!connected())throw Error("Connect Bluetooth MIDI first");
@@ -955,20 +963,26 @@ $("discardPending").addEventListener("click",function(){
  if(!confirm("Dismiss pending rename for "+slot(pendingRename.index)+"? The phone will not assume the name was saved. This does not undo any unsaved changes still in the keyboard. Use Reload to resynchronize."))return;
  pendingRename=null;persistPending();status("Rename workflow dismissed; keyboard name must be refreshed before relying on the cache.","err");
 });
-$("refreshName").addEventListener("click",async function(){
- if(editIndex===null||busy)return;
- if(pendingRename){$("rdNameStatus").textContent="Finish or dismiss the pending rename before refreshing.";return}
- if(!connected()){$("rdNameStatus").textContent="Connect MD-BT01 first.";return}
- if(!confirm("Reload "+slot(editIndex)+" from saved memory? The app will briefly load another Program and return to this one. Stop playing and save any unsaved edits first."))return;
- busy=true;$("refreshName").disabled=true;
- var index=editIndex;
+async function syncProgramName(index,report){
+ if(!Number.isInteger(index)||!data[index])return;
+ if(busy){report("Wait for the current MIDI operation to finish.",true);return}
+ if(pendingRename){report("Finish or dismiss the pending WRITE verification for "+slot(pendingRename.index)+" first.",true);return}
+ if(!connected()){report("Connect the MD-BT01 before syncing "+slot(index)+".",true);return}
+ if(!confirm("Sync only the saved name of "+slot(index)+" to this phone? The RD-2000 will briefly switch to "+slot((index+1)%COUNT)+" and finish on "+slot(index)+". Stop playing and save any unsaved edits first."))return;
+ busy=true;
+ $("refreshName").disabled=true;
  try{
-  $("rdNameStatus").textContent="Reading saved name from RD-2000…";
-  var result=await refreshProgramName(index);
-  updateFromKeyboard(index,result);$("editName").value=result;
-  $("rdNameStatus").textContent="Stored name verified: '"+result+"'. Phone index synchronized.";
- }catch(e){$("rdNameStatus").textContent="Could not refresh name: "+e.message}
+  report("Reading "+slot(index)+" from the RD-2000…");
+  var name=await refreshProgramName(index);
+  var saved=updateFromKeyboard(index,name);
+  if(editIndex===index)$("editName").value=name;
+  if(saved)report(slot(index)+" synced · "+name);
+  else report(slot(index)+" read, but phone storage failed. The name is only in memory.",true);
+ }catch(e){report("Could not sync "+slot(index)+". "+e.message,true)}
  finally{busy=false;$("refreshName").disabled=false}
+}
+$("refreshName").addEventListener("click",function(){
+ if(editIndex!==null)syncProgramName(editIndex,function(message){$("rdNameStatus").textContent=message});
 });
 $("export").addEventListener("click",function(){
  var blob=new Blob([JSON.stringify({version:1,programs:data},null,2)],{type:"application/json"});
@@ -986,6 +1000,7 @@ $("reset").addEventListener("click",function(){if(confirm("Clear local cached na
 window.RD2000ProgramsAPI=Object.freeze({
  list:function(){return data.map(p=>({...p}))},
  select:function(i){return sendProgram(i)},
+ syncName:syncProgramName,
  edit:function(i){return openEdit(i)},
  favorite:function(i){if(data[i]){data[i].favorite=!data[i].favorite;saveCatalog();render()}},
  refresh:function(){load();render();window.RD2000SoundsAPI?.refresh?.()},
@@ -1015,7 +1030,7 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 <script src="./native-sounds.js?v=20261215kits1"></script>
 <script src="./compose-tab.js?v=20261212tones4"></script>
 <script src="./tone-tab.js?v=20261214sounds3"></script>
-<script src="./sounds-tab.js?v=20261215ep2"></script>
+<script src="./sounds-tab.js?v=20261215single1"></script>
 <script>
 try{const tab=sessionStorage.getItem("rd2000_active_tab")||"sounds";window.RD2000SelectTab(tab)}catch(e){window.RD2000SelectTab("sounds")}
 </script>

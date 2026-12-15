@@ -204,6 +204,28 @@ function selectSound(item){
  }
  toneAPI()?.select({name:item.name,msb:item.msb,lsb:item.lsb,pc:item.pc,code:item.number});
 }
+let syncingIndex=null,noticeTimer;
+function syncNotice(message,error){
+ const notice=$("syncNotice");
+ clearTimeout(noticeTimer);
+ notice.textContent=message;
+ notice.className=error?"err":"";
+ notice.hidden=false;
+ noticeTimer=setTimeout(()=>{notice.hidden=true},error?5500:3000);
+}
+function updateSyncButtons(){
+ for(const button of document.querySelectorAll("#soundsPane .so-sync")){
+  button.disabled=syncingIndex!==null;
+  button.textContent=Number(button.dataset.index)===syncingIndex?"…":"Sync";
+ }
+}
+async function syncOne(index){
+ if(syncingIndex!==null)return;
+ syncingIndex=index;
+ updateSyncButtons();
+ try{await programAPI().syncName(index,syncNotice)}
+ finally{syncingIndex=null;updateSyncButtons()}
+}
 function card(item){
  const card=el("div","so-item");
  const row=el("div","so-main");
@@ -226,9 +248,17 @@ function card(item){
   desc.appendChild(memo);
  }
  trigger.appendChild(desc);
- trigger.appendChild(el("span","so-arrow","›"));
+ if(item.kind==="tone")trigger.appendChild(el("span","so-arrow","›"));
  trigger.onclick=()=>selectSound(item);
  row.appendChild(trigger);
+ if(item.kind==="program"){
+  const sync=el("button","so-sync",syncingIndex===item.index?"…":"Sync");
+  sync.type="button";sync.dataset.index=item.index;
+  sync.disabled=syncingIndex!==null;
+  sync.setAttribute("aria-label","Sync saved name of "+item.number+" from RD-2000");
+  sync.onclick=()=>syncOne(item.index);
+  row.appendChild(sync);
+ }
  const actions=el("div","so-actions");
  const favorite=el("button","so-star",item.favorite?"★":"☆");
  favorite.setAttribute("aria-label",(item.favorite?"Unfavorite ":"Favorite ")+item.name);
