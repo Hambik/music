@@ -469,7 +469,11 @@ function load(){data=empty();try{var j=JSON.parse(localStorage.getItem(KEY)||"nu
 try{var channel=Number(localStorage.getItem(CH_KEY));if(channel>=1&&channel<=16)$("channel").value=String(channel)}catch(e){}
 try{var pending=JSON.parse(localStorage.getItem(PENDING_KEY)||"null");if(pending&&Number.isInteger(pending.index)&&pending.index>=0&&pending.index<300&&typeof pending.name==="string")pendingRename=pending}catch(e){log("Pending rename restore failed: "+e.message)}
 showPending();}
-function saveCatalog(){try{localStorage.setItem(KEY,JSON.stringify({version:1,programs:data}))}catch(e){alert("Browser storage unavailable; export your catalog to a file.")}}
+function saveCatalog(){
+ try{localStorage.setItem(KEY,JSON.stringify({version:1,programs:data}))}
+ catch(e){alert("Browser storage unavailable; export your catalog to a file.")}
+ window.RD2000SoundsAPI?.refresh?.();
+}
 function matches(p,q){var s=(slot(p.index)+" "+p.name+" "+p.memo+" "+p.tags).toLocaleLowerCase();return q.split(/\s+/).every(function(token){return s.indexOf(token)!==-1})}
 function render(){
  var q=$("search").value.trim().toLocaleLowerCase(), fav=$("favoritesOnly").checked;
@@ -515,6 +519,9 @@ function openEdit(i){
  if(pendingRename&&pendingRename.index!==i){alert("Complete or dismiss the pending rename of "+slot(pendingRename.index)+" first.");return}
  editIndex=i;var p=data[i];
  $("editSlot").textContent="PROGRAM "+slot(i);
+ const cat=document.getElementById("editSoundCategory");
+ if(cat&&window.RD2000SoundsAPI?.getCategory)
+  cat.value=window.RD2000SoundsAPI.getCategory("program",String(i));
  $("editName").value=pendingRename&&pendingRename.index===i?pendingRename.name:p.name;
  $("editMemo").value=p.memo;$("editTags").value=p.tags;$("editFav").checked=p.favorite;
  $("nameProvenance").textContent=p.nameVerifiedAt?"Last read from RD-2000: "+new Date(p.nameVerifiedAt).toLocaleString():"Cached name. Use Reload to read the actual stored name.";
@@ -522,7 +529,12 @@ function openEdit(i){
  $("editor").classList.add("open");showPending();$("editName").focus();
 }
 function closeEdit(){if(busy)return;$("editor").classList.remove("open");editIndex=null;showPending()}
-function savePhoneMetadata(i){var p=data[i];p.memo=$("editMemo").value;p.tags=$("editTags").value;p.favorite=$("editFav").checked;saveCatalog();render()}
+function savePhoneMetadata(i){
+ var p=data[i];p.memo=$("editMemo").value;p.tags=$("editTags").value;p.favorite=$("editFav").checked;
+ const cat=document.getElementById("editSoundCategory");
+ if(cat)window.RD2000SoundsAPI?.setCategory?.("program",String(i),cat.value);
+ saveCatalog();render();
+}
 function validateName(name){
  if(!name||name.length>16||!Array.from(name).every(function(ch){var n=ch.charCodeAt(0);return n>=32&&n<=126}))
  throw Error("Program name must contain 1–16 printable ASCII characters. Other text is allowed in the memo/tags.");
@@ -855,6 +867,15 @@ $("file").addEventListener("change",async function(e){
  }catch(err){alert("Import failed: "+err.message)}e.target.value="";
 });
 $("reset").addEventListener("click",function(){if(confirm("Clear local cached names, memos and favorites? This does NOT change the RD-2000. Export a backup first if needed.")){data=empty();saveCatalog();render()}});
+window.RD2000ProgramsAPI=Object.freeze({
+ list:function(){return data.map(p=>({...p}))},
+ select:function(i){return sendProgram(i)},
+ edit:function(i){return openEdit(i)},
+ favorite:function(i){if(data[i]){data[i].favorite=!data[i].favorite;saveCatalog();render()}},
+ refresh:function(){load();render();window.RD2000SoundsAPI?.refresh?.()},
+ getPending:function(){return pendingRename},
+ slot:slot
+});
 load();render();
 if(typeof window.addEventListener==="function"){
  window.addEventListener("pageshow",function(){
