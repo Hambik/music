@@ -1,15 +1,21 @@
-# RD-2000 Program Finder
+# RD-2000 Controller: Sounds · Rhythms · Compose with AI
 
-> Search **Roland RD-2000 Programs** by song title, memo, tags or Program slot, then select one over MIDI from your iPhone.
+The **Sounds** tab now unifies Roland RD-2000 **saved Programs** and **native factory Tones** in one searchable, phone-persisted index. It replaces the previous separate Program and Tone tabs. Bluetooth MIDI, Program name reading/WRITE verification, the Rhythms tab and Compose with AI are preserved.
 
-**Status:** iPhone + Bluefy + Yamaha MD-BT01 Program selection **and SysEx Program-name reading were confirmed on real RD-2000 hardware**. New temporary SysEx name-writing + physical WRITE verification workflow is implemented and simulated, but still needs real-hardware validation. Native Xcode app remains uncompiled/untested.
+**Status:** iPhone Bluefy + Yamaha MD-BT01 Program selection and SysEx Program-name reading were confirmed on actual RD-2000 hardware previously. The combined Sounds interface, native Tone selection and phone-side Tone metadata have passed simulated JavaScript/MIDI tests but still need verification on a physical keyboard.
 
+## Unified Sounds index (December 2026)
 
-### Fourth tab: searchable Roland Tones
+Open [phone.html](phone.html) in Bluefy and choose **Sounds**. The default filter is **Both**. The three controls **Both / Programs / Tones** use the same search field, category dropdown, favorites checkbox and item controls. In Both mode, matching Programs appear in a group above matching Tones, with progressive **Show more** paging to avoid loading a thousand rows at once. Each item has a distinguishable Program or Tone symbol, a favorite star and a pencil to edit metadata.
 
-The **Tones** tab is separate from Programs, Rhythms and Compose with AI. Browse factory Tone names, filter by family, search by name or factory number, favorite Tones and see Roland native bank MSB/LSB/PC values. Tap **Select on RD-2000** to send the native bank messages to a selected MIDI receive channel (1–15) after a confirmation; this changes only temporary sound settings and requires the piano's receive PART SW to be configured. Tap **Use in Compose** to assign the exact native Tone to an appropriate MIDI track or prepare a new part. No phone soundfont is used.
+- **Programs:** The original 300 Program slots, cached names, favorites, memo and tags are read from `rd2000_catalog_v1`. Tapping a Program sends its Program Change over the existing MD-BT01 connection. The existing editor still permits editing names on the RD-2000 through temporary SysEx changes, physical **WRITE**, and saved-memory readback; its tags, memo, favorites and new **Sound category** remain phone-only. Unsynchronized Programs can still receive phone-side tags without inventing a name. **Sync my Program names** is available directly in Sounds; the previous JSON import/export and rename-verification workflow remain under **Program tools**.
+- **Tones:** The factory names cannot be renamed, but the Tone metadata pencil lets you save **category, personal search tags, memo and favorite** locally. Tapping a Tone sends Roland native **MSB / LSB / Program Change** to the selected receive channel after safety confirmation; there is no hardware Tone WRITE. **Use in Compose** passes that native Tone to the composition workflow.
+- **Categories:** Both types share the same family taxonomy (acoustic/electric piano, organ, bass, guitar, strings, brass, saxophone, woodwinds, synth, pads/choir, mallets, drums/percussion and other). Categories are inferred from sound names and factory families by default and can be overridden in the respective editors. Tags and personal notes are included in the common search index.
+- **On-device persistence:** The combined index is rebuilt and stored as `rd2000_sounds_index_v1` with normalized entries for both sound types. Category overrides and Tone tags/memos use `rd2000_sounds_metadata_v1`. Existing `rd2000_catalog_v1`, `rd2000_native_tone_index_v1` and `rd2000_tone_favorites_v1` are **not deleted or migrated destructively**. Indexing and normal browsing work offline once the data is present. The composer can also search the user-added tags when resolving Roland sounds.
 
-This tab begins with the verified **56-tone starter index** shared with Composer. On first opening, it attempts to fetch and index the complete [official RD-2000 Sound List PDF](https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf) in Bluefy. If Roland's server blocks cross-origin downloading, save the PDF in iPhone Files and tap **Import PDF**. Tone names, Roland bank numbers and user favorites are cached locally. Original RD-2000 extra expansions or EX-specific installations require the corresponding installed sounds and documentation.
+The initial factory Tone index currently contains **56 starter entries**. Upon entering Sounds the app attempts to download and index the complete [Roland RD-2000 Sound List PDF](https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf). If Bluefy or Roland's server blocks cross-origin PDF download, use **Import Roland PDF** after saving the official PDF to iPhone Files. It is not correct to claim that the full list is indexed until this succeeds. Tone banks and categories are taken from the official Sound List. Optional expansions/EX sounds require corresponding installed libraries and documentation.
+
+**Note:** Sounds are selected on the RD-2000's appropriate MIDI receive channel; make sure relevant PART SW and internal zones are enabled. MIDI transmission success alone doesn't verify that a sound was audible. Program names and WRITE verification retain their original safeguards. Musical audio comes only from the Roland, never a phone soundfont.
 
 ### Continuing a composition
 
@@ -19,7 +25,7 @@ For real *free-form* voice-driven revisions, a secure OpenAI backend must be dep
 
 ## Compose with AI — MIDI-only music creator (December 2026)
 
-The third **Compose with AI** tab in [phone.html](phone.html) offers a chat-style composer, **🎙 Speak** input, and **Play on RD-2000 / Stop / Loop / Export .mid** controls. It uses the **same Bluefy → Yamaha MD-BT01** Bluetooth connection as Programs and Rhythms. It **does not produce music through the iPhone**: generated notes travel as MIDI to the RD-2000's actual tone generator. The chosen MIDI channels must have their PART SW receive settings enabled on the keyboard.
+The **Compose with AI** tab in [phone.html](phone.html) offers a chat-style composer, **🎙 Speak** input, and **Play on RD-2000 / Stop / Loop / Export .mid** controls. It uses the **same Bluefy → Yamaha MD-BT01** Bluetooth connection as Sounds and Rhythms. It **does not produce music through the iPhone**: generated notes travel as MIDI to the RD-2000's actual tone generator. The chosen MIDI channels must have their PART SW receive settings enabled on the keyboard.
 
 **Immediately usable without credentials:** a clearly labeled *Offline composer* handles starter grooves, styles, tempo/time signatures, a 12-bar blues arrangement, and simple edits. This is deterministic local composition, not an AI model. It is usable with the existing RD-2000 connection.
 
