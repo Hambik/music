@@ -128,7 +128,6 @@ function scopeSet(next){
  $("toneTools").hidden=!hasTones;
  $("toneChannelHolder").hidden=!hasTones;
  $("toneQuickActions").hidden=!hasTones;
- $("programQuickActions").hidden=!hasPrograms;
  const t=$("toneCoverage");
  if(t)t.hidden=!hasTones;
  render();

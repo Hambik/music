@@ -27,6 +27,9 @@
 **Reason:** A successful send does not mean the keyboard received/acted on the message.
 **Decision:** Report 'sent' rather than 'Program activated' until there is independent MIDI state confirmation.
 
+## Control size and placement
+Give frequently used actions the most space. For occasional tasks, use one compact button or small text link inside the relevant tools panel. Keep the tap area comfortable even when the label is small. For example, keep **Sync Program names** under **Program tools** and avoid duplicating it beside the search results.
+
 ## Milestone timeline
 1. Asked for an easy way to find a stored setup by its memo and activate it from the phone.
 2. Identified documented Program recall as the supported MIDI path and described Scene-to-Program conversion.

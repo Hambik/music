@@ -284,9 +284,6 @@ header.top{gap:4px}header h1{font-size:17px;margin:0}
   <button id="so-importAll" type="button">Import Roland PDF</button>
  </div>
  <div id="so-toneFeedback" style="margin-top:8px"></div>
- <div id="so-programQuickActions" class="row so-quick">
-  <a class="so-link" href="./sync.html">Sync my Program names</a>
- </div>
 </section>
 
 <details class="panel so-toolPanel" id="so-programTools">
@@ -310,7 +307,6 @@ header.top{gap:4px}header h1{font-size:17px;margin:0}
 
 <div id="programPane" hidden aria-label="Existing Program MIDI/editor controls">
 <div class="row" id="programChannelRow" style="margin:12px 2px 0"><label for="channel" style="font-size:12px">Program Control Channel</label><select id="channel" aria-label="MIDI channel"></select></div>
-<section class="panel" style="background:#10283a;border-color:#356c87"><div class="top"><div><strong>Import your real Program names</strong><div class="sub">Read names from the RD-2000 over Bluetooth, or import an RDS backup.</div></div><a href="./sync.html" style="font-weight:750;white-space:nowrap">Sync names ›</a></div></section>
 <section class="pending" id="pendingBox" hidden aria-live="polite"><strong>Program rename awaiting WRITE verification</strong><p id="pendingText"></p><div class="row"><button class="primary" id="resumePending">I pressed WRITE · verify saved name</button><button class="primary" id="retryPending" hidden>Resend name</button><button id="reopenPending">View rename</button><button id="discardPending">Dismiss pending rename</button></div></section>
 <div class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Song, memo, keyword, A-01…" autocomplete="off" spellcheck="false" aria-label="Find program"><button id="clearSearch" aria-label="Clear search">✕</button></div>
 <div class="toolbar"><label><input id="favoritesOnly" type="checkbox"> Favorites only</label><span id="count">300 programs</span></div>
@@ -1044,7 +1040,7 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 <script src="./native-sounds.js?v=20261214sounds3"></script>
 <script src="./compose-tab.js?v=20261212tones4"></script>
 <script src="./tone-tab.js?v=20261214sounds3"></script>
-<script src="./sounds-tab.js?v=20261215compact2"></script>
+<script src="./sounds-tab.js?v=20261215sync1"></script>
 <script>
 try{const tab=sessionStorage.getItem("rd2000_active_tab")||"sounds";window.RD2000SelectTab(tab)}catch(e){window.RD2000SelectTab("sounds")}
 </script>
