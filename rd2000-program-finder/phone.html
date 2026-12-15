@@ -33,7 +33,7 @@ small{color:var(--dim)}details{font-size:13px;color:var(--dim)}summary{cursor:po
 .rdRename #renameRD:disabled{opacity:.55}
 .note{color:var(--yellow)}a{color:#8bbdff}
 [hidden]{display:none!important}
-.mainTabs{display:grid;grid-template-columns:.83fr .83fr 1.5fr .75fr;gap:4px;margin-top:14px;padding:5px;border:1px solid var(--line);background:#101d2e;border-radius:15px;position:sticky;top:0;z-index:3}
+.mainTabs{display:grid;grid-template-columns:.9fr .9fr 1.35fr;gap:6px;margin-top:14px;padding:5px;border:1px solid var(--line);background:#101d2e;border-radius:15px;position:sticky;top:0;z-index:3}
 .mainTabs button{border:0;background:transparent;border-radius:10px;color:var(--dim);font-size:16px;font-weight:750;min-height:43px;padding:9px}
 .mainTabs button[aria-selected="true"]{background:#2679c8;color:#fff;box-shadow:0 2px 9px #0004}
 #programChannelRow[hidden]{display:none!important}
@@ -161,6 +161,43 @@ details.summary-note summary{cursor:pointer}
 .to-actions{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
 .to-actions button{font-size:12px;min-height:36px;padding:7px 10px}
 #to-status,#to-applyInfo{margin:9px 0}
+
+/* Unified Sounds browser: the same search and card controls in all scopes. */
+.so-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:#0e1a2d;border:1px solid #2b4762;border-radius:14px;padding:5px;margin:13px 0}
+.so-filters button{border:0;min-height:41px;padding:8px 6px;background:transparent;border-radius:10px;font-size:13px;font-weight:700;color:#b9cbe1}
+.so-filters button[aria-pressed="true"]{background:#287dcb;color:white}
+.so-filterRow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.so-filterRow select{min-height:40px;max-width:100%;background:#101e31;padding:8px;border:1px solid #405d77}
+.so-filterRow label{font-size:13px;white-space:nowrap}
+.so-group{margin-top:13px}
+.so-groupTitle{display:flex;align-items:baseline;gap:8px;justify-content:space-between;margin:0 2px 8px}
+.so-groupTitle h2{font-size:17px;margin:0}
+.so-list{display:grid;gap:8px}
+.so-item{border:1px solid #30455e;border-radius:14px;background:#162235;overflow:hidden}
+.so-main{display:flex;align-items:stretch;min-height:70px}
+.so-pick{min-width:0;display:flex;align-items:center;gap:9px;text-align:left;flex:1;border:0;background:transparent;border-radius:0;padding:10px}
+.so-kind{width:34px;min-width:34px;height:34px;border:1px solid #4c76a0;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;background:#18364d;color:#90d1ff}
+.so-kind.tone{color:#c5aeff;background:#312a4a;border-color:#72649b}
+.so-description{display:flex;flex-direction:column;min-width:0;flex:1;gap:3px}
+.so-name{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.so-meta{font-size:11px;color:#a8bed6;overflow-wrap:anywhere}
+.so-tags,.so-memo{font-size:12px;color:#b5c5d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.so-tags{color:#b7d9f4}
+.so-arrow{font-size:22px;color:#8acdd3}
+.so-actions{border-left:1px solid #31435d;display:flex;flex-direction:column;align-items:center;justify-content:space-around;padding:4px 5px}
+.so-actions button{border:0;background:none;min-height:30px;padding:2px 7px;font-size:21px}
+.so-star{color:#f0ce83}
+.so-edit{color:#b7ccdf}
+.so-use{display:block;margin:0 10px 10px 53px;min-height:32px;font-size:12px;padding:5px 11px}
+.so-more{display:block;width:100%;margin:9px 0;padding:10px;min-height:40px;font-size:13px}
+.so-more[hidden]{display:none}
+.so-toolPanel{margin-top:11px}
+.so-toolPanel summary{font-size:13px;font-weight:700;padding:3px 0}
+.so-link{display:inline-flex;align-items:center;min-height:38px}
+.so-toneChannel{margin:9px 0}
+.so-toneChannel .to-channel{margin:3px 0}
+.so-toneChannel select{font-size:14px}
+@media(max-width:385px){.so-name{font-size:15px}.so-kind{width:30px;min-width:30px;height:30px;font-size:17px}.so-pick{padding:9px 7px;gap:7px}}
 </style></head>
 <body><main>
 <header class="top">
@@ -480,49 +517,46 @@ function status(msg,mode){
 }
 function signalRhythmConnection(){for(const fn of rhythmStatusListeners){try{fn(connected())}catch(e){log("Rhythm connection subscriber failed: "+e.message)}}}
 async function selectTab(tab){
- if(!["programs","rhythms","compose","tones"].includes(tab))return;
+ // Preserve old saved tab names when upgrading to Sounds.
+ if(tab==="programs"||tab==="tones")tab="sounds";
+ if(!["sounds","rhythms","compose"].includes(tab))return;
  if(!$("composePane").hidden&&tab!=="compose"){
-  var comp=window.RD2000ComposerAPI;
-  if(comp&&typeof comp.deactivate==="function")await comp.deactivate();
+  const composer=window.RD2000ComposerAPI;
+  if(composer?.deactivate)await composer.deactivate();
  }
- if(busy)return; // Never interrupt another MIDI transaction.
- var rhythms=tab==="rhythms",composing=tab==="compose",tones=tab==="tones";
- $("programPane").hidden=tab!=="programs";
+ if(busy)return; // Avoid switching MIDI ownership during a write/read.
+ const sounds=tab==="sounds",rhythms=tab==="rhythms",composing=tab==="compose";
+ $("soundsPane").hidden=!sounds;
+ // Legacy editor and Tone index nodes remain mounted for persistence and
+ // their existing MIDI workflows, but they never create extra tabs.
+ $("programPane").hidden=true;
+ $("tonePane").hidden=true;
  $("rhythmPane").hidden=!rhythms;
  $("composePane").hidden=!composing;
- $("tonePane").hidden=!tones;
- $("programChannelRow").hidden=tab!=="programs";
- for(const [name,id] of [["programs","tabPrograms"],["rhythms","tabRhythms"],["compose","tabCompose"],["tones","tabTones"]]){
-  $(id).setAttribute("aria-selected",String(tab===name));
-  $(id).setAttribute("tabindex",tab===name?"0":"-1");
+ $("programChannelRow").hidden=!sounds;
+ for(const [name,id] of [["sounds","tabSounds"],["rhythms","tabRhythms"],["compose","tabCompose"]]){
+  $(id).setAttribute("aria-selected",String(name===tab));
+  $(id).setAttribute("tabindex",name===tab?"0":"-1");
  }
- if(!rhythms){
-  var rhythmAPI=window.RD2000RhythmsAPI;
-  if(rhythmAPI&&typeof rhythmAPI.deactivate==="function")rhythmAPI.deactivate();
- }
- if(rhythms){
-  var api=window.RD2000RhythmsAPI;
-  if(api&&typeof api.activate==="function")api.activate();
- }
- if(composing){
-  var co=window.RD2000ComposerAPI;
-  if(co&&typeof co.activate==="function")co.activate();
- }
- const tonesApi=window.RD2000TonesAPI;
- if(tones&&tonesApi?.activate)tonesApi.activate();
- else if(tonesApi?.deactivate)tonesApi.deactivate();
+ if(!rhythms)window.RD2000RhythmsAPI?.deactivate?.();
+ if(rhythms)window.RD2000RhythmsAPI?.activate?.();
+ if(sounds){
+  window.RD2000SoundsAPI?.refresh?.();
+  window.RD2000TonesAPI?.activate?.();
+ }else window.RD2000TonesAPI?.deactivate?.();
+ if(composing)window.RD2000ComposerAPI?.activate?.();
  try{sessionStorage.setItem("rd2000_active_tab",tab)}catch(e){}
  if(window.scrollTo)window.scrollTo({top:0,behavior:"instant"});
 }
-const tabs=["programs","rhythms","compose","tones"];
+const tabs=["sounds","rhythms","compose"];
+const tabIds={sounds:"tabSounds",rhythms:"tabRhythms",compose:"tabCompose"};
 for(const [index,tab] of tabs.entries()){
- const id={programs:"tabPrograms",rhythms:"tabRhythms",compose:"tabCompose",tones:"tabTones"}[tab];
- $(id).addEventListener("click",function(){selectTab(tab)});
- $(id).addEventListener("keydown",function(evt){
-  if(evt.key==="ArrowLeft"||evt.key==="ArrowRight"){
-   evt.preventDefault();
-   const next=tabs[(index+(evt.key==="ArrowRight"?1:tabs.length-1))%tabs.length];
-   selectTab(next).then(()=>$( {programs:"tabPrograms",rhythms:"tabRhythms",compose:"tabCompose",tones:"tabTones"}[next]).focus());
+ $(tabIds[tab]).addEventListener("click",()=>selectTab(tab));
+ $(tabIds[tab]).addEventListener("keydown",event=>{
+  if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
+   event.preventDefault();
+   const next=tabs[(index+(event.key==="ArrowRight"?1:tabs.length-1))%tabs.length];
+   selectTab(next).then(()=>$(tabIds[next]).focus());
   }
  });
 }
@@ -614,7 +648,10 @@ function validateName(name){
 $("save").addEventListener("click",async function(){
  if(busy||editIndex===null)return;
  var i=editIndex,requested=$("editName").value.trim();
- if(pendingRename){$("rdNameStatus").textContent="Complete the existing WRITE verification first. You can still save your memo and tags.";savePhoneMetadata(i);return}
+ if(pendingRename){$("rdNameStatus").textContent="Complete the existing WRITE verification first. You can still save your memo, tags and category.";savePhoneMetadata(i);return}
+ // It must be possible to tag and classify an unsynchronized Program without
+ // inventing a keyboard name or requiring a Bluetooth connection.
+ if(!requested&&!data[i].name.trim()){savePhoneMetadata(i);closeEdit();return}
  try{validateName(requested)}catch(err){$("rdNameStatus").textContent=err.message;return}
  if(requested===data[i].name.trimEnd()){savePhoneMetadata(i);closeEdit();return}
  if(!connected()){$("rdNameStatus").textContent="Cannot change the instrument name while offline. Connect MD-BT01 first. No phone name was changed.";return}
@@ -970,8 +1007,9 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 <script src="./rhythm-tab.js?v=20261211m"></script>
 <script src="./native-sounds.js?v=20261212tones3"></script>
 <script src="./compose-tab.js?v=20261212tones4"></script>
-<script src="./tone-tab.js?v=20261212tones3"></script>
+<script src="./tone-tab.js?v=20261214sounds1"></script>
+<script src="./sounds-tab.js?v=20261214sounds1"></script>
 <script>
-try{const tab=sessionStorage.getItem("rd2000_active_tab");if(tab&&tab!=="programs")window.RD2000SelectTab(tab)}catch(e){}
+try{const tab=sessionStorage.getItem("rd2000_active_tab");if(tab&&tab!=="sounds")window.RD2000SelectTab(tab)}catch(e){}
 </script>
 </body></html>
