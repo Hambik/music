@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1220">
-<title>RD-2000 · Programs &amp; Rhythms</title>
+<title>RD-2000 · Sounds, Rhythms &amp; AI Compose</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--card:#162235;--card2:#1c2b41;--line:#31405a;--ink:#f3f6fa;--dim:#9eafc6;--blue:#6eb0ff;--green:#83e6ae;--yellow:#f5ce76;--red:#ff9e9e}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -202,7 +202,7 @@ details.summary-note summary{cursor:pointer}
 </style></head>
 <body><main>
 <header class="top">
-<div><div class="eyebrow">ROLAND RD-2000</div><h1>RD-2000 Controller</h1><p class="sub">Programs &amp; Rhythms · Yamaha MD-BT01 · Bluefy</p></div>
+<div><div class="eyebrow">ROLAND RD-2000</div><h1>RD-2000 Controller</h1><p class="sub">Sounds · Rhythms · AI Compose · MD-BT01 · Bluefy</p></div>
 <div class="connectionActions"><button id="connectionCheck" class="connectionCheck" aria-label="Check Bluetooth connection or reconnect"><span id="dot" class="statusDot"></span><span id="connectedLabel">Checking…</span></button><button id="reloadPage" class="reloadButton" title="Reload controller">↻ Reload</button></div>
 </header>
 <nav class="mainTabs" role="tablist" aria-label="RD-2000 functions">
@@ -467,7 +467,7 @@ details.summary-note summary{cursor:pointer}
  </div>
 </section>
 </div>
-<footer class="sub" style="margin-top:20px">RD-2000 Program Finder · BLE MIDI test · <a href="https://github.com/Hambik/music/tree/main/rd2000-program-finder">Source on GitHub</a></footer>
+<footer class="sub" style="margin-top:20px">RD-2000 Sounds Controller · BLE MIDI test · <a href="https://github.com/Hambik/music/tree/main/rd2000-program-finder">Source on GitHub</a></footer>
 </main>
 
 <div class="modal" id="so-toneEditor"><div class="dialog" role="dialog" aria-modal="true" aria-label="Edit Tone phone metadata">
@@ -1014,10 +1014,10 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 </script>
 <script src="./rhythm-catalog.js?v=20261211e"></script>
 <script src="./rhythm-tab.js?v=20261211m"></script>
-<script src="./native-sounds.js?v=20261212tones3"></script>
+<script src="./native-sounds.js?v=20261214sounds3"></script>
 <script src="./compose-tab.js?v=20261212tones4"></script>
-<script src="./tone-tab.js?v=20261214sounds1"></script>
-<script src="./sounds-tab.js?v=20261214sounds2"></script>
+<script src="./tone-tab.js?v=20261214sounds3"></script>
+<script src="./sounds-tab.js?v=20261214sounds3"></script>
 <script>
 try{const tab=sessionStorage.getItem("rd2000_active_tab")||"sounds";window.RD2000SelectTab(tab)}catch(e){window.RD2000SelectTab("sounds")}
 </script>
