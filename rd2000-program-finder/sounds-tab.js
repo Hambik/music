@@ -40,6 +40,10 @@ function catGuess(name,tags="",family=""){
  if(/\b(synth|lead|arp|analog|moog|saw|square)\b/.test(combined))return "Synth";
  return "Other";
 }
+function programCategory(program){
+ const category=catGuess(program?.name,program?.tags);
+ return category==="Other"&&/\bEP\b/.test(program?.name||"")?"Electric Piano":category;
+}
 function storageLoad(){
  try{
   const stored=JSON.parse(localStorage.getItem(META_KEY)||"{}");
@@ -55,7 +59,7 @@ function getCategory(kind,id){
  if(meta[key]?.category&&CATS.includes(meta[key].category))return meta[key].category;
  if(kind==="program"){
   const p=programAPI()?.list().find(p=>p.index===Number(id));
-  return catGuess(p?.name,p?.tags);
+  return programCategory(p);
  }
  const tone=tones().find(t=>[t.msb,t.lsb,t.pc].join(":")===id);
  return tone?catGuess(tone.name,meta[key]?.tags,tone.family):"Other";
@@ -71,7 +75,7 @@ function setCategory(kind,id,value){
 function indexPrograms(){
  const p=programAPI()?.list()||[];
  return p.map(program=>{
-  const k=keyProgram(program.index),cat=meta[k]?.category||catGuess(program.name,program.tags);
+  const k=keyProgram(program.index),cat=meta[k]?.category||programCategory(program);
   const slot=programAPI().slot(program.index);
   return {kind:"program",key:k,index:program.index,number:slot,
    name:program.name?.trim()||"Program "+slot,
