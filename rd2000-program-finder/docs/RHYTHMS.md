@@ -2,7 +2,7 @@
 
 ## Current phone controller (December 11, 2026)
 
-The **Programs** and **Rhythms** tabs remain in the same `phone.html` page and share one MD-BT01 Bluetooth connection. The active Rhythms tab contains a selected-pattern display, **Tempo ± / typed BPM**, a full-width **TAP TEMPO directly below Tempo**, a **Rhythm volume** slider, and the searchable rhythm catalog. The old **Output MAIN/SUB** and **Song / Rhythm mode** panels are no longer shown or controlled directly.
+The **Sounds** and **Rhythms** tabs remain in the same `phone.html` page and share one MD-BT01 Bluetooth connection. The active Rhythms tab contains a selected-pattern display, **Tempo ± / typed BPM**, **TAP TEMPO beside the BPM controls**, a **Rhythm volume** slider, and the searchable rhythm catalog. The old **Output MAIN/SUB** and **Song / Rhythm mode** panels are no longer shown or controlled directly.
 
 Opening Rhythms now automatically reads only **mode (internal), pattern, tempo, and volume**; no manual rhythm-read button is needed. If the instrument reports SONG mode when the user selects a pattern, the controller asks for confirmation to switch to RHYTHM mode before changing the pattern. This avoids a hidden-mode dead end; the app never changes modes without that confirmation.
 
@@ -45,7 +45,7 @@ On the RD-2000, the System **Rhythm Mode = PROGRAM/REMAIN** setting affects whet
 
 ### Catalog
 
-The catalog is fixed factory data. No MIDI scan is needed to discover 201 rhythm names, and there is **no rhythm-name editor**. Search matches name, rhythm number, genre, and drum kit. Favorites are separate phone-only metadata under \`rd2000_rhythm_favorites_v1\`.
+The catalog is fixed factory data. No MIDI scan is needed to discover 201 rhythm names, and there is **no rhythm-name editor**. With search empty, tap a style to expand its patterns. The counts follow the style, kit and favorites filters. Search matches name, rhythm number, genre and drum kit. Clearing search restores the open styles. Favorites are separate phone-only metadata under \`rd2000_rhythm_favorites_v1\`.
 
 ### Bluetooth and synchronization policy
 
@@ -136,7 +136,7 @@ A simulated Bluefy MIDI device test validated one-step tapping, accelerated 1/5/
 
 ## Full-width Tap Tempo (current)
 
-The Rhythms panel now contains a full-width, touch-safe **TAP TEMPO** button directly under Tempo and above Rhythm volume. Tap at least three consecutive beats; after the second tap a provisional BPM appears, and after the third the button keeps updating the BPM while tapping continues. The estimator uses the last five intertap intervals, dropping the shortest and longest if there are four or more, to reduce the effect of uneven taps. Double events under 190 ms are ignored; pauses over 2.5 seconds start a new tap sequence. The result is clamped to the RD-2000 tempo range of 5–300 BPM.
+The Rhythms panel now contains a **TAP TEMPO** button beside the BPM controls and above Rhythm volume. Tap at least three consecutive beats; after the second tap a provisional BPM appears, and after the third the button keeps updating the BPM while tapping continues. The estimator uses the last five intertap intervals, dropping the shortest and longest if there are four or more, to reduce the effect of uneven taps. Double events under 190 ms are ignored; pauses over 2.5 seconds start a new tap sequence. The result is clamped to the RD-2000 tempo range of 5–300 BPM.
 
 **No MIDI is sent during tapping.** After the last valid tap, the app waits approximately 1.2–3.8 seconds, proportional to the inferred beat interval, to avoid prematurely sending before the next beat. It then sends exactly one DT1 tempo write and performs an RQ1 readback on the shared BLE MIDI connection. The displayed numeric tempo becomes authoritative only after a matching reply. A failed or blocked write never claims verified success.
 

@@ -55,6 +55,11 @@
   }
   function groupAt(i){
     if(i===0||i>=190)return "Metronome";
+    // Patterns outside their main style blocks.
+    if(i===9)return "Funk";
+    if((i>=10&&i<=15)||i===91)return "Rock & Fusion";
+    if(i===20||i===21)return "R&B";
+    if(i===82)return "Pop & Ballad";
     if(i>=183)return "Waltz & Polka";
     if(i>=166)return "Electronic & Hip-Hop";
     if(i>=151)return "Latin & Reggae";
@@ -63,7 +68,6 @@
     if(i>=82&&i<=101)return "Shuffle & Backbeat";
     if(i>=58)return "R&B";
     if(i>=52)return "Funk";
-    if(i<=16)return "Pop & Ballad";
     return "Pop & Ballad";
   }
   rows.forEach((r,i)=>{r.kit=kitAt(i);r.group=groupAt(i);});

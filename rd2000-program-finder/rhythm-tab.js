@@ -150,7 +150,7 @@ function applyRead(p){
  clearFeedback();
  const item=catalog.find(x=>x.number===p.pattern);
  $("selectedName").textContent=item?String(item.number).padStart(3,"0")+" · "+item.name:"Pattern "+p.pattern;
- $("selectedKit").textContent=item?"Drum set: "+item.kit:"No factory match; check keyboard";
+ $("selectedKit").textContent=item?item.kit:"No factory match; check keyboard";
  $("tempo").value=String(p.tempo);
  $("volume").value=String(p.volume);
  $("volumeValue").textContent=String(p.volume);
@@ -568,39 +568,80 @@ $("volume").onchange=()=>{
 };
 function getFavorites(){try{let v=JSON.parse(localStorage.getItem(FAV_KEY)||"[]");return Array.isArray(v)?new Set(v.filter(n=>Number.isInteger(n)&&n>=0&&n<=200)):new Set()}catch(e){return new Set()}}
 function saveFavorites(){feedbackTarget="library";try{localStorage.setItem(FAV_KEY,JSON.stringify([...favorites].sort((a,b)=>a-b)));status("library","",true)}catch(e){status("library","Could not save rhythm favorites in Bluefy.",false)}}
-function render(){
- const search=$("search").value.trim().toLowerCase(),cat=$("category").value,fav=$("favoritesOnly").checked;
- let items=catalog.filter(r=>(!fav||favorites.has(r.number))&&(!cat||r.group===cat)&&
-  (!search||[r.name,r.kit,r.group,String(r.number).padStart(3,"0"),String(r.number)].some(s=>s.toLowerCase().includes(search))));
- $("count").textContent=items.length+" / "+catalog.length;
- const container=$("results");container.textContent="";
- if(!items.length){let p=document.createElement("p");p.textContent="No rhythms match this search.";container.appendChild(p);return}
- let fragment=document.createDocumentFragment();
- for(const r of items){
+const styles=[...new Set(catalog.map(r=>r.group))];
+const expanded=new Set();
+function patternRow(r,showStyle){
   let item=document.createElement("div");item.className="rt-rhythm"+(hasRead&&current.pattern===r.number?" selected":"");
-  let button=document.createElement("button");button.type="button";button.className="rt-pick";button.disabled=busy||!hasRead||!connected();
+  let button=document.createElement("button");button.type="button";button.className="rt-pick";button.disabled=busy||!hasRead||!connected()||!!tapApplying;
   button.setAttribute("aria-label","Select rhythm "+r.number+" "+r.name);
   let num=document.createElement("span");num.className="rt-number";num.textContent=String(r.number).padStart(3,"0");
   let inf=document.createElement("span");inf.className="rt-info";
   let name=document.createElement("span");name.className="rt-name";name.textContent=r.name;
-  let kit=document.createElement("span");kit.className="rt-kit";kit.textContent=r.kit+" · "+r.group;
+  let kit=document.createElement("span");kit.className="rt-kit";kit.textContent=showStyle?r.kit+" · "+r.group:r.kit;
   inf.appendChild(name);inf.appendChild(kit);button.appendChild(num);button.appendChild(inf);
   if(hasRead&&current.pattern===r.number){let mark=document.createElement("span");mark.textContent="✓";mark.className="rt-selected";button.appendChild(mark)}
   button.onclick=()=>change("pattern",r.number,"Pattern");
   let star=document.createElement("button");star.className="rt-star";star.type="button";star.textContent=favorites.has(r.number)?"★":"☆";
+  star.setAttribute("aria-pressed",String(favorites.has(r.number)));
   star.setAttribute("aria-label","Favorite "+r.name);star.onclick=()=>{
    if(favorites.has(r.number))favorites.delete(r.number);else favorites.add(r.number);
    saveFavorites();render();
   };
-  item.appendChild(button);item.appendChild(star);fragment.appendChild(item);
+  item.appendChild(button);item.appendChild(star);return item;
+}
+function patternList(items,showStyle){
+ const list=document.createElement("div");
+ list.className="so-list";
+ for(const item of items)list.appendChild(patternRow(item,showStyle));
+ return list;
+}
+function render(){
+ const search=$("search").value.trim().toLowerCase(),cat=$("category").value,kit=$("kit").value;
+ const fav=$("favoritesOnly").getAttribute("aria-pressed")==="true";
+ const items=catalog.filter(r=>(!fav||favorites.has(r.number))&&(!cat||r.group===cat)&&(!kit||r.kit===kit)&&
+  (!search||[r.name,r.kit,r.group,String(r.number).padStart(3,"0")].some(s=>s.toLowerCase().includes(search))));
+ $("count").textContent=items.length+" of "+catalog.length+" patterns";
+ const container=$("results");
+ container.textContent="";
+ if(!items.length){
+  const p=document.createElement("p");p.className="sub";
+  p.textContent=fav&&!favorites.size?"Tap a star beside a rhythm to save a favorite.":"No rhythms match these filters.";
+  container.appendChild(p);return;
  }
- container.appendChild(fragment);
+ if(search){container.appendChild(patternList(items,true));return}
+ for(const style of styles){
+  const matches=items.filter(r=>r.group===style);
+  if(!matches.length)continue;
+  const group=document.createElement("details"),title=document.createElement("summary");
+  group.className="so-category";
+  title.textContent=style;
+  const count=document.createElement("span");count.textContent=matches.length;
+  title.appendChild(count);group.appendChild(title);
+  group.open=expanded.has(style);
+  if(group.open)group.appendChild(patternList(matches,false));
+  group.ontoggle=()=>{
+   if(!group.isConnected)return;
+   if(group.open){
+    expanded.add(style);
+    if(group.childElementCount===1)group.appendChild(patternList(matches,false));
+   }else expanded.delete(style);
+  };
+  container.appendChild(group);
+ }
 }
-$("search").oninput=render;$("favoritesOnly").onchange=render;$("category").onchange=render;
-$("clear").onclick=()=>{$("search").value="";render()};
-for(const cat of [...new Set(catalog.map(r=>r.group))]){
- let opt=document.createElement("option");opt.value=cat;opt.textContent=cat;$("category").appendChild(opt);
-}
+$("search").oninput=render;
+$("favoritesOnly").onclick=()=>{
+ const button=$("favoritesOnly"),active=button.getAttribute("aria-pressed")!=="true";
+ button.setAttribute("aria-pressed",String(active));button.textContent=active?"★":"☆";render();
+};
+$("category").onchange=()=>{
+ if($("category").value)expanded.add($("category").value);
+ render();
+};
+$("kit").onchange=render;
+$("clear").onclick=()=>{$("search").value="";render();$("search").focus()};
+for(const style of styles)$("category").add(new Option(style,style));
+for(const kit of [...new Set(catalog.map(r=>r.kit))].sort())$("kit").add(new Option(kit,kit));
 favorites=getFavorites();render();updateControls();
 if(!catalog.length)status("library","The rhythm catalog failed to load. Reload the Controller.",false);
 try{wantsReconnect=localStorage.getItem(BT_AUTO_KEY)!=="false"}catch(e){}
