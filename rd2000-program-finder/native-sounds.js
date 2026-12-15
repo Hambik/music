@@ -120,8 +120,18 @@ function score(name,q,family){
 }
 function query(q,{kind="tone",limit=18}={}){
  const src=kind==="program"?programIndex().map(p=>({...p,source:"program"})):tones;
- return src.map(t=>({...t,score:score(t.name,q,t.family)}))
-  .filter(t=>t.score>=20).sort((a,b)=>b.score-a.score||String(a.name).localeCompare(String(b.name)))
+ let metadata={};
+ try{metadata=JSON.parse(localStorage.getItem("rd2000_sounds_metadata_v1")||"{}")||{}}catch(e){}
+ return src.map(t=>{
+  const key=kind==="program"?"p:"+t.index:"t:"+[t.msb,t.lsb,t.pc].join(":");
+  const m=metadata[key]||{};
+  // Shared Sounds tags and notes are searchable from the composer too.
+  const nameScore=score(t.name,q,t.family);
+  const extra=norm([t.tags,t.memo,m.tags,m.memo,m.category].filter(Boolean).join(" "));
+  const qNorm=norm(q);
+  const tagScore=qNorm&&extra.includes(qNorm)?100:extra.split(" ").some(x=>x===qNorm)?65:-1;
+  return {...t,score:Math.max(nameScore,tagScore)};
+ }).filter(t=>t.score>=20).sort((a,b)=>b.score-a.score||String(a.name).localeCompare(String(b.name)))
   .slice(0,limit);
 }
 function resolve(queryText,family){
