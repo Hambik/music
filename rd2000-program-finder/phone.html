@@ -166,6 +166,7 @@ details.summary-note summary{cursor:pointer}
 .so-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:#0e1a2d;border:1px solid #2b4762;border-radius:14px;padding:5px;margin:13px 0}
 .so-filters button{border:0;min-height:41px;padding:8px 6px;background:transparent;border-radius:10px;font-size:13px;font-weight:700;color:#b9cbe1}
 .so-filters button[aria-pressed="true"]{background:#287dcb;color:white}
+.so-quick{margin:9px 0 4px}.so-quick button{min-height:36px;font-size:12px;padding:8px 10px}
 .so-filterRow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .so-filterRow select{min-height:40px;max-width:100%;background:#101e31;padding:8px;border:1px solid #405d77}
 .so-filterRow label{font-size:13px;white-space:nowrap}
@@ -237,6 +238,13 @@ details.summary-note summary{cursor:pointer}
  <p id="so-status" role="status" aria-live="polite" hidden></p>
  <div id="so-toneChannelHolder" class="so-toneChannel"></div>
  <p id="so-toneCoverage" class="sub"></p>
+ <div id="so-toneQuickActions" class="row so-quick">
+  <button id="so-indexAll" type="button">Index full Tone library</button>
+  <button id="so-importAll" type="button">Import Roland PDF</button>
+ </div>
+ <div id="so-programQuickActions" class="row so-quick">
+  <a class="so-link" href="./sync.html">Sync my Program names</a>
+ </div>
 </section>
 
 <section class="so-group" id="so-programSection" aria-label="Programs">
