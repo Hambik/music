@@ -129,6 +129,8 @@ function scopeSet(next){
  $("programTools").hidden=!hasPrograms;
  $("toneTools").hidden=!hasTones;
  $("toneChannelHolder").hidden=!hasTones;
+ $("toneQuickActions").hidden=!hasTones;
+ $("programQuickActions").hidden=!hasPrograms;
  const t=$("toneCoverage");
  if(t)t.hidden=!hasTones;
  render();
@@ -272,8 +274,9 @@ function render(){
  const p=filtered.filter(x=>x.kind==="program"),t=filtered.filter(x=>x.kind==="tone");
  $("count").textContent=filtered.length+" matching sounds · "+p.length+" Programs · "+t.length+" Tones";
  $("toneCoverage").textContent=tones().length>=1000?
-  "Native Tone catalog indexed locally.":"Native Tone index: "+tones().length+
-   " sounds available. Import Roland's official Sound List for full coverage.";
+  "Native Roland Tone catalog indexed and available offline.":"Native Tone index: "+tones().length+
+   " sounds. Index Roland's full factory Sound List for comprehensive search.";
+ $("toneQuickActions").hidden=scope==="program"||tones().length>=1000;
  renderSection("program",p,pageProgram);
  renderSection("tone",t,pageTone);
 }
@@ -327,6 +330,8 @@ function init(){
   programAPI()?.refresh();toneAPI()?.refresh();refresh();
   status("Sounds index refreshed from the Program cache and Roland Tone catalog.");
  };
+ $("indexAll").onclick=()=>document.getElementById("to-autoIndex")?.click();
+ $("importAll").onclick=()=>document.getElementById("to-importBtn")?.click();
  // The old program-name cache and tone favorites remain the authority; the
  // unified index mirrors them and stores only user categorization separately.
  window.addEventListener("storage",e=>{
