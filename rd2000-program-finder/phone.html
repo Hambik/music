@@ -163,14 +163,41 @@ details.summary-note summary{cursor:pointer}
 #to-status,#to-applyInfo{margin:9px 0}
 
 /* Unified Sounds browser: the same search and card controls in all scopes. */
-.so-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:#0e1a2d;border:1px solid #2b4762;border-radius:14px;padding:5px;margin:13px 0}
-.so-filters button{border:0;min-height:41px;padding:8px 6px;background:transparent;border-radius:10px;font-size:13px;font-weight:700;color:#b9cbe1}
-.so-filters button[aria-pressed="true"]{background:#287dcb;color:white}
+main{padding:8px 10px calc(60px + env(safe-area-inset-bottom))}
+header.top{gap:4px}header h1{font-size:17px;margin:0}
+.mainTabs{margin-top:6px;padding:3px;gap:3px}
+.mainTabs button{min-height:38px;padding:5px 2px;font-size:13px}
+.so-toolbar{display:grid;grid-template-columns:1fr 1.5fr 40px 40px;gap:5px;margin:8px 0 6px}
+.so-toolbar>*{min-width:0;height:40px;min-height:0;background:#142339;border:1px solid #364f6a;border-radius:10px;padding:0 7px;font-size:14px}
+.so-toolbar button{font-size:21px;padding:0}
+#so-favoritesOnly[aria-pressed=true]{color:#ffcf61;border-color:#bd9441;background:#352d21}
+#so-refresh{color:#86c6ff}
+.so-search{padding:0 10px;gap:6px;margin:0 0 6px;border-radius:11px}
+.so-search input{font-size:16px;padding:10px 0}
+.so-search input::-webkit-search-cancel-button{display:none}
+.so-search button{width:36px;min-height:38px;font-size:20px}
+.so-search input:placeholder-shown+button{display:none}
+.so-search input::placeholder{color:var(--dim)}
+.so-category{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:5px}
+.so-category summary{display:flex;align-items:center;gap:12px;padding:0 15px 0 12px;min-height:46px;font-size:15px;font-weight:600;list-style:none;color:var(--ink)}
+.so-category summary::-webkit-details-marker{display:none}
+.so-category summary span{margin-left:auto;font-size:13px;color:var(--dim);font-weight:400}
+.so-category summary::after{content:"";width:7px;height:7px;border:solid #89c5ff;border-width:0 2px 2px 0;transform:rotate(-45deg)}
+.so-category[open] summary::after{transform:rotate(45deg)}
+.so-category[open]{background:transparent}
+.so-category[open] summary{color:#89c5ff}
+.so-category .so-list{margin-bottom:6px}
+@media(max-width:389px){
+ .reloadButton span{display:none}
+ .connectionActions .reloadButton{width:38px;font-size:17px;padding:0}
+}
+@media(max-width:360px){
+ header h1{font-size:15px}.connectionActions button{padding:5px}
+ .so-toolbar{grid-template-columns:1fr 1.45fr 36px 36px;gap:3px}
+ .so-toolbar select{font-size:12px;padding:0 2px}
+}
 .so-quick{margin:9px 0 4px}.so-quick button{min-height:36px;font-size:12px;padding:8px 10px}
-.so-filterRow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.so-filterRow select{min-height:40px;max-width:100%;background:#101e31;padding:8px;border:1px solid #405d77}
-.so-filterRow label{font-size:13px;white-space:nowrap}
-.so-group{margin-top:13px}
+.so-group{margin-top:6px}
 .so-groupTitle{display:flex;align-items:baseline;gap:8px;justify-content:space-between;margin:0 2px 8px}
 .so-groupTitle h2{font-size:17px;margin:0}
 .so-list{display:grid;gap:8px}
@@ -202,8 +229,8 @@ details.summary-note summary{cursor:pointer}
 </style></head>
 <body><main>
 <header class="top">
-<div><div class="eyebrow">ROLAND RD-2000</div><h1>RD-2000 Controller</h1><p class="sub">Sounds · Rhythms · AI Compose · MD-BT01 · Bluefy</p></div>
-<div class="connectionActions"><button id="connectionCheck" class="connectionCheck" aria-label="Check Bluetooth connection or reconnect"><span id="dot" class="statusDot"></span><span id="connectedLabel">Checking…</span></button><button id="reloadPage" class="reloadButton" title="Reload controller">↻ Reload</button></div>
+<h1>RD-2000 Controller</h1>
+<div class="connectionActions"><button id="connectionCheck" class="connectionCheck" aria-label="Check Bluetooth connection or reconnect"><span id="dot" class="statusDot"></span><span id="connectedLabel">Checking…</span></button><button id="reloadPage" class="reloadButton" title="Reload controller" aria-label="Reload controller">↻<span> Reload</span></button></div>
 </header>
 <nav class="mainTabs" role="tablist" aria-label="RD-2000 functions">
  <button id="tabSounds" role="tab" type="button" aria-controls="soundsPane" aria-selected="true" tabindex="0">Sounds</button>
@@ -216,36 +243,33 @@ details.summary-note summary{cursor:pointer}
 </section>
 
 <div id="soundsPane" role="tabpanel" aria-labelledby="tabSounds">
-<section class="panel" aria-label="Search Programs and Roland Tones" style="margin-top:11px">
- <div class="top"><div><h2 style="font-size:20px;margin:0">Sounds</h2><p class="sub">Your Programs and the RD-2000 native Tone library, together.</p></div>
- <button type="button" id="so-refresh" style="font-size:12px;padding:8px 10px;min-height:36px">↻ Refresh index</button></div>
- <div class="so-filters" role="group" aria-label="Show Sounds">
-  <button id="so-filterBoth" aria-pressed="true" type="button">Both</button>
-  <button id="so-filterProgram" aria-pressed="false" type="button">Programs</button>
-  <button id="so-filterTone" aria-pressed="false" type="button">Tones</button>
- </div>
- <div class="search" style="margin:11px 0">
-  <span aria-hidden="true">⌕</span>
-  <input id="so-query" type="search" placeholder="Search names, notes, tags or numbers…" aria-label="Search Sounds" autocomplete="off" spellcheck="false">
-  <button id="so-clear" aria-label="Clear Sound search">×</button>
- </div>
- <div class="so-filterRow">
+<section aria-label="Search Programs and Roland Tones">
+ <div class="so-toolbar">
+  <select id="so-scope" aria-label="Sound type">
+   <option value="both">Both</option><option value="program">Programs</option><option value="tone">Tones</option>
+  </select>
   <select id="so-category" aria-label="Sound category"><option value="">All categories</option></select>
-  <label><input id="so-favoritesOnly" type="checkbox"> Favorites only</label>
+  <button id="so-favoritesOnly" type="button" aria-pressed="false" aria-label="Favorites only" title="Favorites only">☆</button>
+  <button id="so-refresh" type="button" aria-label="Refresh sound index" title="Refresh sound index">↻</button>
+ </div>
+ <div class="search so-search">
+  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+  <input id="so-query" type="search" placeholder="Search sounds, tags, notes…" aria-label="Search Sounds" autocomplete="off" spellcheck="false">
+  <button id="so-clear" aria-label="Clear Sound search">×</button>
  </div>
  <div id="so-pendingHolder"></div>
 </section>
 
+<div id="so-browse"></div>
+<p id="so-empty" class="sub" role="status" hidden>No sounds match these filters.</p>
 <section class="so-group" id="so-programSection" aria-label="Programs">
  <div class="so-groupTitle"><h2>Programs</h2><span id="so-programCount" class="sub"></span></div>
- <p class="sub so-empty" hidden>No Programs match the current filters.</p>
  <div id="so-programList" class="so-list"></div>
  <button id="so-programMore" type="button" class="so-more" hidden>Show more Programs</button>
 </section>
 
 <section class="so-group" id="so-toneSection" aria-label="Tones">
  <div class="so-groupTitle"><h2>Tones</h2><span id="so-toneCount" class="sub"></span></div>
- <p class="sub so-empty" hidden>No Tones match the current filters.</p>
  <div id="so-toneList" class="so-list"></div>
  <button id="so-toneMore" type="button" class="so-more" hidden>Show more Tones</button>
 </section>
@@ -1020,7 +1044,7 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 <script src="./native-sounds.js?v=20261214sounds3"></script>
 <script src="./compose-tab.js?v=20261212tones4"></script>
 <script src="./tone-tab.js?v=20261214sounds3"></script>
-<script src="./sounds-tab.js?v=20261215layout1"></script>
+<script src="./sounds-tab.js?v=20261215compact2"></script>
 <script>
 try{const tab=sessionStorage.getItem("rd2000_active_tab")||"sounds";window.RD2000SelectTab(tab)}catch(e){window.RD2000SelectTab("sounds")}
 </script>

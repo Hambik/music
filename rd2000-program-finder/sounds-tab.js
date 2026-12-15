@@ -122,9 +122,7 @@ function categories(select,choose=""){
 function scopeSet(next){
  if(!["both","program","tone"].includes(next))return;
  scope=next;pageProgram=36;pageTone=36;
- for(const [kind,id] of [["both","filterBoth"],["program","filterProgram"],["tone","filterTone"]]){
-  const btn=$(id);btn.setAttribute("aria-pressed",String(scope===kind));
- }
+ $("scope").value=scope;
  const hasPrograms=scope!=="tone",hasTones=scope!=="program";
  $("programTools").hidden=!hasPrograms;
  $("toneTools").hidden=!hasTones;
@@ -251,11 +249,7 @@ function card(item){
  }
  return card;
 }
-function renderSection(kind,items,limit){
- const group=$(kind+"Section"),root=$(kind+"List"),more=$(kind+"More"),counter=$(kind+"Count");
- group.hidden=scope!=="both"&&scope!==(kind==="program"?"program":"tone");
- if(group.hidden)return;
- counter.textContent=items.length+" "+(kind==="program"?"Programs":"Tones");
+function fillList(kind,items,limit,root,more){
  root.textContent="";
  const ordered=items.slice().sort((a,b)=>Number(b.favorite)-Number(a.favorite)||
   (kind==="program"?a.index-b.index: 
@@ -266,7 +260,48 @@ function renderSection(kind,items,limit){
  root.appendChild(frag);
  more.hidden=items.length<=limit;
  more.textContent="Show more "+(kind==="program"?"Programs":"Tones")+" ("+Math.min(limit,items.length)+"/"+items.length+")";
- group.querySelector(".so-empty").hidden=items.length>0;
+}
+function renderSection(kind,items,limit){
+ const group=$(kind+"Section");
+ group.hidden=!items.length;
+ $(kind+"Count").textContent=items.length;
+ fillList(kind,items,limit,$(kind+"List"),$(kind+"More"));
+}
+// Keep disclosure and paging state through searches and catalog refreshes.
+const expanded=new Set(),limits=new Map();
+function renderBrowse(items){
+ const root=$("browse");
+ root.textContent="";
+ if(query.trim())return;
+ for(const name of CATS){
+  const matches=items.filter(item=>item.category===name);
+  if(!matches.length)continue;
+  const group=el("details","so-category"),title=el("summary","",name);
+  title.appendChild(el("span","",matches.length));
+  group.appendChild(title);
+  function populate(){
+   if(group.childElementCount>1)return;
+   for(const kind of ["program","tone"]){
+    const subset=matches.filter(item=>item.kind===kind);
+    if(!subset.length)continue;
+    const list=el("div","so-list"),more=el("button","so-more");
+    const key=name+kind;
+    const draw=()=>fillList(kind,subset,limits.get(key)||36,list,more);
+    more.type="button";
+    more.onclick=()=>{limits.set(key,(limits.get(key)||36)+60);draw()};
+    group.append(list,more);
+    draw();
+   }
+  }
+  group.open=expanded.has(name);
+  if(group.open)populate();
+  group.ontoggle=()=>{
+   if(!group.isConnected)return;
+   if(group.open){expanded.add(name);populate()}
+   else expanded.delete(name);
+  };
+  root.appendChild(group);
+ }
 }
 function render(){
  if(!$("programList"))return;
@@ -277,8 +312,10 @@ function render(){
   "Native Roland Tone catalog indexed and available offline.":"Native Tone index: "+tones().length+
    " sounds. Index Roland's full factory Sound List for comprehensive search.";
  $("toneQuickActions").hidden=scope==="program"||tones().length>=1000;
- renderSection("program",p,pageProgram);
- renderSection("tone",t,pageTone);
+ $("empty").hidden=filtered.length>0;
+ renderBrowse(filtered);
+ renderSection("program",query.trim()?p:[],pageProgram);
+ renderSection("tone",query.trim()?t:[],pageTone);
 }
 function refresh(){rebuild();render()}
 function toneToolsSetup(){
@@ -315,11 +352,18 @@ function init(){
  refresh();
  $("query").oninput=()=>{query=$("query").value;pageProgram=36;pageTone=36;render()};
  $("clear").onclick=()=>{$("query").value="";query="";pageProgram=36;pageTone=36;render();$("query").focus()};
- $("category").onchange=()=>{category=$("category").value;pageProgram=36;pageTone=36;render()};
- $("favoritesOnly").onchange=()=>{favoritesOnly=$("favoritesOnly").checked;render()};
- $("filterBoth").onclick=()=>scopeSet("both");
- $("filterProgram").onclick=()=>scopeSet("program");
- $("filterTone").onclick=()=>scopeSet("tone");
+ $("category").onchange=()=>{
+  category=$("category").value;
+  if(category)expanded.add(category);
+  pageProgram=36;pageTone=36;render();
+ };
+ $("favoritesOnly").onclick=()=>{
+  favoritesOnly=!favoritesOnly;
+  $("favoritesOnly").setAttribute("aria-pressed",String(favoritesOnly));
+  $("favoritesOnly").textContent=favoritesOnly?"★":"☆";
+  render();
+ };
+ $("scope").onchange=()=>scopeSet($("scope").value);
  $("programMore").onclick=()=>{pageProgram+=60;render()};
  $("toneMore").onclick=()=>{pageTone+=60;render()};
  $("toneSave").onclick=saveTone;
