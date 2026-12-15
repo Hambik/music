@@ -290,8 +290,8 @@ function toneToolsSetup(){
  const midi=document.querySelector("#tonePane .to-channel");
  const info=document.getElementById("to-applyInfo");
  if(index)t.appendChild(index);
- if(status)t.appendChild(status);
- if(error)t.appendChild(error);
+ if(status)$("toneFeedback").appendChild(status);
+ if(error)$("toneFeedback").appendChild(error);
  if(midi)channel.appendChild(midi);
  if(info)channel.appendChild(info);
  if(coverage)coverage.hidden=true;
