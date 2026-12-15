@@ -1016,8 +1016,8 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 <script src="./native-sounds.js?v=20261212tones3"></script>
 <script src="./compose-tab.js?v=20261212tones4"></script>
 <script src="./tone-tab.js?v=20261214sounds1"></script>
-<script src="./sounds-tab.js?v=20261214sounds1"></script>
+<script src="./sounds-tab.js?v=20261214sounds2"></script>
 <script>
-try{const tab=sessionStorage.getItem("rd2000_active_tab");if(tab&&tab!=="sounds")window.RD2000SelectTab(tab)}catch(e){}
+try{const tab=sessionStorage.getItem("rd2000_active_tab")||"sounds";window.RD2000SelectTab(tab)}catch(e){window.RD2000SelectTab("sounds")}
 </script>
 </body></html>
