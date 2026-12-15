@@ -234,18 +234,6 @@ details.summary-note summary{cursor:pointer}
   <label><input id="so-favoritesOnly" type="checkbox"> Favorites only</label>
  </div>
  <div id="so-pendingHolder"></div>
- <p id="so-count" class="sub" style="margin:12px 0 6px">Loading Sounds…</p>
- <p id="so-status" role="status" aria-live="polite" hidden></p>
- <div id="so-toneChannelHolder" class="so-toneChannel"></div>
- <p id="so-toneCoverage" class="sub"></p>
- <div id="so-toneQuickActions" class="row so-quick">
-  <button id="so-indexAll" type="button">Index full Tone library</button>
-  <button id="so-importAll" type="button">Import Roland PDF</button>
- </div>
- <div id="so-toneFeedback" style="margin-top:8px"></div>
- <div id="so-programQuickActions" class="row so-quick">
-  <a class="so-link" href="./sync.html">Sync my Program names</a>
- </div>
 </section>
 
 <section class="so-group" id="so-programSection" aria-label="Programs">
@@ -260,6 +248,21 @@ details.summary-note summary{cursor:pointer}
  <p class="sub so-empty" hidden>No Tones match the current filters.</p>
  <div id="so-toneList" class="so-list"></div>
  <button id="so-toneMore" type="button" class="so-more" hidden>Show more Tones</button>
+</section>
+
+<section class="panel" id="so-soundUtilities" aria-label="Sounds status and instrument setup">
+ <p id="so-count" class="sub" style="margin:0 0 8px">Loading Sounds…</p>
+ <p id="so-status" role="status" aria-live="polite" hidden></p>
+ <div id="so-toneChannelHolder" class="so-toneChannel"></div>
+ <p id="so-toneCoverage" class="sub"></p>
+ <div id="so-toneQuickActions" class="row so-quick">
+  <button id="so-indexAll" type="button">Index full Tone library</button>
+  <button id="so-importAll" type="button">Import Roland PDF</button>
+ </div>
+ <div id="so-toneFeedback" style="margin-top:8px"></div>
+ <div id="so-programQuickActions" class="row so-quick">
+  <a class="so-link" href="./sync.html">Sync my Program names</a>
+ </div>
 </section>
 
 <details class="panel so-toolPanel" id="so-programTools">
@@ -1017,7 +1020,7 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 <script src="./native-sounds.js?v=20261214sounds3"></script>
 <script src="./compose-tab.js?v=20261212tones4"></script>
 <script src="./tone-tab.js?v=20261214sounds3"></script>
-<script src="./sounds-tab.js?v=20261214sounds3"></script>
+<script src="./sounds-tab.js?v=20261215layout1"></script>
 <script>
 try{const tab=sessionStorage.getItem("rd2000_active_tab")||"sounds";window.RD2000SelectTab(tab)}catch(e){window.RD2000SelectTab("sounds")}
 </script>
