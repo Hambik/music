@@ -41,6 +41,7 @@ function catGuess(name,tags="",family=""){
  return "Other";
 }
 function programCategory(program){
+ if(program && ["A-10","A-11"].includes(programAPI().slot(program.index)))return "Electric Piano";
  const category=catGuess(program?.name,program?.tags);
  return category==="Other"&&/\bEP\b/.test(program?.name||"")?"Electric Piano":category;
 }
