@@ -26,6 +26,7 @@ function loadState(){
 }
 function persistFavorites(){
  try{localStorage.setItem(FAV,JSON.stringify([...favorite]))}catch(e){error("Couldn't save favorites in browser storage.")}
+ window.RD2000SoundsAPI?.refresh?.();
 }
 function error(message){
  $("error").textContent=message||"";$("error").hidden=!message;
@@ -150,7 +151,7 @@ async function importFile(file){
  $("importBtn").disabled=true;$("autoIndex").disabled=true;
  try{
   const count=await n.importFile(file);
-  categories();render();status("Indexed "+count+" native Roland Tones locally. Search by name or category.");
+  categories();render();window.RD2000SoundsAPI?.refresh?.();status("Indexed "+count+" native Roland Tones locally. Search by name or category.");
  }catch(e){error("Tone indexing failed: "+e.message);status("")}
  finally{loading=false;$("importBtn").disabled=false;$("autoIndex").disabled=false;$("file").value=""}
 }
@@ -167,7 +168,7 @@ async function tryAutoIndex(){
   const blob=await response.blob();
   const file=new File([blob],"RD-2000_Sound_List.pdf",{type:"application/pdf"});
   const count=await n.importFile(file);
-  categories();render();status("Indexed "+count+" native Roland Tones from the official list.");
+  categories();render();window.RD2000SoundsAPI?.refresh?.();status("Indexed "+count+" native Roland Tones from the official list.");
  }catch(e){
   error("Automatic download unavailable ("+e.message+"). Download Roland's PDF using the link above, then tap Import PDF. Your existing Tone favorites are safe.");
   status("");
@@ -203,7 +204,14 @@ window.RD2000TonesAPI=Object.freeze({
   }
  },
  deactivate(){active=false},
- refresh(){categories();render()},
+ refresh(){categories();render();window.RD2000SoundsAPI?.refresh?.()},
+ select:tone=>selectTone(tone),
+ favorites:()=>new Set(favorite),
+ toggleFavorite:tone=>{
+  const key=toneKey(tone);
+  if(favorite.has(key))favorite.delete(key);else favorite.add(key);
+  persistFavorites();render();
+ },
  getSelectedTone(){return toneSelection}
 });
 init();
