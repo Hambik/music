@@ -40,8 +40,31 @@ function catGuess(name,tags="",family=""){
  if(/\b(synth|lead|arp|analog|moog|saw|square)\b/.test(combined))return "Synth";
  return "Other";
 }
+const DEFAULTS_KEY="rd2000_program_categories_v1";
+let defaults={};
+function validDefaults(map){
+ return map && typeof map==="object" && !Array.isArray(map) &&
+  Object.entries(map).every(([slot,category])=>/^[A-O]-(0[1-9]|1[0-9]|20)$/.test(slot)&&CATS.includes(category));
+}
+async function loadProgramDefaults(){
+ try{
+  const cached=JSON.parse(localStorage.getItem(DEFAULTS_KEY));
+  if(validDefaults(cached))defaults=cached;
+ }catch{}
+ try{
+  const response=await fetch("./data/program-categories.json",{cache:"no-cache"});
+  if(!response.ok)throw Error("HTTP "+response.status);
+  const map=await response.json();
+  if(!validDefaults(map))throw Error("Invalid Program category map");
+  if(JSON.stringify(map)===JSON.stringify(defaults))return;
+  defaults=map;
+  refresh();
+  try{localStorage.setItem(DEFAULTS_KEY,JSON.stringify(map))}catch{}
+ }catch(error){console.warn("Using cached or inferred Program categories",error)}
+}
 function programCategory(program){
- if(program && ["A-10","A-11"].includes(programAPI().slot(program.index)))return "Electric Piano";
+ const assigned=program && defaults[programAPI().slot(program.index)];
+ if(assigned)return assigned;
  const category=catGuess(program?.name,program?.tags);
  return category==="Other"&&/\bEP\b/.test(program?.name||"")?"Electric Piano":category;
 }
@@ -379,6 +402,7 @@ function programToolsSetup(){
 }
 function init(){
  storageLoad();
+ loadProgramDefaults();
  categories($("category"));
  categories($("toneCategory"));
  categories(document.getElementById("editSoundCategory"));
