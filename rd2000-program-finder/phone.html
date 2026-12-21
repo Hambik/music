@@ -522,7 +522,7 @@ function syncBluetoothButtons(){
 }
 function status(msg,mode){
  $("connection").textContent=msg;
- var online=connected(),checking=!online&&(mode==="connecting"||!!connectingPromise);
+ var online=connected(),checking=!online&&mode==="connecting";
  $("dot").className="statusDot"+(online?" on":mode==="err"?" err":"");
  $("connectedLabel").textContent=online?"Connected":checking?"Connecting…":"Check connection";
  syncBluetoothButtons();log(msg);signalRhythmConnection();
@@ -778,7 +778,7 @@ async function reconnectKnownDevice(){
     found=devices.find(function(x){return lastId&&x.id===lastId})||
           devices.find(function(x){return /MD-BT01|WIDI/i.test(x.name||"")})||null;
    }
-   if(!found){status("Bluefy cannot restore an authorized MD-BT01 automatically. Tap Pair MD-BT01 once to reconnect.","manual");return}
+   if(!found){status(window.RDNative?"Choose Connect MIDI to pair your adapter. Browse your library anytime, even offline.":"Bluefy cannot restore an authorized MD-BT01 automatically. Tap Pair MD-BT01 once to reconnect.","manual");return}
    await attachDevice(found);
   }catch(e){characteristic=null;status("Bluetooth adapter not ready; retrying while Bluefy is open. Use Check connection to retry now.","err")}
  })();
@@ -797,7 +797,7 @@ $("connectionCheck").addEventListener("click",function(){
  wantsReconnect=true;stopReconnect();
  try{localStorage.setItem(BT_AUTO_KEY,"true")}catch(e){}
  // requestDevice must stay within the actual click if Bluefy cannot recall devices.
- if(!device&&(!navigator.bluetooth||typeof navigator.bluetooth.getDevices!=="function"))connect(false);
+ if(window.RDNative||(!device&&(!navigator.bluetooth||typeof navigator.bluetooth.getDevices!=="function")))connect(false);
  else reconnectKnownDevice();
 });
 $("reloadPage").addEventListener("click",function(){

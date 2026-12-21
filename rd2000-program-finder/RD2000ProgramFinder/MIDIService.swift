@@ -84,7 +84,7 @@ final class MIDIService: ObservableObject {
         let list = storage.bindMemory(to: MIDIPacketList.self, capacity: 1)
         var packet = MIDIPacketListInit(list)
         for message in messages {
-            let next = message.withUnsafeBufferPointer { bytes in
+            let next: UnsafeMutablePointer<MIDIPacket>? = message.withUnsafeBufferPointer { bytes in
                 MIDIPacketListAdd(list, capacity, packet, 0, message.count, bytes.baseAddress!)
             }
             guard let appended = next else {

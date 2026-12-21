@@ -9,7 +9,7 @@ const gmPrograms={piano:0,bass:32,guitar:25,organ:19,strings:48,drums:0,brass:56
 const native=window.RD2000NativeSounds;let toneOverrides={},confirmedPatchSetup="",stagedTone=null;
 let composition=null,chat=[],requesting=false,running=null,stopPromise=null,io=Promise.resolve();
 let speech=null,micStream=null,recorder=null,chunks=[],listening=false,endpoint="",secret="",browserSpeechBlocked=false,recordingBlocked=false,dictationHint="";
-let scroller=null;
+let scroller=null,nativeAIConfigured=false,nativeAILabel="AI";
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function line(role,text){const s=String(text||"");chat.push({role,text:s});if(chat.length>36)chat=chat.slice(-36);displayMessage(role,s);persist()}
@@ -24,7 +24,16 @@ function persist(){
 function showError(message){
  const el=$("error");el.textContent=message||"";el.hidden=!message;
 }
+async function refreshNativeAI(){
+ if(!window.RDNative)return;
+ try{const state=await window.RDNative.call('aiStatus');nativeAIConfigured=!!state.configured;nativeAILabel=state.label||'AI';showComposerMode()}catch(e){showError(e.message)}
+}
 function showComposerMode(){
+ if(window.RDNative){
+  $("aiMode").textContent=nativeAIConfigured?nativeAILabel+" configured":"Offline composer";
+  $("aiSetupHint").textContent="Use AI settings to connect your OpenAI account. Speak a prompt, review it, then tap Send.";
+  return;
+ }
  const b=$("aiMode");b.textContent=endpoint&&secret?"AI backend configured · verify on first request":"Offline composer · AI setup available";
  $("aiSetupHint").textContent=endpoint? (secret?"Backend details saved. Send a request to test connectivity; your OpenAI key stays on the server.":"Enter your access token to enable OpenAI chat and voice transcription."):
  "Runs local musical templates until a secure OpenAI backend is connected.";
@@ -420,7 +429,7 @@ async function stopPlayback(){
    }
    await io.catch(()=>{});
   }catch(e){showError("Unable to release some notes: "+e.message+". Use the keyboard's All Notes Off if needed.")}
-  finally{bridge.release();stopPromise=null;playingUI()}
+  finally{if(window.RDNative)await window.RDNative.call('silencePlayback').catch(()=>{});bridge.release();stopPromise=null;playingUI()}
  })();
  return stopPromise;
 }
@@ -436,7 +445,7 @@ async function playPlayback(){
  showError("");
  const s={canceled:false,timer:null,active:new Set(),position:0,start:0,pass:0};
  running=s;playingUI();
- try{await sendPatches(composition)}
+ try{if(window.RDNative)await window.RDNative.call('beginPlayback');await sendPatches(composition)}
  catch(e){showError("Could not select RD-2000 tones: "+e.message);await stopPlayback();return}
  if(s.canceled)return;
  const seq=timeline(composition);s.start=performance.now()+80;
@@ -666,7 +675,9 @@ async function handleCommand(text){
  requesting=true;$("send").disabled=true;
  try{
   let result;
-  if(endpoint&&secret){
+  if(window.RDNative&&nativeAIConfigured){
+   result=await window.RDNative.call('compose',{request:{message:trimmed,history:chat.slice(-12),composition}});
+  }else if(!window.RDNative&&endpoint&&secret){
    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
    try{
     const response=await fetch(endpoint.replace(/\/+$/,"")+"/compose",{
@@ -723,6 +734,14 @@ function voiceUnavailable(){
  keyboardDictation("Direct microphone transcription is unavailable in this browser.");
 }
 async function startMic(){
+ if(window.RDNative){
+  if(listening){await window.RDNative.call('speechStop');return}
+  listening=true;showError("");micUI();
+  try{const text=await window.RDNative.call('speechStart');if(text)$("input").value=text}
+  catch(e){showError(e.message)}
+  finally{listening=false;micUI()}
+  return;
+ }
  if(listening)return stopMic();
  showError("");
  if(recordingBlocked){
@@ -790,6 +809,12 @@ async function startMic(){
  }
 }
 function micUI(){
+ if(window.RDNative){
+  $("mic").textContent=listening?"Stop recording":"Speak";
+  $("mic").setAttribute("aria-pressed",String(listening));
+  $("micHint").textContent=listening?"Listening… Tap Stop when finished.":"Speak your prompt, review the text, then tap Send.";
+  return;
+ }
  const backend=hasBackendVoice()&&!recordingBlocked,native=hasBrowserSpeech()&&!recordingBlocked;
  $("mic").textContent=listening?"■ Stop recording":backend?"🎙 Record voice":native?"🎙 Speak":"⌨ Dictate";
  $("mic").setAttribute("aria-pressed",String(listening));
@@ -932,6 +957,7 @@ window.RD2000ComposerAPI=Object.freeze({
  },
  activate(){playingUI()},
  async deactivate(){
+  if(window.RDNative&&listening){await window.RDNative.call('speechStop');listening=false;micUI()}
   // Leaving Compose must never submit an unfinished voice recording.
   if(recorder&&recorder.state!=="inactive"){
    recorder.onstop=null;recorder.stop();resetMicUI();
@@ -941,4 +967,8 @@ window.RD2000ComposerAPI=Object.freeze({
  stop:stopPlayback
 });
 init();
+if(window.RDNative){
+ $("endpoint").closest('.field').hidden=true;$("accessToken").closest('.field').hidden=true;$("saveEndpoint").hidden=true;
+ window.addEventListener('rdnativeaichange',refreshNativeAI);refreshNativeAI();
+}
 })();

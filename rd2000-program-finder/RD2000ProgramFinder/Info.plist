@@ -2,11 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
-    <key>CFBundleDisplayName</key><string>RD-2000 Finder</string>
+    <key>CFBundleDisplayName</key><string>RD-2000++</string>
     <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-    <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
+    <key>CFBundleName</key><string>RD-2000++</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>1.0</string>
     <key>CFBundleVersion</key><string>1</string>
@@ -14,5 +14,8 @@
     <key>NSBluetoothAlwaysUsageDescription</key><string>Connect to your BLE MIDI adapter to select Roland RD-2000 Programs from the iPhone.</string>
     <key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
     <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
+    <key>NSMicrophoneUsageDescription</key><string>Record your spoken composition prompt when you tap Speak.</string>
+    <key>NSSpeechRecognitionUsageDescription</key><string>Transcribe your spoken prompt so you can review it before sending to your AI service.</string>
+    <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
     <key>UILaunchScreen</key><dict/>
 </dict></plist>

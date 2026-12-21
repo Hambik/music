@@ -177,7 +177,7 @@ async function reconnectKnownDevice(){
    let known=await navigator.bluetooth.getDevices();
    d=known.find(x=>id&&x.id===id)||known.find(x=>/MD-BT01|WIDI/i.test(x.name||""))||null;
   }
-  if(!d){setConnected(false);message("currentStatus","Tap Connect MD-BT01 to pair; this browser requires a manual gesture.");return}
+  if(!d){setConnected(false);message("currentStatus",window.RDNative?"Tap Connect MD-BT01 to choose your MIDI adapter.":"Tap Connect MD-BT01 to pair; this browser requires a manual gesture.");return}
   await attachDevice(d);
  }catch(e){characteristic=null;setConnected(false);message("currentStatus","Reconnection failed; will retry while Bluefy stays open.",false)}})();
  try{await connectingPromise}finally{connectingPromise=null;if(wantsReconnect&&!isConnected()&&device)scheduleReconnect()}

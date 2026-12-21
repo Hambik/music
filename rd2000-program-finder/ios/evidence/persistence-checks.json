@@ -1,0 +1,26 @@
+{
+  "result": {
+    "checks": [
+      {
+        "name": "Previous test process persisted its marker",
+        "passed": true
+      },
+      {
+        "name": "Program metadata survives app termination",
+        "passed": true
+      },
+      {
+        "name": "Composition survives app termination",
+        "passed": true
+      },
+      {
+        "name": "Original library backup exists",
+        "passed": true
+      },
+      {
+        "name": "Test fixtures cleaned up",
+        "passed": true
+      }
+    ]
+  }
+}
