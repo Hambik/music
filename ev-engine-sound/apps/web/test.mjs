@@ -1,8 +1,26 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {make,step,shift} from './model.js';
+import {make,step,shift,pedalLevel,setPedal,profiles} from './model.js';
+assert.equal(pedalLevel(25,0,100),.25);assert.equal(pedalLevel(75,0,100),.75);assert.equal(pedalLevel(-10,0,100),0);assert.equal(pedalLevel(150,0,100),1);
 for(const profile of [0,1]){
+ const test=make(profile);test.running=true;
+ for(const throttle of [.15,.25,.5,.75,1]){
+  setPedal(test,'throttle',throttle);setPedal(test,'brake',0);
+  for(let i=0;i<200;i++)step(test,.02);
+  const expected=profiles[profile].idle+(6800-profiles[profile].idle)*throttle;
+  assert(Math.abs(test.rpm-expected)<1);
+  const rpm=test.rpm;for(let i=0;i<200;i++)step(test,.02);
+  assert(Math.abs(test.rpm-rpm)<1&&test.throttle===throttle);
+ }
+ setPedal(test,'throttle',.8);let previous=Infinity;
+ for(const brake of [0,.25,.5,.75,1]){
+  setPedal(test,'brake',brake);for(let i=0;i<200;i++)step(test,.02);
+  assert(test.rpm<previous);previous=test.rpm;
+ }
+ setPedal(test,'throttle',0);setPedal(test,'brake',0);
+ for(let i=0;i<200;i++)step(test,.02);assert(Math.abs(test.rpm-profiles[profile].idle)<1);
+
  const b=make(profile);b.running=true;b.neutral=true;b.throttle=.8;
  for(let i=0;i<100;i++)step(b,.02);
  assert(b.rpm>5000&&b.rpm<6000);assert.equal(b.speed,0);
