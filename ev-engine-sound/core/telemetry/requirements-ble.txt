@@ -1,0 +1,2 @@
+# Tested against upstream source tag; install on Mac with Python >=3.13.
+tesla-fleet-api==1.26.2
