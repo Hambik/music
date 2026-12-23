@@ -22,6 +22,11 @@ struct ContentView: View {
                         BenchView().onAppear { receiver.stop() }
                     }
                 }
+                Section {
+                    NavigationLink("Phone sensors (diagnostic)") {
+                        MotionDiagnosticView().onAppear { receiver.stop() }
+                    }
+                }
                 Section("Tesla telemetry") {
                     Text(receiver.status)
                         .font(.subheadline)
