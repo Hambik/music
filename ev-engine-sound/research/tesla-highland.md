@@ -95,3 +95,44 @@ without connecting a vehicle, preserving one explicitly chosen bus:
 python -m core.telemetry.import_candump private-candump.log private-capture.jsonl --interface can0
 python -m core.telemetry.audit private-capture.jsonl
 ```
+
+## Owner checklist and analog brake follow-up (2026-12-22)
+
+- From the parked car's Controls > Software screen, provide the firmware
+  version and model/trim; give build month/year from the driver-door
+  certification label. Redact the VIN, QR codes, address and account details.
+- Pair the phone with Tesla Bluetooth media and try the cockpit while parked.
+  This independently checks the cabin-audio route, not actual CAN latency.
+- Ask a Highland-qualified EV technician to confirm the front vehicle network
+  access point on this US-market build, bus type (classic CAN or CAN FD),
+  bitrate(s), and whether accelerator, brake state, selector and speed are
+  broadcast there. Request a hardware-enforced passive capture only, with
+  no transmit, ACK, diagnostic requests or modification to vehicle safety
+  systems. Do not buy or plug in an adapter before the technician confirms it.
+- There is commercial evidence for a Highland front access harness from
+  [Scan My Tesla](https://www.scanmytesla.com/adapters) and
+  [Enhance Auto](https://www.enhauto.com/pages/commander), but neither
+  establishes passive silence for their active products or confirms every
+  needed message on this particular US build.
+- Official [Fleet Telemetry fields](https://developer.tesla.com/docs/fleet-api/fleet-telemetry/available-data)
+  include PedalPosition, BrakePedal, BrakePedalPos (measured master-cylinder
+  pressure), VehicleSpeed and Gear. The 500 ms collection window and per-field
+  filtering make Fleet unsuitable as the low-latency audio control source.
+- The reviewed community DBC (blob 2e030e798dc32b076794e2f57e36d620e3d4775a)
+  has the candidate brake state but no verified analog master-cylinder
+  pressure mapping. A boolean is not pedal percentage. Leave analog pressure
+  unavailable until verified; do not treat missing data as zero or invent
+  a scaling factor. The current authenticated v1 schema remains diagnostic only.
+  A later validated pressure field needs explicit units, measured range,
+  calibration, validity/freshness and its own independent age; vehicle
+  brake pressure is not necessarily proportional to pedal travel.
+- A first short technician-provided private timestamped capture and annotated
+  reference observations should establish signal availability, before deciding
+  hardware or enabling any sound from CAN. Do not share full VIN or unfiltered
+  records containing private identifiers in a public repo.
+
+Once access and silence are confirmed, choose the receiver using
+[the hardware decision](highland-hardware-and-transport.md). The contactless
+A032 only supports classic CAN. A direct CAN FD interface must be permanently
+hardware-silent, not merely software-configured silent. No CAN hardware
+purchase or installation has been approved or tested.
