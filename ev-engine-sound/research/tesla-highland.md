@@ -1,0 +1,81 @@
+# Tesla Model 3 Performance Highland — telemetry validation
+
+Target: US-market 2024 Model 3 Performance. This is a **diagnostic-only**
+prototype, not validated on the actual car, and does not produce sound yet.
+
+## Evidence and candidate signals
+
+Tesla's April 2025 [Third-Party CAN Interface R5](https://service.tesla.com/docs/ServiceBulletins/External/CD/CD-20-17-001_Model_3Y_Third-Party_CAN_Bus_Interface_R5.pdf)
+documents the third-party interface for specified European/Asia-Pacific vehicles,
+not a blanket US Highland guarantee. Do not assume the US diagnostic socket
+exposes this bus. [Scan My Tesla adapters](https://www.scanmytesla.com/adapters)
+lists a Highland-specific harness. This is evidence for a candidate access
+method, not verification of silent operation or a recommendation to install it.
+
+The community [Model3CAN.dbc](https://github.com/joshwardell/model3dbc)
+describes these candidate VehicleBus fields, not confirmed Highland-specific:
+
+| Message | Field | Mapping | Published nominal cycle |
+|---|---|---|---|
+| 0x118 | DI_accelPedalPos | bit 32, 8 bits; raw / 250 normalized, 255 unavailable | 10 ms |
+| 0x118 | DI_brakePedalState | bit 19, 2 bits; 0 off, 1 on, others invalid | 10 ms |
+| 0x118 | DI_gear | bit 21, 3 bits; 1 P, 2 R, 3 N, 4 D | 10 ms |
+| 0x257 | DI_vehicleSpeed | bit 12, 12 bits; raw * 0.08 - 40 km/h; 4095 unavailable | 20 ms |
+
+Candidate torque frames 0x108 (rear) and 0x186 (front) report *axle*
+speed/torque, not combustion engine RPM. Do not confuse them with synthetic
+RPM. Optional torque/axle speed decoding is deferred until capture evidence.
+The source has rolling counters and checksum fields; their behavior and
+verification rules have not been established for this car.
+
+## Phase 1: bench
+
+Run from the project directory with Python 3.10+:
+    python -m unittest discover -s tests -v
+    python -m core.telemetry.tesla --demo
+
+The JSONL output is a normalized 50 Hz stream (deterministic, not real-time
+in replay). It is diagnostic-only; audio_allowed is always false.
+Pedal is 0–1, speed is signed m/s, brake is boolean, selector P/R/N/D.
+Each signal expires after 150 ms; invalid inputs are null. Source timestamps
+use a monotonic local clock and are not portable across processes.
+A future receiver must use its own receipt clock to detect transport silence.
+
+## Phase 2: professional vehicle validation
+
+Use a compatible, electrically isolated receive-only CAN interface with
+transmission physically disabled, independently verified on a bench. Generic
+OBD adapters may transmit or acknowledge traffic; software receive-only is
+not sufficient. Do not connect anything until the exact connector/bus and
+electrical compatibility are confirmed by an automotive specialist.
+No vehicle wiring changes, diagnostic requests, wakeups or control commands
+are part of this project.
+
+Once the specialist provides an already configured silent Linux SocketCAN
+interface, run a read-only diagnostic capture (the flag is an attestation,
+not a safety mechanism):
+    python -m core.telemetry.tesla --interface <verified-interface> --hardware-listen-only-confirmed --capture-jsonl private-capture.jsonl
+
+Do not commit capture files. Capture contains time, pedal, speed, selector
+and brake-related frames; keep it local. Stop on abnormal vehicle behavior.
+Do not operate the computer or phone while driving. Use a parked stationary
+test for selector/brake and professional controlled testing for movement,
+with an independent observer using appropriate reference measurements.
+
+Replay: python -m core.telemetry.tesla --replay private-capture.jsonl
+
+Validate field ranges, sign, selector mapping, brake, pedal, update rates,
+gaps, counters and checksums against reference data across vehicle states.
+Measure source latency independently (receipt timing alone cannot establish
+end-to-end latency); live software output is nominal 50 Hz, not a hard
+real-time guarantee. Confirm disconnect, malformed input and stale data mute
+in the eventual audio client. Do not enable audio from this candidate mapping
+until validation succeeds and the safety gate is explicitly reviewed.
+
+## Phase 3: iPhone
+
+After confirming the interface, choose a BLE/Wi-Fi transport with measured
+latency and no CAN transmit path. Carry the normalized schema into the
+portable virtual powertrain; implement independent receiver watchdog, mute,
+volume limit, then measure wired vs Bluetooth cabin audio latency. No
+integration with the factory pedestrian warning speaker.
