@@ -1,0 +1,24 @@
+{
+  "checks": [
+    {
+      "name": "callback binds to loopback with assigned port",
+      "passed": true
+    },
+    {
+      "name": "unrelated callback rejected without consuming login",
+      "passed": true
+    },
+    {
+      "name": "valid HTTP callback delivered and parsed",
+      "passed": true
+    },
+    {
+      "name": "callback is consumed only once",
+      "passed": true
+    },
+    {
+      "name": "cancellation resolves pending callback",
+      "passed": true
+    }
+  ]
+}

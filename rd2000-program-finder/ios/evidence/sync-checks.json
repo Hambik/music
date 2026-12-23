@@ -1,0 +1,34 @@
+{
+  "result": {
+    "checks": [
+      {
+        "name": "Sync page loaded from app bundle",
+        "passed": true
+      },
+      {
+        "name": "Sync page has native Bluetooth transport",
+        "passed": true
+      },
+      {
+        "name": "Sync shares controller catalog",
+        "passed": true
+      },
+      {
+        "name": "Read and scan require MIDI connection",
+        "passed": true
+      },
+      {
+        "name": "RDS backup import available",
+        "passed": true
+      },
+      {
+        "name": "Return link stays inside app",
+        "passed": true
+      },
+      {
+        "name": "Sync page has no horizontal overflow",
+        "passed": true
+      }
+    ]
+  }
+}

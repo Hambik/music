@@ -1,3 +1,5 @@
+> **iPhone app in development:** [RD-2000++ iOS setup and verification](ios/README.md). The repository name is unchanged.
+
 # RD-2000 Controller: Sounds · Rhythms · Compose with AI
 
 The **Sounds** tab now unifies Roland RD-2000 **saved Programs** and **native factory Tones** in one searchable, phone-persisted index. It replaces the previous separate Program and Tone tabs. Bluetooth MIDI, Program name reading/WRITE verification, the Rhythms tab and Compose with AI are preserved.

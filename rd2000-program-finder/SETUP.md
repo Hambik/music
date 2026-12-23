@@ -1,3 +1,5 @@
+> **Current iOS app:** See [RD-2000++ build, account connection, and testing instructions](ios/README.md). The app now bundles the full browser controller with native integrations. The notes below describe the earlier basic SwiftUI prototype and are retained for historical MIDI/hardware reference.
+
 # RD-2000 Program Finder (iPhone)
 
 A native SwiftUI iPhone/iPad app for finding and selecting **Roland RD-2000 Programs**, including custom names, searchable stage memos, favorites, JSON import/export and direct **Bluetooth MIDI** control with no computer needed **after installation**.

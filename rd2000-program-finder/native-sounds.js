@@ -172,7 +172,7 @@ function parseLines(text){
 }
 async function ensurePdfJs(){
  if(window.pdfjsLib)return window.pdfjsLib;
- const versions=[
+ const versions=window.RDNative?["./vendor/pdf.min.js"]:[
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
   "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"
  ];
@@ -193,7 +193,7 @@ async function ensurePdfJs(){
 }
 async function indexPdf(file){
  const lib=await ensurePdfJs(),bytes=new Uint8Array(await file.arrayBuffer());
- const documentRef=await lib.getDocument({data:bytes}).promise;
+ const documentRef=await lib.getDocument({data:bytes,isEvalSupported:false}).promise;
  const found=[];
  for(let p=3;p<=Math.min(documentRef.numPages,13);p++){
   const page=await documentRef.getPage(p),width=page.view[2],items=(await page.getTextContent()).items;

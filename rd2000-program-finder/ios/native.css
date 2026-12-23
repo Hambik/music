@@ -1,0 +1,41 @@
+/* iOS-specific presentation; the browser remains unchanged. */
+:root{--bg:#0d111a;--card:#171e2b;--card2:#212c3c;--line:#303c4e;--blue:#88baff;--dim:#aab8cd;--green:#8ce5bd}
+body{background:var(--bg);-webkit-tap-highlight-color:transparent}
+main{padding:18px 18px 105px;max-width:760px}
+header.top{align-items:center;flex-wrap:nowrap;margin:6px 0 22px}
+header h1{font-size:28px;letter-spacing:-1px;white-space:nowrap}
+.connectionActions{flex-wrap:nowrap}.reloadButton{display:none}
+.mainTabs{position:fixed;top:auto;bottom:0;left:0;right:0;margin:0;padding:10px 12px max(10px,env(safe-area-inset-bottom));border-radius:0;border-width:1px 0 0;background:#151d2bf5;backdrop-filter:blur(24px);z-index:20;gap:8px}
+.mainTabs button{font-size:13px;min-height:50px;line-height:1.25}
+.mainTabs button[aria-selected=true]{background:#243e5e;color:#a9d1ff;box-shadow:none}
+.panel{border-color:#2b3749;border-radius:20px;padding:16px}
+button,.tools button,.so-link{min-height:44px;min-width:44px}
+.search{background:#1a2535;border-color:#3a4b62}
+.so-toolbar select{min-height:44px}
+input,select,textarea{font-size:16px!important}
+#co-messages{min-height:220px;max-height:40vh;background:#101722;border-color:#2e3b4f}
+.co-bubble{font-size:16px;line-height:1.5}
+#co-input{min-height:88px}
+.native-settings{margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.native-settings button{font-size:14px}.native-settings small{max-width:55%}
+.dialog{max-height:85vh;overflow:auto}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+#scanAll{display:none!important}
+/* Keep the conversation and prompt above the fold on an iPhone. */
+main:has(#tabCompose[aria-selected=true]) #bluetoothPanel,
+main:has(#tabRhythms[aria-selected=true]) #bluetoothPanel{display:none!important}
+#composePane>.panel:first-of-type>.sub{display:none}
+#composePane .native-settings{margin:0 0 12px}
+#composePane .panel{margin-top:8px}
+#co-messages{height:clamp(170px,27vh,270px);min-height:170px;max-height:270px}
+.co-exampleRow{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+.co-exampleRow button{white-space:nowrap;flex-shrink:0;min-height:38px}
+#co-input{min-height:72px}
+.co-bubble{font-size:15px}
+/* Sync's checkbox labels and packing selectors must wrap on narrow phones. */
+.native-sync .line>*{max-width:100%;min-width:0;flex-shrink:1}
+.native-sync .line label{flex-wrap:wrap}
+.native-sync .line label:has(input[type=checkbox]){display:block}
+.native-sync .line select{max-width:100%}
+.native-back{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;margin-bottom:12px;border:1px solid var(--line);border-radius:12px;text-decoration:none}

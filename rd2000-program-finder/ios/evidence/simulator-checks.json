@@ -1,0 +1,111 @@
+{
+  "result": {
+    "checks": [
+      {
+        "name": "Native bridge loaded",
+        "passed": true
+      },
+      {
+        "name": "App title",
+        "passed": true
+      },
+      {
+        "name": "Bundled Sounds module",
+        "passed": true
+      },
+      {
+        "name": "Bundled Rhythms module",
+        "passed": true
+      },
+      {
+        "name": "Bundled Composer module",
+        "passed": true
+      },
+      {
+        "name": "Native RPC responds",
+        "passed": true
+      },
+      {
+        "name": "Smoke profile has no live AI credentials",
+        "passed": true
+      },
+      {
+        "name": "Catalog import preserves notes and favorites",
+        "passed": true
+      },
+      {
+        "name": "Imported names remain unverified",
+        "passed": true
+      },
+      {
+        "name": "Native rejects invalid MIDI bytes",
+        "passed": true
+      },
+      {
+        "name": "Sounds search exists",
+        "passed": true
+      },
+      {
+        "name": "Tone search results",
+        "passed": true
+      },
+      {
+        "name": "Rhythms tab opens",
+        "passed": true
+      },
+      {
+        "name": "Rhythm results rendered",
+        "passed": true
+      },
+      {
+        "name": "Compose tab opens",
+        "passed": true
+      },
+      {
+        "name": "Native voice control",
+        "passed": true
+      },
+      {
+        "name": "Web credentials hidden",
+        "passed": true
+      },
+      {
+        "name": "Offline composition created",
+        "passed": true
+      },
+      {
+        "name": "Follow-up tempo edit persists",
+        "passed": true
+      },
+      {
+        "name": "Follow-up preserves parts",
+        "passed": true
+      },
+      {
+        "name": "JSON export reaches native file preparation",
+        "passed": true
+      },
+      {
+        "name": "Exported catalog retains imported content",
+        "passed": true
+      },
+      {
+        "name": "MIDI export reaches native file preparation",
+        "passed": true
+      },
+      {
+        "name": "No horizontal overflow",
+        "passed": true
+      },
+      {
+        "name": "Bundled PDF parser rejects incomplete catalog after parsing",
+        "passed": true
+      }
+    ],
+    "page": "rd2000://app/phone.html",
+    "viewport": {
+      "height": 763,
+      "width": 390
+    }
+  }
+}
