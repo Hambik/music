@@ -17,6 +17,11 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    NavigationLink("Engine lab (bench preview)") {
+                        BenchView().onAppear { receiver.stop() }
+                    }
+                }
                 Section("Tesla telemetry") {
                     Text(receiver.status)
                         .font(.subheadline)

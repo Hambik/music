@@ -5,15 +5,17 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
+    GCC_C_LANGUAGE_STANDARD: c11
     CODE_SIGN_STYLE: Automatic
 targets:
   EVEngineSound:
     type: application
     platform: iOS
-    sources: [EVEngineSound]
+    sources: [EVEngineSound, ../../core/powertrain]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.evenginesound.diagnostics
+        SWIFT_OBJC_BRIDGING_HEADER: EVEngineSound/BenchBridging.h
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: EV Engine Sound
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: Receive authenticated diagnostic telemetry from your local EV Engine Sound bridge.

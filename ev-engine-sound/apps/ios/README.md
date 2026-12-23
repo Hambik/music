@@ -32,3 +32,16 @@ passenger or while parked. No external audio output or engine model yet.
 
 Status: Python network loopback and protocol tests run on Linux; this iOS
 source requires Xcode on a Mac for build/signing, simulator and device tests.
+
+## Original engine lab (bench only)
+
+Open the Engine lab from the main screen to test synthetic AMG-style profiles
+with start/stop, throttle, neutral rev, brake, automatic or manual gear
+shifts, live RPM and preview volume. No network input can activate it. C core:
+`../../core/powertrain/bench.c`. Audio fidelity is provisional, not real AMG recordings.
+
+On the actual Mac run `bash check-mac.sh` to generate the project and build
+against the installed iOS Simulator SDK. Pass an available simulator
+destination to run XCTest, e.g. `bash check-mac.sh 'platform=iOS Simulator,name=iPhone 17'`
+only if that simulator is installed. For physical iPhone deployment select
+a signing team in Xcode. Build/signing and audio route must be tested on Mac/iPhone.
