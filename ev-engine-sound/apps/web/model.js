@@ -4,6 +4,9 @@ export const clamp=(n,a,b)=>Number.isFinite(n)?Math.max(a,Math.min(n,b)):a;
 // The exact pressed level is spatial, not dependent on duration.
 export function pedalLevel(y,top,height){return height>0?Math.round(100*clamp((y-top)/height,0,1))/100:0;}
 export function make(profile=0,automatic=true,neutral=true){return {profile:profile===1?1:0,automatic,running:false,neutral,gear:1,rpm:0,speed:0,throttle:0,brake:0,load:0,overrun:0,shiftTimer:0};}
+// Switching a virtual engine resets controls, speed, gear and audio target,
+ // while retaining the running state and selected driving/transmission mode.
+export function switchProfile(b,profile){const next=profile===1?1:0;if(next===b.profile)return b;const result=make(next,b.automatic,b.neutral);result.running=b.running;return result;}
 export function setPedal(b,key,level){if(key!=='throttle'&&key!=='brake')return;b[key]=b.running?clamp(level,0,1):0;}
 const coupled=(b,g)=>{const p=profiles[b.profile];return b.speed*60/(2*Math.PI*p.radius)*p.ratios[g-1]*p.final;};
 export function shift(b,d){const p=profiles[b.profile],n=b.gear+d;if(!b.running||b.neutral||b.shiftTimer>0||![-1,1].includes(d)||n<1||n>p.ratios.length||coupled(b,n)>6900)return false;b.gear=n;b.shiftTimer=p.shift;return true;}

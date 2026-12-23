@@ -1,4 +1,4 @@
-import {make,step,shift,profiles,pedalLevel,setPedal} from './model.js';
+import {make,step,shift,profiles,pedalLevel,setPedal,switchProfile} from './model.js';
 const $=id=>document.getElementById(id);
 let b=make(),ctx=null,node=null,starting=false,epoch=0,last=performance.now();
 const held=new Map(),keys=['throttle','brake'];
@@ -7,7 +7,7 @@ function paint(){
  const running=b.running;
  $('status').classList.toggle('running',running);$('status').lastElementChild.textContent=running?'Engine running':starting?'Starting…':'Engine off';
  $('power').classList.toggle('on',running);$('power').innerHTML=running?'<span class="power-icon">⏻</span> Stop engine':'<span class="power-icon">⏻</span> Start engine';
- $('power').disabled=starting;$('profile').disabled=running||starting;
+ $('power').disabled=starting;$('profile').disabled=starting;
  $('rpm').textContent=Math.round(b.rpm).toLocaleString('en-US');$('dial').style.setProperty('--sweep',Math.min(270,b.rpm/7000*270)+'deg');$('dial').style.setProperty('--accent',b.rpm>6300?'#ff8277':'#baf566');
  $('speed').textContent=Math.round(b.speed*2.236936);$('gear').textContent=b.neutral?'N':b.gear;$('gear-mode').textContent=b.neutral?'Sound test':b.automatic?'Automatic':'Manual';
  $('load').textContent=Math.round(b.load*100)+'%';$('loadbar').style.width=Math.round(b.load*100)+'%';
@@ -27,7 +27,7 @@ async function start(){
  catch(e){if(next)await next.close().catch(()=>{});if(token!==epoch)return;starting=false;paint();$('audio-status').textContent='Audio could not start. Open this page in a current browser and try again.';console.warn(e);}
 }
 $('power').onclick=()=>b.running?stop():start();
-$('profile').onchange=()=>{if(!b.running)b=make(Number($('profile').value),b.automatic,b.neutral);paint();};
+$('profile').onchange=()=>{const next=Number($('profile').value);if(starting||next===b.profile)return;held.clear();b=switchProfile(b,next);paint();send();};
 function changeMode(neutral){if(b.neutral===neutral)return;release();b.neutral=neutral;b.speed=0;b.gear=1;b.shiftTimer=0;paint();}
 $('drive').onclick=()=>changeMode(false);$('neutral').onclick=()=>changeMode(true);
 $('auto').onclick=()=>{b.automatic=true;paint();};$('manual').onclick=()=>{b.automatic=false;paint();};$('up').onclick=()=>{shift(b,1);paint();};$('down').onclick=()=>{shift(b,-1);paint();};

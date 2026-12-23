@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {make,step,shift,pedalLevel,setPedal,profiles} from './model.js';
+import {make,step,shift,pedalLevel,setPedal,profiles,switchProfile} from './model.js';
 assert.equal(pedalLevel(25,0,100),.25);assert.equal(pedalLevel(75,0,100),.75);assert.equal(pedalLevel(-10,0,100),0);assert.equal(pedalLevel(150,0,100),1);
 for(const profile of [0,1]){
  const test=make(profile);test.running=true;
@@ -31,6 +31,12 @@ for(const profile of [0,1]){
  b.brake=1;const speed=b.speed;for(let i=0;i<80;i++)step(b,.02);
  assert(b.speed<speed&&b.load<.01);
 }
+const beforeSwitch=make(0,false,false);beforeSwitch.running=true;beforeSwitch.throttle=.75;beforeSwitch.brake=.25;beforeSwitch.speed=16;beforeSwitch.gear=4;beforeSwitch.rpm=4000;
+const afterSwitch=switchProfile(beforeSwitch,1);
+assert.equal(afterSwitch.profile,1);assert.equal(afterSwitch.running,true);assert.equal(afterSwitch.neutral,false);assert.equal(afterSwitch.automatic,false);
+assert.equal(afterSwitch.throttle,0);assert.equal(afterSwitch.brake,0);assert.equal(afterSwitch.speed,0);assert.equal(afterSwitch.gear,1);assert.equal(afterSwitch.rpm,0);
+assert.equal(switchProfile(afterSwitch,1),afterSwitch);
+assert.equal(switchProfile(make(0),1).running,false);
 let Processor;
 vm.runInNewContext(readFileSync(new URL('./engine-worklet.js',import.meta.url),'utf8'),{AudioWorkletProcessor:class{constructor(){this.port={};}},sampleRate:48000,registerProcessor:(_,p)=>Processor=p});
 const dsp=new Processor();dsp.port.onmessage({data:{rpm:3200,load:.8,gain:.18,overrun:0,profile:0}});
