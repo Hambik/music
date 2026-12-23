@@ -4,3 +4,10 @@ __pycache__/
 *.asc
 *.blf
 *.trc
+
+# Local bridge pairing keys
+*.key
+apps/ios/*.xcodeproj/
+apps/ios/.build/
+
+private-*
