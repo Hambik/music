@@ -36,7 +36,7 @@ import Network
             }
         }
         timer = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(180))
+            try? await Task.sleep(for: .seconds(600))
             guard !Task.isCancelled else { return }
             self?.stop(ChatGPTProtocol.failure("Sign-in timed out. Please try again."))
         }
@@ -183,7 +183,7 @@ private final class ChatGPTNetworkDelegate: NSObject, URLSessionTaskDelegate {
     func signIn(profileID: String? = nil) async {
         guard !busy else { return }
         busy = true; failed = false; notice = "Opening ChatGPT…"; let generation = epoch
-        defer { browser = nil; callback?.stop(); callback = nil; busy = false }
+        defer { browser?.cancel(); browser = nil; callback?.stop(); callback = nil; busy = false }
         do {
             let old = profileID.flatMap { id in vault.profiles.first { $0.id == id } }
             guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow) else { throw ChatGPTProtocol.failure("Open AI settings again to sign in.") }

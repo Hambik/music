@@ -75,3 +75,13 @@ All unchecked completion items remain open. Browser feature inclusion is establi
 - User explicitly requested merging relevant PRs after verification. GitHub search found no existing open PRs on 2026-12-20; create/review/merge this branch when its work is ready. Do not merge unrelated changes or describe unverified account/hardware behavior as complete.
 
 - Latest expanded four-stage suite also passes on iPhone 18 Pro (402-point width): 37 controller/sync/persistence checks and 5 callback checks. Unsigned Release/iphoneos build passes with the subscription prototype.
+
+## Merge checkpoint (2026-12-22)
+
+The user explicitly requested merging all current changes before the remaining live acceptance tests. This is a development checkpoint, not a release-readiness claim.
+
+- Sign-in now allows ten minutes for account verification and cancels its system-browser session on every exit, including timeout.
+- Bluetooth discovery/write callbacks from a previous adapter are ignored. Playback is blocked after transport failure; reconnect attempts to release remembered notes, and changing adapters clears the previous adapter's note ledger. Delivery still requires physical hardware validation.
+- The four-stage simulator suite passes after these fixes (42 checks).
+- The actual OpenAI browser handoff reached Google verification, but no successful saved ChatGPT connection or plan-backed composition has been observed. User-approved prompt-sharing permission is enabled only in the test simulator. No account passwords, tokens, or private login screenshots are committed.
+- Physical iPhone/MD-BT01 testing, voice, signing, accessibility, and release privacy/distribution gates remain open.

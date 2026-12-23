@@ -68,7 +68,13 @@ import SwiftUI
         guard connectReply == nil else { reply(.failure(Self.failure("A connection is already in progress."))); return }
         guard let uuid = UUID(uuidString: id), let p = known[uuid] else { reply(.failure(Self.failure("Find your adapter again."))); return }
         if current == p, p.state == .connected, let c = characteristic { reply(.success(connectionInfo(p, c))); return }
-        if let previous = current, previous != p { central.cancelPeripheralConnection(previous) }
+        if let previous = current, previous != p {
+            silencePlayback()
+            previous.delegate = nil
+            central.cancelPeripheralConnection(previous)
+            notes = NativeMIDINoteLedger(); midiClock = nil
+        }
+        playbackAllowed = false
         failWrites("Connection changed.")
         current = p; characteristic = nil; connectReply = reply; stopScan()
         p.delegate = self; status = "Connecting to \(p.name ?? "MIDI adapter")…"
@@ -81,12 +87,17 @@ import SwiftUI
         }
         if p.state == .connected { p.discoverServices([serviceID]) } else { central.connect(p) }
     }
-    func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) { peripheral.discoverServices([serviceID]) }
+    func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        guard peripheral == current, connectReply != nil else { central.cancelPeripheralConnection(peripheral); return }
+        peripheral.discoverServices([serviceID])
+    }
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
+        guard peripheral == current, connectReply != nil else { return }
         guard let service = peripheral.services?.first(where: { $0.uuid == serviceID }), error == nil else { failPending(error?.localizedDescription ?? "MIDI service unavailable."); return }
         peripheral.discoverCharacteristics([characteristicID], for: service)
     }
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+        guard peripheral == current, connectReply != nil, service.uuid == serviceID else { return }
         guard let c = service.characteristics?.first(where: { $0.uuid == characteristicID }), error == nil,
               c.properties.contains(.notify), c.properties.contains(.write) || c.properties.contains(.writeWithoutResponse) else {
             failPending(error?.localizedDescription ?? "Adapter needs MIDI write and notification support."); return
@@ -94,11 +105,15 @@ import SwiftUI
         characteristic = c; peripheral.setNotifyValue(true, for: c)
     }
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
-        guard peripheral == current else { return }
+        guard peripheral == current, characteristic == self.characteristic else { return }
         guard error == nil, characteristic.isNotifying else { failPending(error?.localizedDescription ?? "Could not enable MIDI input."); return }
+        guard connectReply != nil else { return }
         UserDefaults.standard.set(peripheral.identifier.uuidString, forKey: savedID)
         status = "Connected to \(peripheral.name ?? "MIDI adapter")"
         connectionTimeout?.invalidate(); let reply = connectReply; connectReply = nil
+        // A reconnect can follow transport loss while notes were sounding.
+        // Release remembered notes before allowing a new playback session.
+        silencePlayback()
         reply?(.success(connectionInfo(peripheral, characteristic)))
     }
     private func connectionInfo(_ p: CBPeripheral, _ c: CBCharacteristic) -> [String: Any] {
@@ -135,9 +150,11 @@ import SwiftUI
             Task { @MainActor in self?.disconnect() }
         }
     }
-    func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) { drain() }
+    func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {
+        guard peripheral == current else { return }; drain()
+    }
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
-        guard peripheral == current, writing, !writes.isEmpty else { return }
+        guard peripheral == current, characteristic == self.characteristic, writing, !writes.isEmpty else { return }
         writeTimeout?.invalidate(); writing = false
         let item = writes.removeFirst(); if error == nil { recordSent(item.bytes) }; item.reply(error.map { .failure($0) } ?? .success(())); drain()
     }
@@ -180,9 +197,14 @@ import SwiftUI
         let timestamp = UInt16(((midiClock?.timestamp ?? 0) + elapsed) % 8192)
         for bytes in snapshot.releases(timestamp: timestamp) { write(bytes) { _ in } }
     }
-    func disconnect() { if let p = current { central.cancelPeripheralConnection(p) }; characteristic = nil; failPending("MIDI disconnected.") }
+    func disconnect() {
+        silencePlayback()
+        if let p = current { central.cancelPeripheralConnection(p) }
+        characteristic = nil; failPending("MIDI disconnected.")
+    }
     private func failPending(_ message: String) {
-        status = message; connectionTimeout?.invalidate(); let reply = connectReply; connectReply = nil
+        status = message; playbackAllowed = false; characteristic = nil
+        connectionTimeout?.invalidate(); let reply = connectReply; connectReply = nil
         reply?(.failure(Self.failure(message))); failWrites(message)
     }
     private func failWrites(_ message: String) {
