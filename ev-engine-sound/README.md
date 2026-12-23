@@ -23,15 +23,16 @@ Default to muted on startup, stale or invalid telemetry, and disconnect. Provide
 
 ## Status
 
-Target: 2024 Model 3 Performance (Highland, US). Diagnostic candidate decoder,
+Target: US 2024 Model Y Dual Motor Standard (Fremont, June 2024). Planned firmware 2026.44.25.2. Diagnostic candidate decoder,
 synthetic replay, hardware-gated Linux receive-only monitor, capture audit and
 candump import, authenticated local UDP bridge, and iPhone SwiftUI receiver
 source implemented. Python telemetry tests and loopback have passed. Xcode
 build/device tests require a Mac; vehicle mapping and hardware remain
 unverified. Live audio remains disabled.
 
-- [Highland validation plan](research/tesla-highland.md)
-- [Hardware and transport decision](research/highland-hardware-and-transport.md)
+- [Confirmed Model Y target and validation plan](research/tesla-model-y-2024.md)
+- [Historical Highland validation plan](research/tesla-highland.md)
+- [Historical hardware and transport research](research/highland-hardware-and-transport.md)
 - [iPhone app build and bench test](apps/ios/README.md)
 - [AMG source research, rights and normalization](research/audio/amg-sources.md)
 

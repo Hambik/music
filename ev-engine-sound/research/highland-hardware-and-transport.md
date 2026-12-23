@@ -1,5 +1,7 @@
 # Highland hardware and transport decision
 
+> Historical Highland research: the owner has confirmed the actual target is a June 2024 Fremont Model Y. See [current Model Y validation plan](tesla-model-y-2024.md). Candidate telemetry and hardware findings remain unverified.
+
 Target: US-market 2024 Model 3 Performance. No hardware has been purchased,
 installed, or tested. This document records research and the decision gates,
 not vehicle installation instructions.
