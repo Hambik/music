@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "assets": [
+    {
+      "id": "sl63_cabin_2500_light",
+      "path": "REPLACE_WITH_PRIVATE_LOCAL_WAV_PATH",
+      "group": "sl63_cabin_same_gain_session_01",
+      "vehicle": "amg-sl63-r232-m177",
+      "source_kind": "owner-recorded",
+      "source": "REPLACE_WITH_SESSION_DATE_AND_RECORDER",
+      "rights": "REPLACE_WITH_RECORDING_OWNER_CONSENT_AND_SCOPE",
+      "local_normalization_allowed": false,
+      "perspective": "cabin",
+      "load": "light",
+      "rpm_min": 2450,
+      "rpm_max": 2550,
+      "start_s": 0,
+      "duration_s": 5
+    }
+  ]
+}
