@@ -1,0 +1,9 @@
+// Browser port of the portable original C bench model. Simulation only.
+export const profiles=[{idle:740,ratios:[3.08,2.19,1.63,1.29,1.03,.84,.69],final:3.88,radius:.352,shift:.15},{idle:670,ratios:[5.35,3.24,2.25,1.64,1.21,1,.87,.72,.60],final:3.1,radius:.357,shift:.24}];
+export const clamp=(n,a,b)=>Number.isFinite(n)?Math.max(a,Math.min(n,b)):a;
+export function make(profile=0,automatic=true){return {profile:profile===1?1:0,automatic,running:false,neutral:false,gear:1,rpm:0,speed:0,throttle:0,brake:0,load:0,overrun:0,shiftTimer:0};}
+const coupled=(b,g)=>{const p=profiles[b.profile];return b.speed*60/(2*Math.PI*p.radius)*p.ratios[g-1]*p.final;};
+export function shift(b,d){const p=profiles[b.profile],n=b.gear+d;if(!b.running||b.neutral||b.shiftTimer>0||![-1,1].includes(d)||n<1||n>p.ratios.length||coupled(b,n)>6900)return false;b.gear=n;b.shiftTimer=p.shift;return true;}
+export function step(b,dt){if(!b.running)return;dt=clamp(dt,0,.05);if(!dt)return;const p=profiles[b.profile];b.throttle=clamp(b.throttle,0,1);b.brake=clamp(b.brake,0,1);b.shiftTimer=Math.max(0,b.shiftTimer-dt);const effective=b.brake>.05?0:b.throttle;let load=b.neutral?b.throttle:effective;if(b.shiftTimer>0)load*=.18;let force=b.neutral?0:6.4*effective*p.ratios[b.gear-1]/p.ratios[0];if(b.shiftTimer>0)force*=.15;b.speed=clamp(b.speed+(force-.15-.004*b.speed*b.speed-9*b.brake)*dt,0,80);
+let linked=coupled(b,b.gear);if(!b.neutral&&b.automatic&&b.shiftTimer===0){if(linked>2500+4000*effective&&b.gear<p.ratios.length)shift(b,1);else if(b.gear>1&&linked<1300+500*effective&&coupled(b,b.gear-1)<2400+1800*effective)shift(b,-1);}
+linked=coupled(b,b.gear);const target=clamp(b.neutral?p.idle+(6800-p.idle)*b.throttle:Math.max(p.idle+900*effective,linked),p.idle,7000);b.rpm+=(target-b.rpm)*(1-Math.exp(-dt/(b.shiftTimer>0?.07:.14)));b.load+=(load-b.load)*(1-Math.exp(-dt/.09));const over=!b.neutral&&effective<.04&&b.speed>3&&b.rpm>1600?1:0;b.overrun+=(over-b.overrun)*(1-Math.exp(-dt/.18));}
