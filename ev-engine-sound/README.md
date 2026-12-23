@@ -52,3 +52,16 @@ python -m unittest discover -s tools -p 'test_*amg*py' -v
 The audio tests require FFmpeg with libsoxr, NumPy and SciPy; see the audio
 research document. No vehicle data, private pairing keys or licensed audio
 should be committed.
+
+## Original engine lab (bench preview only)
+
+Independent C11 powertrain and procedural DSP, with SwiftUI start/stop, throttle,
+brake, neutral rev, automatic/manual gear changes, RPM and volume. No TeslaSound
+recordings, code or visual assets copied. No real CAN audio authorization.
+Model parameters and sound are provisional, not measured AMG audio.
+See [benchmark](research/teslasound-benchmark.md) and [Mac build](apps/ios/README.md).
+
+Portable C test:
+```sh
+cc -std=c11 -Wall -Wextra -Werror -O2 core/powertrain/bench.c tests/test_bench.c -lm -o /tmp/ev-bench-test && /tmp/ev-bench-test
+```
