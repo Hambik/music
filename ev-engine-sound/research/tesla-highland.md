@@ -83,3 +83,15 @@ latency and no CAN transmit path. Carry the normalized schema into the
 portable virtual powertrain; implement independent receiver watchdog, mute,
 volume limit, then measure wired vs Bluetooth cabin audio latency. No
 integration with the factory pedestrian warning speaker.
+
+The authenticated bridge can combine streaming with local capture/inventory:
+```sh
+python -m core.telemetry.bridge --interface VERIFIED_INTERFACE --hardware-listen-only-confirmed --dest PHONE_IPV4 --key-file session.key --capture-jsonl private-capture.jsonl --inventory-json private-inventory.json
+```
+
+An existing private timestamped classic CAN candump log can be imported
+without connecting a vehicle, preserving one explicitly chosen bus:
+```sh
+python -m core.telemetry.import_candump private-candump.log private-capture.jsonl --interface can0
+python -m core.telemetry.audit private-capture.jsonl
+```
