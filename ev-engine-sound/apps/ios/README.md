@@ -45,3 +45,12 @@ against the installed iOS Simulator SDK. Pass an available simulator
 destination to run XCTest, e.g. `bash check-mac.sh 'platform=iOS Simulator,name=iPhone 17'`
 only if that simulator is installed. For physical iPhone deployment select
 a signing team in Xcode. Build/signing and audio route must be tested on Mac/iPhone.
+
+## Free telemetry path (2026-12-23)
+
+See [Model Y roadmap](../../research/model-y-telemetry-roadmap.md) and
+[Mac BLE probe instructions](../../research/ble-mac-test.md). The Mac probe
+uses the Vehicle Monitor role; no real pedal inputs or motor RPM are available
+in its DriveState schema. The Phone sensors diagnostic screen estimates speed
+using Core Motion and GPS; actual pedal positions remain unavailable. This
+screen is independent of CAN and audio, and does not yet consume BLE data.
