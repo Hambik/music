@@ -17,6 +17,8 @@ from typing import Iterable
 
 GEARS = {1: "P", 2: "R", 3: "N", 4: "D"}
 STATUS, SPEED = 0x118, 0x257
+FRONT_AXLE, REAR_AXLE, TAXI = 0x186, 0x108, 0x105
+CAPTURE_IDS = frozenset((STATUS, SPEED, FRONT_AXLE, REAR_AXLE, TAXI))
 SCHEMA = "ev-engine-sound.telemetry.v1"
 MAX_AGE_S = 0.15
 
@@ -144,13 +146,27 @@ def demo_frames():
         if braking:
             pedal = 0
         speed_kph = min(60, i * 0.8) - max(0, i - 80) * 1.5
-        status = (pedal << 32) | (4 << 21) | (braking << 19)
-        speed = round((speed_kph + 40) / 0.08) << 12
+        status = (pedal << 32) | (4 << 21) | (braking << 19) | ((i % 16) << 8)
+        speed = (round((speed_kph + 40) / 0.08) << 12) | ((i % 16) << 8)
         yield Frame(t, STATUS, status.to_bytes(8, "little"))
         yield Frame(t, SPEED, speed.to_bytes(8, "little"))
 
 
-def live(interface: str, capture=None):
+def kernel_receipt_time(ancillary, timestamp_type, wall_now, mono_now):
+    """Translate kernel wall-clock reception to monotonic time; reject ancient/future frames."""
+    for level, kind, value in ancillary:
+        if level == socket.SOL_SOCKET and kind == timestamp_type and len(value) == 16:
+            sec, ns = struct.unpack("@ll", value)
+            if not 0 <= ns < 1_000_000_000:
+                return None
+            age = wall_now - (sec + ns / 1e9)
+            if not 0 <= age <= MAX_AGE_S:
+                return None
+            return mono_now - age
+    return None
+
+
+def live(interface: str, capture=None, inventory=None):
     """Linux SocketCAN receive-only diagnostic monitor.
 
     Caller must independently use a hardware-enforced silent receiver.
@@ -159,26 +175,39 @@ def live(interface: str, capture=None):
     state = TeslaTelemetry("tesla_candidate")
     packet = struct.Struct("=IB3x8s")
     with socket.socket(socket.AF_CAN, socket.SOCK_RAW, socket.CAN_RAW) as sock:
+        # Kernel receive timestamps prevent queued frames being relabelled as
+        # fresh when userspace is delayed. Linux 64-bit timespec only.
+        if struct.calcsize("@ll") != 16:
+            raise RuntimeError("64-bit Linux timestamp ABI required")
+        timestamp_ns = getattr(socket, "SO_TIMESTAMPNS", 35)
+        sock.setsockopt(socket.SOL_SOCKET, timestamp_ns, 1)
+        origin = next_tick = time.monotonic()
         sock.bind((interface,))
         sock.setblocking(False)
-        origin = next_tick = time.monotonic()
         try:
             while True:
                 # Bound each drain so heavy unrelated traffic cannot starve output.
                 for _ in range(256):
                     try:
-                        incoming = sock.recv(packet.size)
+                        incoming, ancillary, flags, _ = sock.recvmsg(packet.size, socket.CMSG_SPACE(16))
                     except BlockingIOError:
                         break
-                    if len(incoming) != packet.size:
+                    if len(incoming) != packet.size or flags & (socket.MSG_TRUNC | socket.MSG_CTRUNC):
                         continue
                     can_id, length, data = packet.unpack(incoming)
                     if can_id & ~0x7FF:  # reject extended, RTR, error frames
                         continue
-                    t = time.monotonic()
+                    if inventory is not None:
+                        inventory[can_id] = inventory.get(can_id, 0) + 1
+                    if can_id not in CAPTURE_IDS:
+                        continue
+                    t = kernel_receipt_time(ancillary, timestamp_ns, time.time(), time.monotonic())
+                    if t is None:
+                        state.disconnect()
+                        continue
                     payload = data[:length] if length <= 8 else b""
                     state.ingest(Frame(t, can_id, payload))
-                    if capture is not None and can_id in (STATUS, SPEED):
+                    if capture is not None:
                         capture.write(json.dumps({"t": t - origin, "id": can_id,
                                                   "data": payload.hex()}) + "\n")
                 now = time.monotonic()
@@ -199,15 +228,20 @@ def main():
     parser.add_argument("--hardware-listen-only-confirmed", action="store_true",
                         help="attest that the receiver is physically transmit-disabled")
     parser.add_argument("--capture-jsonl", metavar="NEW_LOCAL_FILE",
-                        help="record only candidate frames to a new private local file")
+                        help="record only shortlisted diagnostic frames to a new private local file")
+    parser.add_argument("--inventory-json", metavar="NEW_LOCAL_FILE",
+                        help="record frame ID/count only, no payloads")
     args = parser.parse_args()
+    if args.inventory_json and not args.interface:
+        parser.error("inventory requires a live interface")
     if args.capture_jsonl and not args.interface:
         parser.error("capture requires a live interface")
     if args.interface and not args.hardware_listen_only_confirmed:
         parser.error("live monitoring requires a verified hardware-enforced listen-only interface")
     capture = open(args.capture_jsonl, "x", encoding="utf-8",
                    opener=lambda path, flags: os.open(path, flags, 0o600)) if args.capture_jsonl else None
-    stream = live(args.interface, capture) if args.interface else replay(
+    inventory = {} if args.inventory_json else None
+    stream = live(args.interface, capture, inventory) if args.interface else replay(
         demo_frames() if args.demo else load_jsonl(args.replay))
     try:
         for sample in stream:
@@ -218,6 +252,10 @@ def main():
         stream.close()
         if capture is not None:
             capture.close()
+        if inventory is not None:
+            with open(args.inventory_json, "x", encoding="utf-8",
+                      opener=lambda path, flags: os.open(path, flags, 0o600)) as f:
+                json.dump({f"0x{k:03X}": v for k, v in sorted(inventory.items())}, f, indent=2)
 
 
 if __name__ == "__main__":

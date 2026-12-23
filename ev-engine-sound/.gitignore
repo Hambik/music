@@ -4,3 +4,18 @@ __pycache__/
 *.asc
 *.blf
 *.trc
+
+# Local bridge pairing keys
+*.key
+apps/ios/*.xcodeproj/
+apps/ios/.build/
+
+private-*
+# Audio may have separate rights: no raw or processed sounds by default.
+*.wav
+*.flac
+*.mp3
+*.aif
+*.aiff
+*.opus
+.venv/

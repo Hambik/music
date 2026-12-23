@@ -23,6 +23,32 @@ Default to muted on startup, stale or invalid telemetry, and disconnect. Provide
 
 ## Status
 
-Tesla candidate telemetry decoder, synthetic replay and Linux receive-only diagnostic monitor implemented. Target: 2024 Model 3 Performance (Highland, US). Vehicle mapping and hardware remain unverified; no audio engine or iPhone client yet.
+Target: 2024 Model 3 Performance (Highland, US). Diagnostic candidate decoder,
+synthetic replay, hardware-gated Linux receive-only monitor, capture audit and
+candump import, authenticated local UDP bridge, and iPhone SwiftUI receiver
+source implemented. Python telemetry tests and loopback have passed. Xcode
+build/device tests require a Mac; vehicle mapping and hardware remain
+unverified. Live audio remains disabled.
 
-See [Highland validation plan](research/tesla-highland.md) for setup constraints, candidate signal evidence and test commands.
+- [Highland validation plan](research/tesla-highland.md)
+- [Hardware and transport decision](research/highland-hardware-and-transport.md)
+- [iPhone app build and bench test](apps/ios/README.md)
+- [AMG source research, rights and normalization](research/audio/amg-sources.md)
+
+Real 2018 GT R source recordings located and normalized in private temporary
+working storage. The acquisition and deterministic normalization scripts are
+included; copyrighted/licensed sounds themselves are not distributed.
+R232 SL63 exact source acquisition and both vehicles' rights-cleared runtime
+sound bank remain open.
+
+Run from this directory:
+
+```sh
+python -m unittest discover -s tests -v
+python -m core.telemetry.tesla --demo
+python -m unittest discover -s tools -p 'test_*amg*py' -v
+```
+
+The audio tests require FFmpeg with libsoxr, NumPy and SciPy; see the audio
+research document. No vehicle data, private pairing keys or licensed audio
+should be committed.
