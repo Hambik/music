@@ -23,4 +23,6 @@ Default to muted on startup, stale or invalid telemetry, and disconnect. Provide
 
 ## Status
 
-Project initialized. No working audio engine or vehicle integration yet. Tesla model/year and hardware remain to be determined.
+Tesla candidate telemetry decoder, synthetic replay and Linux receive-only diagnostic monitor implemented. Target: 2024 Model 3 Performance (Highland, US). Vehicle mapping and hardware remain unverified; no audio engine or iPhone client yet.
+
+See [Highland validation plan](research/tesla-highland.md) for setup constraints, candidate signal evidence and test commands.
