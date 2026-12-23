@@ -1,0 +1,39 @@
+name: EVEngineSound
+options:
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  EVEngineSound:
+    type: application
+    platform: iOS
+    sources: [EVEngineSound]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.evenginesound.diagnostics
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: EV Engine Sound
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Receive authenticated diagnostic telemetry from your local EV Engine Sound bridge.
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1"
+  EVEngineSoundTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [EVEngineSoundTests]
+    dependencies:
+      - target: EVEngineSound
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  EVEngineSound:
+    build:
+      targets:
+        EVEngineSound: all
+        EVEngineSoundTests: [test]
+    test:
+      targets:
+        - EVEngineSoundTests
