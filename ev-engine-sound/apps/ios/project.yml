@@ -19,6 +19,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: EV Engine Sound
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: Receive authenticated diagnostic telemetry from your local EV Engine Sound bridge.
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Measure speed locally for diagnostic sensor fusion.
+        INFOPLIST_KEY_NSMotionUsageDescription: Measure movement locally for diagnostic sensor fusion.
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         TARGETED_DEVICE_FAMILY: "1"
   EVEngineSoundTests:
