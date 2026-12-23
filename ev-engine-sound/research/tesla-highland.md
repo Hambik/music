@@ -24,7 +24,7 @@ describes these candidate VehicleBus fields, not confirmed Highland-specific:
 
 Candidate torque frames 0x108 (rear) and 0x186 (front) report *axle*
 speed/torque, not combustion engine RPM. Do not confuse them with synthetic
-RPM. Optional torque/axle speed decoding is deferred until capture evidence.
+RPM. The offline audit decodes candidate torque and axle speed ranges only. They are not used in the audio/telemetry authorization path.
 The source has rolling counters and checksum fields; their behavior and
 verification rules have not been established for this car.
 
@@ -54,15 +54,19 @@ are part of this project.
 Once the specialist provides an already configured silent Linux SocketCAN
 interface, run a read-only diagnostic capture (the flag is an attestation,
 not a safety mechanism):
-    python -m core.telemetry.tesla --interface <verified-interface> --hardware-listen-only-confirmed --capture-jsonl private-capture.jsonl
+    python -m core.telemetry.tesla --interface <verified-interface> --hardware-listen-only-confirmed --capture-jsonl private-capture.jsonl --inventory-json private-inventory.json
 
-Do not commit capture files. Capture contains time, pedal, speed, selector
-and brake-related frames; keep it local. Stop on abnormal vehicle behavior.
+Do not commit capture files. Capture contains time and shortlisted status/speed/taxi/axle frames; keep it local. Inventory contains only IDs and counts. Stop on abnormal vehicle behavior.
 Do not operate the computer or phone while driving. Use a parked stationary
 test for selector/brake and professional controlled testing for movement,
 with an independent observer using appropriate reference measurements.
 
 Replay: python -m core.telemetry.tesla --replay private-capture.jsonl
+
+Offline audit: python -m core.telemetry.audit private-capture.jsonl
+
+See [hardware and transport decision](highland-hardware-and-transport.md)
+and [iPhone diagnostic app](../apps/ios/README.md).
 
 Validate field ranges, sign, selector mapping, brake, pedal, update rates,
 gaps, counters and checksums against reference data across vehicle states.
