@@ -47,3 +47,37 @@ class BLEProbeTests(unittest.TestCase):
             raise TimeoutError
         with self.assertRaises(TimeoutError):
             asyncio.run(measure(read, 3, .1))
+
+class OptionalDependencyTests(unittest.TestCase):
+    def test_real_drive_state(self):
+        try:
+            from tesla_protocol.command.vehicle_pb2 import DriveState
+        except ImportError:
+            self.skipTest("install BLE extras")
+        state = DriveState(speed_float=60, power=-12)
+        state.shift_state.D.SetInParent()
+        s = normalize(state, 1, .3)
+        self.assertEqual(s.selector, "D")
+        self.assertAlmostEqual(s.speed_mps, 26.8224)
+        self.assertEqual(s.drive_power_kw_candidate, -12)
+
+    def test_clip(self):
+        import io,struct
+        try:
+            from core.telemetry.clip_probe import Motion,summarize
+        except ModuleNotFoundError:
+            self.skipTest("install BLE extras")
+        frames = b""
+        for i in (1,2,4):
+            msg = Motion(version=1,gear=1,seq=i,speed=10,pedal=20,brake=i==4)
+            raw = msg.SerializeToString() + b'\x59' + struct.pack('<d',-122.12345)
+            nal = b'\x06\x05'+bytes([len(raw)+2])+b'Bi'+raw+b'\x80'
+            frames += struct.pack('>I',len(nal))+nal
+        result = summarize(io.BytesIO(struct.pack('>I4s',len(frames)+8,b'mdat')+frames))
+        self.assertEqual(result['frames'],3)
+        self.assertEqual(result['sequence_discontinuities'],1)
+        self.assertEqual(result['brake_applied_frames'],1)
+        self.assertEqual(result['peak_accelerator_raw'],20)
+        self.assertNotIn('122.123',str(result))
+        with self.assertRaises(ValueError):
+            summarize(io.BytesIO(b"no metadata"))
