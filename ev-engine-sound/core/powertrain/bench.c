@@ -80,9 +80,25 @@ void ev_bench_step(ev_bench *b, double seconds) {
     b->overrun+=(desired_overrun-b->overrun)*(1-exp(-dt/.18));
 }
 
+/* Constant peak-gain bandpass modes. Frequencies in Hz stay fixed across
+   the rev range. The two end points are artistic tunings for each car. */
+typedef struct { double b, c, d, x1, x2, y1, y2; } mode;
+static void tune(mode *m, double hz, double q, double sr) {
+    double w=TAU*hz/sr, k=sin(w)/(2*q);
+    m->b=k/(1+k); m->c=2*cos(w)/(1+k); m->d=(k-1)/(1+k);
+}
+static double ring(mode *m, double x) {
+    double y=m->b*(x-m->x2)+m->c*m->y1+m->d*m->y2;
+    m->x2=m->x1; m->x1=x; m->y2=m->y1; m->y1=y;
+    return y;
+}
 struct ev_audio {
     _Atomic unsigned rpm100, load1000, gain1000, overrun1000, profile;
-    double sr, phase, rpm, load, gain, overrun, low, noise_lp, prev, dc;
+    double sr, phase, rpm, load, gain, overrun, prev, dc;
+    double fast[2], slow[2], flame, pop, wobble, style;
+    double rise, fall, flame_decay, pop_decay, dc_decay;
+    mode modes[2][6];
+    unsigned firing;
     uint32_t noise;
 };
 ev_audio *ev_audio_create(double sr) {
@@ -92,6 +108,12 @@ ev_audio *ev_audio_create(double sr) {
         atomic_init(&a->rpm100,0); atomic_init(&a->load1000,0); atomic_init(&a->gain1000,0);
         atomic_init(&a->overrun1000,0); atomic_init(&a->profile,0);
         a->sr=sr; a->noise=0x83D79BC1u;
+        a->rise=exp(-1/(sr*.00017)); a->fall=exp(-1/(sr*.00145));
+        a->flame_decay=exp(-1/(sr*.0019)); a->pop_decay=exp(-1/(sr*.012));
+        a->dc_decay=exp(-TAU*27/sr);
+        const double hz[2][6]={{92,181,385,805,1530,2760},{76,146,304,635,1210,2180}};
+        const double q[6]={2.1,2.3,1.75,1.45,1.2,1.1};
+        for(int j=0;j<2;j++) for(int k=0;k<6;k++) tune(&a->modes[j][k],hz[j][k],q[k],sr);
     }
     return a;
 }
@@ -112,31 +134,44 @@ void ev_audio_render(ev_audio *a,float *out,size_t frames) {
     const int profile=atomic_load(&a->profile);
     const double smooth=1-exp(-1/(a->sr*.025));
     const double gain_smooth=1-exp(-1/(a->sr*.008));
-    /* One 720-degree cycle. Unequal bank amplitudes yield a crossplane-style
-       pulse texture; this is an original abstract V8, not an exact firing map. */
-    static const double bank[8]={1,.55,.93,.52,.58,1,.48,.90};
+    /* One firing every 90 crank degrees. The uneven bank sequence gives
+       90/180/270-degree gaps per side. No octave switching or sample loops. */
+    static const unsigned side[8]={0,1,0,0,1,0,1,1};
+    static const double strength[8]={1,.96,.92,1.04,.98,.94,1.02,.91};
     for(size_t i=0;i<frames;i++) {
         a->rpm+=(rpm-a->rpm)*smooth; a->load+=(load-a->load)*smooth;
         a->gain+=(gain-a->gain)*gain_smooth; a->overrun+=(overrun-a->overrun)*smooth;
-        a->phase+=a->rpm/(120*a->sr); a->phase-=floor(a->phase);
-        double pulses=0;
-        for(int j=0;j<8;j++) {
-            double d=a->phase-j*.125; if(d<0)d+=1;
-            pulses+=bank[j]*(exp(-d*38)-exp(-d*115));
-        }
-        /* Broad resonance + independently shaped intake noise; not sampled audio. */
-        double f=TAU*a->phase;
-        double exhaust=pulses+(.24+.16*a->load)*sin(4*f)+.14*sin(8*f)+.06*sin(12*f);
+        a->style+=(profile-a->style)*smooth;
         a->noise=1664525u*a->noise+1013904223u;
         double n=((a->noise>>8)/8388608.0)-1;
-        a->noise_lp+=(n-a->noise_lp)*.08;
-        double intake=(n-a->noise_lp)*(.04+.18*a->load);
-        double crackle=(a->overrun>.3 && (a->noise&1023)<4)?n*.18*a->overrun:0;
-        double raw=exhaust*(.20+.68*a->load)+intake+crackle;
-        double cutoff=profile?.10:.14;
-        a->low+=(raw-a->low)*cutoff;
-        double colored=a->low+(raw-a->low)*(profile?.25:.44);
-        a->dc=colored-a->prev+.995*a->dc; a->prev=colored;
-        out[i]=(float)(tanh(a->dc*1.6)*a->gain);
+        double r=a->rpm/7000, l=a->load;
+        a->phase+=a->rpm*(1+a->wobble)/(15*a->sr);
+        if(a->phase>=1) {
+            a->phase-=1;
+            unsigned j=a->firing, b=side[j]; a->firing=(j+1)&7;
+            a->wobble=n*(.002+.017*(1-r)*(1-l));
+            double hit=strength[j]*(1+.085*n)*(.48+.70*l)/(1+.73*r);
+            a->fast[b]+=hit; a->slow[b]+=hit; a->flame=hit;
+            if(a->overrun>.3 && n>.94) a->pop=.42*a->overrun;
+        }
+        /* Fixed-time pressure transients overlap naturally as RPM climbs. */
+        for(int b=0;b<2;b++){a->fast[b]*=a->rise; a->slow[b]*=a->fall;}
+        double left=a->slow[0]-a->fast[0], right=a->slow[1]-a->fast[1];
+        a->flame*=a->flame_decay; a->pop*=a->pop_decay;
+        double sum=left+right, diff=left-right;
+        double texture=n*(.14+.66*l)*(.17+.88*a->flame)+a->pop*(.8+n);
+        double pipe=sum+.46*diff+texture*.23;
+        double voice[2];
+        for(int j=0;j<2;j++){
+            mode *m=a->modes[j];
+            double body=ring(m,pipe+.38*diff)*1.12+ring(m+1,pipe)*.87;
+            double bark=ring(m+2,pipe+.24*diff)+ring(m+3,pipe+texture*.46)*.77;
+            double air=ring(m+4,texture+.48*sum)+ring(m+5,texture)*.49;
+            voice[j]=body*(j?1.18:.96)+bark*(.42+.59*l+.36*r)*(j?.74:1.06)
+                     +air*(.08+.40*l+.14*r)*(j?.59:.93);
+        }
+        double raw=voice[0]+(voice[1]-voice[0])*a->style+.23*pipe;
+        a->dc=raw-a->prev+a->dc_decay*a->dc; a->prev=raw;
+        out[i]=(float)(tanh(a->dc*1.24)*a->gain);
     }
 }
