@@ -1,4 +1,4 @@
-# EV Engine Sound — Model Y telemetry research and decision (2026-12-23)
+# EV Engine Sound — Model Y telemetry research and decision (2026-12-24)
 
 **Current target:** US-market pre-Juniper Tesla Model Y, Dual Motor AWD, Fremont,
 June 2024; owner plans 2026.44.25.2. No CAN hardware owned (iCarsoft MB4 is a
@@ -116,11 +116,31 @@ Initial sensor diagnostics have no audio or vehicle Bluetooth.
 - CSS publicly lists generic [Model Y DBC](https://www.csselectronics.com/pages/vehicle-dbc-file-lookup?car=tesla-model-y)
   and [vehicle guide list](https://docs.google.com/spreadsheets/d/1M7dBj_oumeEuTVz-3Iogz7hWaB2OkoI3694XHRszBOM/edit),
   but exact build, classical CAN network and needed fields are not confirmed.
-  Technical inquiry sent; awaiting reply. No full VIN sent or committed.
+  The vendor has not tested the exact US build. Treat classic 500 kbit/s
+  as a hypothesis. Community definitions suggest accelerator level, brake
+  switch, torque, axle speed and regen. Brake pressure and cadence remain
+  unverified. The hardware cost buys isolation and USB capture. No purchase
+  is needed to start. A downstream receiver must acknowledge the isolated
+  output when it is the only reader. Keep the vehicle side passive.
 - [Fleet Telemetry fields](https://developer.tesla.com/docs/fleet-api/fleet-telemetry/available-data)
   include PedalPosition, BrakePedal and BrakePedalPos (master cylinder
   pressure, not necessarily pedal travel). Cloud/configuration/interval
   limitations make it a poor first choice for real-time audio.
+
+## Offline calibration and cost
+
+[Tesla Dashcam](https://github.com/teslamotors/dashcam) documents embedded
+motion data on HW3+ with 2025.44.25 or later. Test an original driving clip
+locally. Compare actual accelerator and brake events with acceleration before
+tuning estimates. A hill, regen or cruise can break simple acceleration
+mapping. Never label estimates as measured pedal travel. See ble-mac-test.md.
+
+[Fleet Telemetry](https://developer.tesla.com/docs/fleet-api/fleet-telemetry)
+batches data in 500 ms windows with additional filtering and transport time.
+Even with billing credits this is a poor pedal-to-audio loop. BLE request
+timings are a separate measurement. Successful responses can repeat stale
+values. The pinned DriveState schema has no direct pedals or motor RPM.
+Use virtual gears and road speed for V8 RPM independently of EV rotor speed.
 
 ## Exit criteria
 
