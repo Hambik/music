@@ -40,3 +40,21 @@ fusion are diagnostics only, not actual pedal input or BLE integration.
 Xcode build, device sensor rates, BLE pairing and performance still need Mac
 and real-device validation. Do not start the engine sound lab while using
 diagnostics on a moving car.
+
+## Reading the result
+
+Share only the final summary or error class. Field counts distinguish missing
+data from zero. Response gaps include deliberate polling delays and do not
+prove that the car refreshed the underlying values.
+
+## Optional offline test with no pairing
+
+With the same virtual environment active, use an original, unedited Tesla
+Dashcam driving MP4 from the USB drive. No need to record a new trip.
+
+    python -m core.telemetry.clip_probe "/path/to/original.mp4"
+
+[Official format](https://github.com/teslamotors/dashcam) requires compatible
+hardware and software. The reader summarizes motion locally and omits GPS.
+Keep the video private. Zero may be a protobuf default. Accelerator units
+need checking, brake is a switch, and this cannot provide live data.
