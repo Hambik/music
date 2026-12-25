@@ -63,6 +63,8 @@ def normalize(state, receipt, elapsed):
 
 async def measure(read, count, interval, emit=print):
     rtts = []
+    arrivals = []
+    fields = dict(speed_mps=0, selector=0, drive_power_kw_candidate=0)
     valid = 0
     start = time.monotonic()
     for i in range(count):
@@ -72,12 +74,19 @@ async def measure(read, count, interval, emit=print):
         received = time.monotonic()
         sample = normalize(state, received, received - t)
         emit(json.dumps(asdict(sample), allow_nan=False))
+        arrivals.append(received)
+        for field in fields:
+            fields[field] += getattr(sample, field) is not None
         rtts.append(sample.roundtrip_ms)
         valid += sample.speed_mps is not None and sample.selector is not None and sample.drive_power_kw_candidate is not None
         if i + 1 < count:
             await asyncio.sleep(max(0, interval - (time.monotonic() - t)))
     ordered = sorted(rtts)
-    return {"samples": count, "complete_motion_samples": valid,
+    gaps = [1000*(b-a) for a,b in zip(arrivals, arrivals[1:])]
+    return {"field_counts": fields,
+            "median_response_gap_ms": round(statistics.median(gaps), 2) if gaps else None,
+            "max_response_gap_ms": round(max(gaps), 2) if gaps else None,
+            "samples": count, "complete_motion_samples": valid,
             "elapsed_s": round(time.monotonic() - start, 3),
             "rtt_p50_ms": round(statistics.median(rtts), 2),
             "rtt_p95_ms": round(ordered[max(0, math.ceil(len(ordered)*.95)-1)], 2)}
