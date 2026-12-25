@@ -44,3 +44,21 @@ const samples=new Float32Array(48000);assert(dsp.process([],[[samples]]));
 assert(samples.every(x=>Number.isFinite(x)&&Math.abs(x)<=.181));assert(samples.some(x=>Math.abs(x)>.01));
 dsp.port.onmessage({data:{rpm:0,load:0,gain:0,overrun:0,profile:0}});dsp.process([],[[samples]]);assert(Math.abs(samples.at(-1))<.00001);
 console.log('Both profiles, neutral rev, acceleration, braking, shifting, audio and fade passed');
+// Continuous sweep, different render rates, split blocks and mid-sweep profile changes.
+for(const sr of [32000,44100,48000,96000,192000]){
+ let Sound;
+ vm.runInNewContext(readFileSync(new URL('./engine-worklet.js',import.meta.url),'utf8'),
+  {AudioWorkletProcessor:class{constructor(){this.port={};}},sampleRate:sr,registerProcessor:(_,p)=>Sound=p});
+ const a=new Sound(),b=new Sound(),large=new Float32Array(256);
+ for(let block=0;block<180;block++){
+   const data={rpm:700+block*35,load:.9,gain:.18,profile:block>=90?1:0,overrun:0};
+   for(const d of [a,b])d.port.onmessage({data});
+   a.process([],[[large]]);
+   const split=new Float32Array(256);
+   for(let i=0;i<256;i+=128)b.process([],[[split.subarray(i,i+128)]]);
+   assert.deepEqual(large,split);
+   assert(large.every(x=>Number.isFinite(x)&&Math.abs(x)<=.181));
+   assert(a.phase>=0&&a.phase<1);
+ }
+}
+console.log('Continuous DSP and render-block invariance passed at 5 sample rates');
