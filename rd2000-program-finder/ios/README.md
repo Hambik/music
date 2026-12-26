@@ -92,3 +92,5 @@ An unsigned archive is only for inspection. The script checks bundle contents an
 ## On-device testing
 
 Follow the [iPhone installation and AI test guide](iPhone-Testing.md) to install a separate development build and test typed and spoken revisions.
+
+See the [launch plan and TestFlight pilot](pilot/README.md) for the proposed free and Pro split, feedback process and release criteria.
