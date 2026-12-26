@@ -204,7 +204,7 @@ private final class ChatGPTNetworkDelegate: NSObject, URLSessionTaskDelegate {
             if old == nil { fields["agent_name_hint"] = "RD-2000++" }
             if let old, !old.idToken.isEmpty { fields["id_token_hint"] = old.idToken }
             var url = URLComponents(string: ChatGPTProtocol.issuer + "/api/accounts/authorize")!
-            url.queryItems = fields.map { URLQueryItem(name: $0.key, value: $0.value) }
+            url.percentEncodedQuery = String(decoding: ChatGPTProtocol.form(fields), as: UTF8.self)
             // A nil callback scheme leaves the loopback HTTP response with our listener.
             // Keeping the system authentication sheet open keeps this app's listener active.
             let auth = ASWebAuthenticationSession(url: url.url!, callbackURLScheme: nil) { _, error in
@@ -304,6 +304,16 @@ private final class ChatGPTNetworkDelegate: NSObject, URLSessionTaskDelegate {
         guard epoch == generation else { throw CancellationError() }
         return try parser.finish()
     }
+    func forgetSignedOutProfile() {
+        guard !busy, let profile = active, profile.accessToken.isEmpty, profile.refreshToken.isEmpty else { return }
+        var next = vault
+        next.profiles.removeAll { $0.id == profile.id }
+        next.selected = next.profiles.first?.id
+        do {
+            try persist(next)
+            epoch = UUID(); models = []; selectedModel = ""; failed = false; notice = "Saved account removed from this iPhone."
+        } catch { failed = true; notice = "Could not remove the saved account." }
+    }
     func signOut() async {
         guard !busy, var profile = active else { return }
         busy = true; epoch = UUID(); failed = false; defer { busy = false }
@@ -343,6 +353,10 @@ struct ChatGPTConnectionView: View {
                     if !connection.models.isEmpty {
                         Picker("Model", selection: $connection.selectedModel) { ForEach(connection.models) { Text($0.name).tag($0.id) } }.disabled(connection.busy)
                     }
+                }
+                if active.accessToken.isEmpty && active.refreshToken.isEmpty {
+                    Button("Forget saved account", role: .destructive) { connection.forgetSignedOutProfile() }.disabled(connection.busy)
+                } else {
                     Button("Sign out of ChatGPT", role: .destructive) { Task { await connection.signOut() } }.disabled(connection.busy)
                 }
             }

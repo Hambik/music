@@ -41,7 +41,15 @@ private final class NoCredentialRedirects: NSObject, URLSessionTaskDelegate {
     @Published var mode = UserDefaults.standard.string(forKey: "nativeAIMode") ?? "chatgpt"
     @Published var model = UserDefaults.standard.string(forKey: "nativeAIModel") ?? "gpt-5.5"
     private let session = URLSession(configuration: .ephemeral, delegate: NoCredentialRedirects(), delegateQueue: nil)
-    var configured: Bool { mode == "chatgpt" ? chatGPT.configured : (mode == "openai" ? !apiKey.isEmpty : !endpoint.isEmpty && !token.isEmpty) }
+    var configured: Bool {
+        let prefs = UserDefaults.standard
+        switch mode {
+        case "chatgpt": return chatGPT.configured
+        case "openai": return !apiKey.isEmpty && prefs.bool(forKey: "apiSharing")
+        case "service": return !endpoint.isEmpty && !token.isEmpty && prefs.string(forKey: "serviceSharing") == endpoint
+        default: return false
+        }
+    }
     var label: String { mode == "chatgpt" ? "ChatGPT plan" : (mode == "openai" ? "OpenAI API" : "Private AI service") }
     func save(mode: String, key: String, model: String, endpoint: String, token: String) throws {
         let text = endpoint.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
@@ -62,7 +70,8 @@ private final class NoCredentialRedirects: NSObject, URLSessionTaskDelegate {
     }
     func disconnect() throws {
         try NativeSecrets.save("", key: "openAIKey"); try NativeSecrets.save("", key: "composerToken")
-        apiKey = ""; token = ""
+        apiKey = ""; token = ""; endpoint = ""
+        for key in ["nativeAIEndpoint", "apiSharing", "serviceSharing"] { UserDefaults.standard.removeObject(forKey: key) }
     }
     func verify() async throws -> String {
         guard mode == "openai", !apiKey.isEmpty else { throw NativeBluetooth.failure("Save your OpenAI API key first.") }
@@ -120,7 +129,13 @@ struct AISettingsView: View {
     @State private var notice = ""
     @State private var failed = false
     @State private var checking = false
-    private func save() throws { try ai.save(mode: mode, key: key, model: model, endpoint: endpoint, token: token) }
+    @AppStorage("apiSharing") private var apiSharing = false
+    @AppStorage("serviceSharing") private var serviceSharing = ""
+    @State private var allowService = false
+    private func save() throws {
+        try ai.save(mode: mode, key: key, model: model, endpoint: endpoint, token: token)
+        if mode == "service" { serviceSharing = allowService ? ai.endpoint : "" }
+    }
     var body: some View {
         NavigationStack {
             Form {
@@ -138,7 +153,7 @@ struct AISettingsView: View {
                 } else if mode == "openai" {
                     Section("OpenAI account") {
                         SecureField("Paste your personal API key", text: $key).textInputAutocapitalization(.never).autocorrectionDisabled()
-                        Link("Create or manage an API key", destination: URL(string: "https://platform.openai.com/api-keys")!)
+                        Toggle("Allow prompts, recent conversation and arrangements to be sent to OpenAI", isOn: $apiSharing)
                         Text("API usage has separate billing from your ChatGPT subscription. This connects your OpenAI API account; it is not ChatGPT sign-in.").font(.footnote).foregroundStyle(.secondary)
                         TextField("Model", text: $model).textInputAutocapitalization(.never).autocorrectionDisabled()
                         Button(checking ? "Checking…" : "Save & verify connection") {
@@ -153,6 +168,9 @@ struct AISettingsView: View {
                 } else {
                     Section("Personal AI service") {
                         TextField("https://your-composer.workers.dev", text: $endpoint).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
+                        Toggle("Allow prompts, recent conversation and arrangements to be sent to this service and its AI provider", isOn: $allowService)
+                            .disabled(endpoint.isEmpty)
+                            .onChange(of: allowService) { _, allowed in if !allowed { serviceSharing = "" } }
                         SecureField("Composer access token", text: $token).textInputAutocapitalization(.never).autocorrectionDisabled()
                         Text("For the included Cloudflare Worker. Its OpenAI key stays on the server; your service access token is stored in Keychain.").font(.footnote).foregroundStyle(.secondary)
                     }
@@ -167,12 +185,17 @@ struct AISettingsView: View {
                         do { try save(); close() } catch { failed = true; notice = error.localizedDescription }
                     }.disabled(checking)
                 }
-                if mode != "chatgpt", ai.configured { Button("Disconnect & remove credentials", role: .destructive) {
+                if mode != "chatgpt", !ai.apiKey.isEmpty || !ai.token.isEmpty { Button("Disconnect & remove credentials", role: .destructive) {
                     do { try ai.disconnect(); close() } catch { failed = true; notice = error.localizedDescription }
                 } }
             }.navigationTitle("AI connection")
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { ai.chatGPT.cancelSignIn(); close() } } }
-                .onAppear { mode = ai.mode; key = ai.apiKey; model = ai.model; endpoint = ai.endpoint; token = ai.token }
+                .onAppear { mode = ai.mode; key = ai.apiKey; model = ai.model; endpoint = ai.endpoint; token = ai.token
+                    allowService = !endpoint.isEmpty && endpoint == serviceSharing
+                }
+                .onChange(of: endpoint) { _, value in
+                    if value != ai.endpoint { allowService = false; token = "" }
+                }
                 .onChange(of: mode) { _, value in
                     ai.mode = value; UserDefaults.standard.set(value, forKey: "nativeAIMode")
                 }

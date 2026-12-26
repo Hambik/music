@@ -75,3 +75,16 @@ Verified during implementation: builds and launch; native request bridge; invali
 - Choose signing/distribution and review privacy disclosures, third-party notices, release assets, and App Store/TestFlight requirements. An unsigned build is not an installable IPA or an App Store submission.
 
 The app includes an app-local UserDefaults and elapsed-time required-reason declarations. There are no analytics or advertising SDKs. Final data-collection disclosures must reflect the chosen AI and speech services before distribution.
+
+## App Store package
+
+[Submission materials](review/Submission.md) include draft listing copy, review steps, screenshots and a privacy worksheet. The app bundles the same [user guide](review/Support.md), [privacy policy](review/Privacy.md) and [notices](review/Notices.md) available here, plus full license texts. Open **Help** in the header. For an advanced service, explicitly allow sharing before saving. Changing the service address clears the draft token and requires fresh permission.
+
+Run from the project directory with a new archive path. The second command uses Xcode automatic provisioning with an enrolled team ID supplied in the environment.
+
+```sh
+sh scripts/archive-ios.sh /private/tmp/RD2000-inspection.xcarchive --unsigned
+sh scripts/archive-ios.sh /private/tmp/RD2000-release.xcarchive "$DEVELOPMENT_TEAM"
+```
+
+An unsigned archive is only for inspection. The script checks bundle contents and never uploads the build.

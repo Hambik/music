@@ -9,7 +9,8 @@ import SwiftUI
     @Published var status = "Bluetooth starting…"
     @Published var scanning = false
     var event: (([String: Any]) -> Void)?
-    private var central: CBCentralManager!
+    private lazy var central = CBCentralManager(delegate: self, queue: .main)
+    private var scanRequested = false
     private var known: [UUID: CBPeripheral] = [:]
     private var current: CBPeripheral?
     private var characteristic: CBCharacteristic?
@@ -26,11 +27,13 @@ import SwiftUI
     private let serviceID = CBUUID(string: "03B80E5A-EDE8-4B33-A751-6CE34EC4C700")
     private let characteristicID = CBUUID(string: "7772E5DB-3868-4112-A1A9-F2669D106BF3")
     private let savedID = "nativeMIDIAdapterID"
-    override init() { super.init(); central = CBCentralManager(delegate: self, queue: .main) }
+
     static func failure(_ text: String) -> NSError { NSError(domain: "RD2000", code: 1, userInfo: [NSLocalizedDescriptionKey: text]) }
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         switch central.state {
-        case .poweredOn: status = "Choose your Bluetooth MIDI adapter"
+        case .poweredOn:
+            status = "Choose your Bluetooth MIDI adapter"
+            if scanRequested { scan() }
         case .poweredOff: status = "Turn on Bluetooth in Settings."
         case .unauthorized: status = "Allow Bluetooth access in iPhone Settings."
         case .unsupported: status = "Bluetooth MIDI needs a physical iPhone; it is unavailable in Simulator."
@@ -39,6 +42,7 @@ import SwiftUI
         if central.state != .poweredOn { stopScan(); failPending(status) }
     }
     func scan() {
+        scanRequested = true
         guard central.state == .poweredOn else { return }
         adapters = []; scanning = true
         central.scanForPeripherals(withServices: [serviceID])
@@ -47,7 +51,7 @@ import SwiftUI
             Task { @MainActor in self?.stopScan() }
         }
     }
-    func stopScan() { central.stopScan(); scanning = false; scanTimeout?.invalidate() }
+    func stopScan() { scanRequested = false; if scanning { central.stopScan() }; scanning = false; scanTimeout?.invalidate() }
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
         known[peripheral.identifier] = peripheral
         if !adapters.contains(where: { $0.id == peripheral.identifier }) {
@@ -58,7 +62,7 @@ import SwiftUI
         ["id": peripheral.identifier.uuidString, "name": peripheral.name ?? "Bluetooth MIDI", "connected": peripheral.state == .connected && characteristic != nil]
     }
     func remembered() -> [[String: Any]] {
-        guard central.state == .poweredOn, let raw = UserDefaults.standard.string(forKey: savedID), let id = UUID(uuidString: raw) else { return [] }
+        guard let raw = UserDefaults.standard.string(forKey: savedID), let id = UUID(uuidString: raw), central.state == .poweredOn else { return [] }
         let list = central.retrievePeripherals(withIdentifiers: [id])
         for p in list { known[p.identifier] = p }
         return list.map(info)

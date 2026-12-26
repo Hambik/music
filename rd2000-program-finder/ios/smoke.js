@@ -6,6 +6,16 @@ try {
 await wait(800);
 check('Native bridge loaded',!!window.RDNative);
 check('App title',document.querySelector('header h1')?.textContent==='RD-2000++');
+document.getElementById('native-help').click();
+const guide=document.getElementById('guide');
+for(const [file,phrase] of [['Support.md','Connect the piano'],['Privacy.md','Your choices'],['Notices.md','Software licenses'],['GPL.txt','GNU GENERAL PUBLIC LICENSE'],['Apache.txt','Apache License']]){
+ guide.querySelector('[data-file="'+file+'"]').click();
+ for(let i=0;i<20&&!guide.querySelector('article p,pre');i++)await wait(50);
+ check('Offline document '+file,guide.open&&guide.textContent.includes(phrase)&&guide.scrollWidth<=guide.clientWidth+1);
+ guide.querySelector('button').click();
+}
+guide.querySelector('div button:last-child').click();
+check('Help closes without leaving Sounds',!guide.open&&!document.getElementById('soundsPane').hidden);
 check('Bundled Sounds module',!!window.RD2000SoundsAPI);
 check('Bundled Rhythms module',!!window.RD2000RhythmsAPI);
 check('Bundled Composer module',!!window.RD2000ComposerAPI);
