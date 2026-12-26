@@ -88,3 +88,7 @@ sh scripts/archive-ios.sh /private/tmp/RD2000-release.xcarchive "$DEVELOPMENT_TE
 ```
 
 An unsigned archive is only for inspection. The script checks bundle contents and never uploads the build.
+
+## On-device testing
+
+Follow the [iPhone installation and AI test guide](iPhone-Testing.md) to install a separate development build and test typed and spoken revisions.
