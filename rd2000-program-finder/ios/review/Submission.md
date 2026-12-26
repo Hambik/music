@@ -2,7 +2,7 @@
 
 Version 1.0 (1) · English (US) · iPhone · iOS 17 or later · Free · Music
 
-**Status** — Submission draft. A signed build, real-device validation and owner declarations are outstanding. Keep release manual until final approval from the publisher.
+**Status** — Submission draft. A distribution-signed IPA was verified locally. Real-device validation and publisher declarations remain outstanding. Keep release manual until final approval from the publisher.
 
 ## Listing
 
@@ -10,21 +10,21 @@ Version 1.0 (1) · English (US) · iPhone · iOS 17 or later · Free · Music
 | --- | --- |
 | App name | RD-2000++ |
 | Public developer name | Hambardzum Abajyan |
-| Subtitle | Sounds, rhythms & MIDI |
+| Subtitle | Stage piano MIDI controller |
 | Bundle ID | com.hambik.rd2000plusplus |
 | Suggested SKU | RD2000PLUSPLUS-IOS-001 |
-| Keywords | piano,keyboard,stage,bluetooth,controller,setlist,practice,tempo,arranger,synth,favorites |
+| Keywords | keyboard,bluetooth,setlist,practice,tempo,arranger,synth,favorites,rhythm,metronome,compose,tones |
 | Support URL | https://github.com/Hambik/music/blob/main/rd2000-program-finder/ios/review/Support.md |
 | Privacy policy URL | https://github.com/Hambik/music/blob/main/rd2000-program-finder/ios/review/Privacy.md |
-| Screenshots | Upload the three JPEG files in screenshots in numeric order. Each is 1320 × 2868. |
+| Screenshots | Upload the three JPEG files in gallery in numeric order. The screenshots folder contains the uncaptioned originals. Each is 1320 × 2868. |
 
 ### Promotional text
 
-Keep your favorite sounds close, find a rhythm for practice and sketch a MIDI arrangement from your iPhone.
+Find your next sound between songs. Browse 201 rhythms, tap in a tempo and turn a spoken or typed idea into a MIDI file.
 
 ### Description
 
-RD-2000++ is an independent companion for musicians who play the Roland RD-2000 stage piano.
+Control your Roland RD-2000 from your iPhone. Organize sounds for a gig, practice with rhythm patterns or start a new arrangement away from the keyboard.
 
 Find the sound you need before the next song. Browse Programs and Tones by category, add notes and tags, and star your favorites. Bring in the official Roland Sound List PDF to expand the starter Tone library. Back up your Program catalog to Files as JSON.
 
@@ -32,7 +32,7 @@ Explore 201 rhythm patterns. Filter by style or kit, tap a tempo and adjust the 
 
 Turn an idea into a MIDI sketch. Type a prompt or dictate and review it before sending. Try simple arrangements and revisions offline, then export a MIDI file. Online AI composition is optional and requires a compatible account or personal service. Provider limits and charges may apply.
 
-Browsing and offline sketches work without signing in. Live control and audible playback require a Roland RD-2000 and a compatible Bluetooth MIDI adapter. The iPhone does not generate instrument audio.
+Browsing and offline sketches work without signing in. Live control and audible playback require a Roland RD-2000 and a compatible Bluetooth MIDI adapter. The iPhone does not generate instrument audio. RD-2000++ is an independent app and is not affiliated with Roland.
 
 ### Notes for App Review
 
@@ -43,6 +43,12 @@ No developer account or app login is needed for browsing, favorites, offline com
 3. Help opens the built-in guide, privacy policy and licenses. Speak requests microphone and speech recognition access. Users review transcripts before sending.
 4. For hardware control, connect a powered RD-2000 through a Bluetooth MIDI adapter, select Connect MIDI in Sounds and match the Program Control Channel. Start at low volume. Selecting a Program may replace unsaved edits. There is no need to press WRITE to browse.
 5. Optional online composition uses a user-authorized external service. The app has no purchase screen. AI settings explains data sharing and provides disconnection controls.
+
+## Store assets
+
+[Preview the gallery](Gallery-preview.jpg). Upload the individual 1320 × 2868 JPEGs, never the contact sheet. The 1024 × 1024 opaque icon is embedded in the Xcode asset catalog. Rebuild the gallery from the project directory with `xcrun swift scripts/store-gallery.swift`. The en-US directory contains plain text fields for App Store Connect. No preview video is included.
+
+For China mainland, review the [AI and security assessment declarations](https://developer.apple.com/help/app-store-connect/manage-compliance-information/view-china-mainland-compliance-information) before enabling distribution there. Do not declare AI features absent. Apple may require supporting documents from the publisher.
 
 ## Publisher checklist — exclude from review notes
 
