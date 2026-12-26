@@ -1,0 +1,9 @@
+Control your Roland RD-2000 from your iPhone. Organize sounds for a gig, practice with rhythm patterns or start a new arrangement away from the keyboard.
+
+Find the sound you need before the next song. Browse Programs and Tones by category, add notes and tags, and star your favorites. Bring in the official Roland Sound List PDF to expand the starter Tone library. Back up your Program catalog to Files as JSON.
+
+Explore 201 rhythm patterns. Filter by style or kit, tap a tempo and adjust the rhythm volume on a connected instrument.
+
+Turn an idea into a MIDI sketch. Type a prompt or dictate and review it before sending. Try simple arrangements and revisions offline, then export a MIDI file. Online AI composition is optional and requires a compatible account or personal service. Provider limits and charges may apply.
+
+Browsing and offline sketches work without signing in. Live control and audible playback require a Roland RD-2000 and a compatible Bluetooth MIDI adapter. The iPhone does not generate instrument audio. RD-2000++ is an independent app and is not affiliated with Roland.

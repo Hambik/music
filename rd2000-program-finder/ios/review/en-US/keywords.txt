@@ -1,0 +1,1 @@
+keyboard,bluetooth,setlist,practice,tempo,arranger,synth,favorites,rhythm,metronome,compose,tones
