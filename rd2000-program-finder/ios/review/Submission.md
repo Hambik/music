@@ -46,7 +46,7 @@ No developer account or app login is needed for browsing, favorites, offline com
 
 ## Store assets
 
-[Preview the gallery](Gallery-preview.jpg). Upload the individual 1320 × 2868 JPEGs, never the contact sheet. The 1024 × 1024 opaque icon is embedded in the Xcode asset catalog. Rebuild the gallery from the project directory with `xcrun swift scripts/store-gallery.swift`. The en-US directory contains plain text fields for App Store Connect. No preview video is included.
+[Preview the gallery](Gallery-preview.jpg). Use Universal.png (5244 × 2950) for the header and search results. Upload the individual JPEGs, never the contact sheet. The 1024 × 1024 opaque icon is embedded in the Xcode asset catalog. Rebuild the gallery from the project directory with `xcrun swift scripts/store-gallery.swift`. The en-US directory contains plain text fields for App Store Connect. No preview video is included.
 
 For China mainland, review the [AI and security assessment declarations](https://developer.apple.com/help/app-store-connect/manage-compliance-information/view-china-mainland-compliance-information) before enabling distribution there. Do not declare AI features absent. Apple may require supporting documents from the publisher.
 
