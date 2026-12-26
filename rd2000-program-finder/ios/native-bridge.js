@@ -64,6 +64,57 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
  }
  const heading=document.querySelector('header h1');if(heading)heading.textContent='RD-2000++';
+ if(heading){
+  const help=document.createElement('button');help.id='native-help';help.textContent='Help';
+  help.setAttribute('aria-label','Help, privacy and licenses');
+  document.querySelector('.connectionActions').append(help);
+  const description=document.querySelector('#soundsPane > p.sub');
+  if(description)description.textContent=description.textContent.replace('this browser','this iPhone');
+  const footer=document.querySelector('main > footer.sub');
+  if(footer)footer.textContent='RD-2000++ · Independent MIDI controller';
+  const dialog=document.createElement('dialog');dialog.id='guide';dialog.setAttribute('aria-label','Help and privacy');
+  const bar=document.createElement('div'),back=document.createElement('button'),done=document.createElement('button');
+  back.textContent='‹ Help';done.textContent='Done';done.onclick=()=>dialog.close();
+  bar.append(back,done);
+  const article=document.createElement('article');article.tabIndex=-1;
+  dialog.append(bar,article);document.body.append(dialog);
+  const pages=[['User guide & support','Support.md'],['Privacy policy','Privacy.md'],['Terms & notices','Notices.md'],['GNU GPL v3','GPL.txt'],['Apache License 2.0','Apache.txt']];
+  let generation=0;
+  function show(title){
+   generation++;article.replaceChildren();dialog.scrollTop=0;
+   const h=document.createElement('h2');h.textContent=title;article.append(h);article.focus();
+  }
+  async function read(title,file){
+   show(title);back.hidden=false;
+   const request=generation;
+   try{
+    const response=await fetch('./'+file),text=await response.text();
+    if(request!==generation)return;
+    if(!text)throw Error();
+    if(file.endsWith('.txt')){
+     const pre=document.createElement('pre');pre.textContent=text;article.append(pre);return;
+    }
+    for(const block of text.trim().split(/\n\n+/)){
+     if(block.startsWith('# '))continue;
+     const item=document.createElement(block.startsWith('## ')?'h3':'p');
+     const line=block.replace(/^## /,'');let offset=0;
+     for(const match of line.matchAll(/\[([^\]]+)\]\((https:\/\/[^)]+)\)/g)){
+      const link=document.createElement('a');link.href=match[2];link.textContent=match[1];
+      item.append(line.slice(offset,match.index),link);offset=match.index+match[0].length;
+     }
+     item.append(line.slice(offset));article.append(item);
+    }
+   }catch{if(request===generation)article.append('Unable to open this document.');}
+  }
+  function menu(){
+   show('RD-2000++');back.hidden=true;
+   for(const [title,file] of pages){
+    const row=document.createElement('button');row.textContent=title;row.dataset.file=file;
+    row.onclick=()=>read(title,file);article.append(row);
+   }
+  }
+  back.onclick=menu;help.onclick=()=>{dialog.showModal();menu();};
+ }
  const connect=document.getElementById('connection');if(connect)connect.textContent='Connect your MIDI adapter to control the RD-2000. Your library is available offline.';
  const pair=document.getElementById('pair');if(pair)pair.textContent='Connect MIDI';
  const settings=document.getElementById('co-settings');

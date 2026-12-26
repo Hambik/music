@@ -198,7 +198,7 @@ window.RD2000TonesAPI=Object.freeze({
   active=true;categories();render();
   // On first opening Tones, attempt to index Roland's complete factory list.
   // If CORS blocks remote fetching, user can import the same official PDF.
-  if(!autoAttempted&&n?.count()<1000){
+  if(!window.RDNative&&!autoAttempted&&n?.count()<1000){
    autoAttempted=true;
    tryAutoIndex();
   }

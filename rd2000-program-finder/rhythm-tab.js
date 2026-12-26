@@ -655,7 +655,8 @@ function activate(){
  if(!rhythmTabIsVisible())return;
  if(!connected()){
   hasRead=false;$("readFlag").textContent="Offline";
-  status("actionStatus","Use Check connection above if needed; rhythm data loads automatically after reconnection.",false);
+  if(window.RDNative)status("actionStatus","",true);
+  else status("actionStatus","Use Check connection above if needed; rhythm data loads automatically after reconnection.",false);
   updateControls();return;
  }
  if(busy)return;

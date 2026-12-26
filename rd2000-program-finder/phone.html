@@ -738,7 +738,7 @@ async function attachDevice(next){
  if(!observedDevices.has(next)){next.addEventListener("gattserverdisconnected",function(){
   if(device!==next)return;
   characteristic=null;cancelRead("Bluetooth disconnected");
-  if(wantsReconnect){status("Bluetooth interrupted. Reconnecting when Bluefy is active…","err");scheduleReconnect()}
+  if(wantsReconnect){status(window.RDNative?"Bluetooth interrupted. Reconnecting when the app is active…":"Bluetooth interrupted. Reconnecting when Bluefy is active…","err");scheduleReconnect()}
   else status("Bluetooth disconnected.");
  });observedDevices.add(next)}
  characteristic=ch;
@@ -780,7 +780,7 @@ async function reconnectKnownDevice(){
    }
    if(!found){status(window.RDNative?"Choose Connect MIDI to pair your adapter. Browse your library anytime, even offline.":"Bluefy cannot restore an authorized MD-BT01 automatically. Tap Pair MD-BT01 once to reconnect.","manual");return}
    await attachDevice(found);
-  }catch(e){characteristic=null;status("Bluetooth adapter not ready; retrying while Bluefy is open. Use Check connection to retry now.","err")}
+  }catch(e){characteristic=null;status(window.RDNative?"Adapter unavailable. Tap Check connection to retry.":"Bluetooth adapter not ready; retrying while Bluefy is open. Use Check connection to retry now.","err")}
  })();
  syncBluetoothButtons();
  try{await connectingPromise}finally{connectingPromise=null;syncBluetoothButtons();
