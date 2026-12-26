@@ -30,4 +30,6 @@ To dictate, tap Speak and grant microphone and speech access. Tap Stop, review t
 
 ## Get help
 
+Developer — Hambardzum Abajyan
+
 [Open a support issue](https://github.com/Hambik/music/issues/new) with the app version, iPhone model, iOS version, adapter and steps to reproduce. Posts are public. Do not include personal information, keys, passwords, prompts or music files.

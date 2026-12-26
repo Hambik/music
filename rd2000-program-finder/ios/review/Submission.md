@@ -9,6 +9,7 @@ Version 1.0 (1) · English (US) · iPhone · iOS 17 or later · Free · Music
 | Field | Value |
 | --- | --- |
 | App name | RD-2000++ |
+| Public developer name | Hambardzum Abajyan |
 | Subtitle | Sounds, rhythms & MIDI |
 | Bundle ID | com.hambik.rd2000plusplus |
 | Suggested SKU | RD2000PLUSPLUS-IOS-001 |
