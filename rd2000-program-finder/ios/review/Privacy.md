@@ -1,6 +1,6 @@
 # RD-2000++ privacy policy
 
-Effective December 25, 2026 · Maintained by the Hambik/music project
+Effective December 25, 2026 · Developer — Hambardzum Abajyan
 
 ## Your library
 
