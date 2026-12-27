@@ -78,7 +78,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   bar.append(back,done);
   const article=document.createElement('article');article.tabIndex=-1;
   dialog.append(bar,article);document.body.append(dialog);
-  const pages=[['User guide & support','Support.md'],['Privacy policy','Privacy.md'],['Terms & notices','Notices.md'],['GNU GPL v3','GPL.txt'],['Apache License 2.0','Apache.txt']];
+  const pages=[['User guide & support','Support.md'],['Privacy policy','Privacy.md'],['Terms & notices','Notices.md'],['GNU GPL v3','GPL.txt']];
   let generation=0;
   function show(title){
    generation++;article.replaceChildren();dialog.scrollTop=0;

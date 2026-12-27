@@ -19,10 +19,10 @@ xcodebuild -project RD2000ProgramFinder.xcodeproj -scheme RD2000ProgramFinder \
 app="$archive/Products/Applications/RD2000ProgramFinder.app"
 plutil -lint "$app/Info.plist" "$app/PrivacyInfo.xcprivacy"
 test "$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")" = 'RD-2000++'
-for file in phone.html sync.html native-bridge.js native.css compose-contract.json vendor/pdf.min.js vendor/pdf.worker.min.js data/program-categories.json Support.md Privacy.md Notices.md GPL.txt Apache.txt; do
+for file in phone.html sync.html native-bridge.js native.css compose-contract.json data/program-categories.json Support.md Privacy.md Notices.md GPL.txt; do
   test -s "$app/Web/$file" || { echo "Missing $file" >&2; exit 1; }
 done
-for file in smoke.js sync-smoke.js persistence-check.js; do test ! -e "$app/Web/$file"; done
+for file in vendor/pdf.min.js vendor/pdf.worker.min.js Apache.txt smoke.js sync-smoke.js persistence-check.js; do test ! -e "$app/Web/$file"; done
 if [ "$team" = --unsigned ]; then
   echo 'Unsigned archive inspected. Distribution requires a new signed archive.'
 else

@@ -98,6 +98,21 @@ final class BundledWebResources: NSObject, WKURLSchemeHandler {
             bluetooth.write(values.map(UInt8.init)) { result in
                 switch result { case .success: reply(true, nil); case .failure(let error): reply(nil, error.localizedDescription) }
             }
+        case "tonePDF":
+            guard let encoded = body["base64"] as? String, encoded.utf8.count <= 28_000_000 else {
+                reply(nil, "Invalid or oversized PDF."); return
+            }
+            Task {
+                do {
+                    let lines = try await Task.detached(priority: .userInitiated) {
+                        guard let data = Data(base64Encoded: encoded), data.count <= 20 * 1024 * 1024 else {
+                            throw CocoaError(.fileReadCorruptFile)
+                        }
+                        return try TonePDF.extract(data)
+                    }.value
+                    reply(lines, nil)
+                } catch { reply(nil, error.localizedDescription) }
+            }
         case "share":
             guard let name = body["name"] as? String, let base64 = body["base64"] as? String, base64.count < 32_000_000, let data = Data(base64Encoded: base64), presentedViewController == nil else { reply(nil, "Unable to export this file."); return }
             do {

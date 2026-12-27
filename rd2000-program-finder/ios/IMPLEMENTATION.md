@@ -41,7 +41,7 @@ Existing SwiftUI project compiled after explicitly typing MIDIPacketListAdd's re
 ## Current evidence (2026-12-19)
 
 - Debug simulator build and unsigned Release/iphoneos build succeeded.
-- Simulator interaction checks passed at 402-point and 390-point widths. Latest 390-point run also exercised the bundled PDF parser with a synthetic three-page PDF.
+- Simulator interaction checks passed at 402-point and 390-point widths. Build 2 replaces the bundled parser with PDFKit. The simulator test covers a two-column, three-page fixture.
 - `tests/ios/native-bridge.test.cjs`: three tests passed for byte boundaries, notifications/disconnect, and interruption callbacks.
 - `ComposerProtocolTests.swift`: request context and response/error checks passed without live credentials.
 - `MIDINoteLedgerTests.swift`: channel-specific note releases, velocity-zero note-off, and non-note rejection passed.

@@ -172,7 +172,7 @@ function parseLines(text){
 }
 async function ensurePdfJs(){
  if(window.pdfjsLib)return window.pdfjsLib;
- const versions=window.RDNative?["./vendor/pdf.min.js"]:[
+ const versions=[
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
   "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"
  ];
@@ -191,7 +191,21 @@ async function ensurePdfJs(){
  }
  throw Error("PDF reader isn't available in Bluefy. You may import a locally extracted .txt or .json table instead.");
 }
-async function indexPdf(file){
+async function nativePdfRows(file){
+ const base64=await new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(reader.result.split(",")[1]);
+  reader.onerror=()=>reject(reader.error);
+  reader.onabort=()=>reject(Error("PDF import cancelled."));
+  reader.readAsDataURL(file);
+ });
+ const text=await window.RDNative.call("tonePDF",{base64});
+ // PDFKit sometimes returns the bank and program columns first. Adjacent
+ // selection bands may see the same code twice, so count distinct tones.
+ const rows=text.replace(/^(?:.*? )?(84 \d+ \d+) ((?:S\d\d|\d{4}) .+)$/gm,"$2 $1");
+ return [...new Map(parseLines(rows).map(t=>[t.code,t])).values()];
+}
+async function browserPdfRows(file){
  const lib=await ensurePdfJs(),bytes=new Uint8Array(await file.arrayBuffer());
  const documentRef=await lib.getDocument({data:bytes,isEvalSupported:false}).promise;
  const found=[];
@@ -216,6 +230,10 @@ async function indexPdf(file){
    }
   }
  }
+ return found;
+}
+async function indexPdf(file){
+ const found=await (window.RDNative?nativePdfRows(file):browserPdfRows(file));
  if(found.length<750)throw Error("Only "+found.length+" Tones could be parsed. This does not look like a complete original RD-2000 Sound List. Try downloading the official PDF again or use extracted .txt/.json.");
  return safeSet(found);
 }

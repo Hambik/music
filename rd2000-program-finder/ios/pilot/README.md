@@ -8,7 +8,7 @@ Can a player connect without assistance, find a sound fast enough between songs 
 
 ## Pilot sequence
 
-1. Resolve the TestFlight encryption declaration for the exact build. Review the bundled PDF.js cryptography as well as Apple frameworks. Do not assume the build only uses operating system encryption.
+1. Use build 2 or later with Apple PDFKit. Build 1 included PDF.js and requires separate compliance review. Check the actual packaged dependencies before each release.
 2. Test internally with the publisher’s own iPhone before inviting others. Follow the [device guide](../iPhone-Testing.md). Check Bluetooth reconnection, note cutoff and the actual ChatGPT response to typed and spoken requests. Keep the pilot free of purchase requirements.
 3. Supply a monitored feedback email, beta description, review contact and hardware demonstration. Set up the external group and obtain [TestFlight approval](https://developer.apple.com/testflight/) before distributing invitations. Keep China mainland outside the rollout.
 4. Start with five owners. Pause expansion for stuck notes, unexpected instrument changes, data loss or disclosure of credentials. Fix and retest before increasing to 15–30. Include different iPhones, iOS versions, adapters and both stage and home players.
