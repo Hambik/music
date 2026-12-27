@@ -336,7 +336,7 @@ async function prepareRhythm(){
  try{
   if(!await window.RD2000RhythmsAPI.preparePattern(r.number,composition.bpm))throw Error("Setup was cancelled or not verified. Check pattern and tempo on the RD-2000 before playing.");
   prepared=r.number+":"+composition.bpm;
-  $("patternHint").textContent=r.name+" verified at "+composition.bpm+" BPM. Start and stop it on the piano. App playback skips drums and is not clock-synced.";
+  $("patternHint").textContent=r.name+" verified at "+composition.bpm+" BPM. For sync, tap Follow piano before starting the rhythm. Stop the rhythm on the piano.";
  }catch(e){showError(e.message)}
  finally{preparing=false;playingUI();micUI()}
 }
@@ -497,16 +497,19 @@ function playingUI(){
  $("prepare").disabled=preparing||active||requesting||listening||finishing;
  $("pattern").disabled=preparing||active;
  $("play").disabled=active||preparing||!composition||!bridge.connected()||!!onlyPattern;
+ $("follow").hidden=!pattern||!!onlyPattern||prepared!==pattern.number+":"+composition.bpm;
+ $("follow").disabled=$("play").disabled||requesting||listening||finishing;
  $("patchMode").disabled=preparing||active;
  $("stop").disabled=!active;
- $("play").textContent=active?"Playing on RD-2000…":"▶ Play on RD-2000";
- $("playStatus").textContent=active?"Playing MIDI on RD-2000":onlyPattern?"Use the piano’s rhythm transport.":pattern?"Manual rhythm start · no automatic sync":!bridge.connected()?"Connect in Settings to play on the piano.":"";
+ $("play").textContent=running?.waiting?"Waiting…":active?"Playing on RD-2000…":"▶ Play on RD-2000";
+ $("playStatus").textContent=running?.waiting?"Ready. Start the rhythm on the piano with Clock Out enabled.":running?.follower?"Following piano · Stop on the piano to end both.":active?"Playing MIDI on RD-2000":onlyPattern?"Use the piano’s rhythm transport.":pattern?"Play runs independently. Stop the rhythm on the piano.":!bridge.connected()?"Connect in Settings to play on the piano.":"";
 }
 async function stopPlayback(){
  if(stopPromise)return stopPromise;
  const s=running;
  if(!s){playingUI();return}
  s.canceled=true;
+ s.follower?.cancel();
  if(s.timer!==null)clearTimeout(s.timer);
  running=null;playingUI();
  stopPromise=(async()=>{
@@ -522,7 +525,7 @@ async function stopPlayback(){
  })();
  return stopPromise;
 }
-async function playPlayback(){
+async function playPlayback(follow=false){
  if(running||preparing||!composition)return;
  if(!bridge.connected()){
   showError("Connect the piano in Settings → Bluetooth MIDI.");return;
@@ -544,6 +547,29 @@ async function playPlayback(){
  catch(e){showError("Could not select RD-2000 tones: "+e.message);await stopPlayback();return}
  if(s.canceled)return;
  const seq=timeline(playable);s.start=performance.now()+80;
+ if(follow&&pattern){
+  s.waiting=true;
+  let pending=0;
+  s.follower=window.RDClock.follow({
+   seq,bpm:playable.bpm,loop:()=>$("loop").checked,
+   started(){s.waiting=false;playingUI()},
+   finish(message){if(message)showError(message);stopPlayback()},
+   send(ev){
+    if(s.canceled)return;
+    if(pending>=32){showError("Bluetooth fell behind. Playback stopped.");stopPlayback();return}
+    pending++;
+    io=io.then(async()=>{
+     if(s.canceled)return;
+     const key=ev.channel+":"+ev.note;
+     if(ev.on)s.active.add(key);
+     await bridge.write(shortBytes([(ev.on?144:128)+ev.channel-1,ev.note,ev.on?ev.velocity:0]));
+     if(!ev.on)s.active.delete(key);
+    }).catch(e=>{if(!s.canceled){showError("MIDI write failed. "+e.message);stopPlayback()}})
+      .finally(()=>{pending--});
+   }
+  });
+  playingUI();return;
+ }
  async function tick(){
   if(s.canceled||running!==s)return;
   if(!bridge.connected()){showError("Bluetooth disconnected; playback stopped.");await stopPlayback();return}
@@ -1030,7 +1056,26 @@ function init(){
  $("editTempo").onclick=()=>handleCommand("make it 110 BPM");
  $("editSnare").onclick=()=>handleCommand("snare on beat four");
  $("input").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();handleCommand($("input").value)}};
- $("play").onclick=playPlayback;$("stop").onclick=stopPlayback;
+ let counts={},refresh=null;
+ function displayCounts(){
+  refresh=null;
+  $("counts").textContent="Start "+counts[250]+" · Stop "+counts[252]+" · Continue "+counts[251]+" · Clocks "+counts[248];
+ }
+ function resetCounts(){counts={248:0,250:0,251:0,252:0};clearTimeout(refresh);displayCounts()}
+ resetCounts();
+ $("resetCounts").onclick=resetCounts;
+ $("monitor").ontoggle=()=>{clearTimeout(refresh);displayCounts()};
+ if(bridge){
+  let connected=bridge.connected();
+  bridge.subscribeConnection(on=>{if(on&&!connected)resetCounts();connected=on});
+  bridge.subscribe(event=>window.RDClock.read(event.target.value,status=>{
+   counts[status]++;
+   running?.follower?.receive(status);
+   if($("monitor").open&&!refresh)refresh=setTimeout(displayCounts,200);
+  }));
+ }
+ $("follow").onclick=()=>playPlayback(true);
+ $("play").onclick=()=>playPlayback();$("stop").onclick=stopPlayback;
  $("exportMidi").onclick=exportMidi;
  $("mic").onclick=startMic;
  $("retrySpeech").onclick=()=>{

@@ -49,7 +49,11 @@ Voice input is push-to-talk, with browser SpeechRecognition fallback (availabili
 
 ### Roland-native sound selection and full Tone indexing
 
-**Rhythm source** — Style matching uses the factory pattern names, the requested tempo and meter, and your favorites. Select a variant and confirm Set pattern & tempo. The controller checks both values on the piano. Use its transport to start and stop the rhythm. The app skips composed drums during factory playback and does not synchronize the two clocks. Choose Composed MIDI drums for automatic timing or custom drum edits.
+**Rhythm source** — Style matching uses the factory pattern names, the requested tempo and meter, and your favorites. Select a variant and confirm Set pattern & tempo. The controller checks both values on the piano. Use its transport to start and stop the rhythm. The app skips composed drums during factory playback. Normal Play uses an independent clock. Choose Composed MIDI drums for automatic timing or custom drum edits.
+
+**Follow piano (beta)** requires MIDI Start, Clock and Stop from the keyboard. First enable Clock Out on the RD-2000 and connect the adapter. Open Settings → Bluetooth MIDI → Rhythm sync test, reset the counts, play two bars of rhythm and stop. Look for one Start, rising Clocks and one Stop. A running clock alone cannot identify beat one.
+
+After setting the factory pattern and tempo, tap Follow piano, confirm any sound changes and wait for Ready. Start the rhythm from the beginning on the piano within 30 seconds. Each quarter note follows 24 incoming pulses. Bluetooth can add delay. The app stops on MIDI Stop or clock loss. Tap Follow piano again to re-arm. App Stop and the end of the piece only stop the composition. Stop the factory rhythm on the piano.
 
 The composer includes a small verified starter set of factory Roland Tones (pianos, organs, basses, guitars, strings, woodwinds, synths and several drum kits). To search **all** factory sounds, download Roland's [official RD-2000 Sound List PDF](https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf), then open **Settings → AI connection & MIDI channels → Index the complete factory Tone List** and select the PDF once. The browser extracts Tone names and Roland MSB/LSB/PC identifiers and stores them locally. PDF processing uses PDF.js from a public CDN; a `.txt` or `.json` of the same table is supported if Bluefy blocks the CDN. Optional expansions/EX-specific sounds need their corresponding list and a matching installed expansion.
 

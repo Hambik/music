@@ -259,6 +259,11 @@ header.top{gap:4px}header h1{font-size:17px;margin:0}
 <h3>Bluetooth MIDI</h3><div class="row" id="connectionFallback">
 <button id="disconnectMidi" hidden>Disconnect</button><button id="pair" hidden>Pair MD-BT01</button><button id="scanAll" hidden>Find adapter</button></div>
 <div id="connection" role="status" aria-live="polite" class="connectionStatus">Looking for a previously authorized MD-BT01…</div>
+<details id="co-monitor">
+ <summary>Rhythm sync test</summary>
+ <p class="sub">Enable Clock Out on the RD-2000. Reset counts, play its rhythm for two bars, then stop. Follow piano needs Start, rising clock counts and Stop. This test only listens.</p>
+ <p id="co-counts"></p><button type="button" id="co-resetCounts">Reset counts</button>
+</details>
 </section>
 
  <details class="panel" id="co-settings">
@@ -526,6 +531,7 @@ header.top{gap:4px}header h1{font-size:17px;margin:0}
   <label for="co-pattern">Rhythm source</label><select id="co-pattern"></select>
   <p class="sub" id="co-patternHint"></p>
   <button type="button" id="co-prepare">Set pattern &amp; tempo on RD-2000</button>
+  <button type="button" id="co-follow" hidden>Follow piano · beta</button>
  </section>
  <details id="co-voicePlan"><summary>Sound choices</summary>
  <p class="sub">Matching favorites first, then Programs, Tones and finally GM. One Program can recall all zones.</p>
@@ -1099,7 +1105,8 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 <script src="./rhythm-catalog.js?v=pieces5"></script>
 <script src="./rhythm-tab.js?v=pieces5"></script>
 <script src="./native-sounds.js?v=pieces5"></script>
-<script src="./compose-tab.js?v=pieces5"></script>
+<script src="./midi-clock.js?v=clock6"></script>
+<script src="./compose-tab.js?v=clock6"></script>
 <script src="./tone-tab.js?v=pieces5"></script>
 <script src="./sounds-tab.js?v=pieces5"></script>
 <script src="./library-backup.js?v=pieces5"></script>
