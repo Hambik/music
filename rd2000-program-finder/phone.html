@@ -228,19 +228,79 @@ header.top{gap:4px}header h1{font-size:17px;margin:0}
 #library-status{color:var(--green)}
 #settings-actions{display:grid;gap:8px;margin-top:12px}
 #settings-actions button{text-align:left}
+#bluetoothPanel h3{font-size:16px;margin:0 0 8px}
+#app-settings #co-settings{padding:14px}
+#co-settings summary,#co-voicePlan summary{font-weight:600;cursor:pointer}
+#co-library{width:min(92vw,460px);max-height:80dvh;padding:0 16px 16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:18px}
+#co-library::backdrop{background:#020711bc}
+#co-saved>div,.piece-bar{display:flex;gap:8px;margin:10px 0}
+#co-saved button:first-child,.piece-bar button{flex:1;min-width:0;overflow-wrap:anywhere}
+#co-saved button:first-child{text-align:left}
+#co-saved button:last-child{color:#ffbaba}
+#co-saved small{display:block;color:var(--dim);margin-top:4px}
+#co-examples{font-size:13px;color:var(--blue);margin:10px 0}
+#co-voicePlan,#co-rhythm{margin:12px 0;padding:12px;background:#102137;border-radius:12px}
+#co-rhythm select,#co-prepare{width:100%;margin-top:8px;min-width:0;background:var(--card2);font-size:14px}
+#co-patternHint{line-height:1.45;margin-top:8px}
+#co-mic[aria-pressed=true]{background:#762f40}
+#co-messages{min-height:130px;max-height:30vh}
+.co-bubble{flex-shrink:0}
 </style></head>
 <body><main>
 <header class="top">
 <h1>RD-2000 Controller</h1>
-<div class="connectionActions"><button id="connectionCheck" class="connectionCheck" aria-label="Check Bluetooth connection or reconnect"><span id="dot" class="statusDot"></span><span id="connectedLabel">Checking…</span></button><button id="settings-open" type="button" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="app-settings">
+<div class="connectionActions"><button id="connectionCheck" aria-haspopup="dialog" aria-controls="app-settings" class="connectionCheck" aria-label="Bluetooth MIDI settings"><span id="dot" class="statusDot"></span><span id="connectedLabel">Checking…</span></button><button id="settings-open" type="button" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="app-settings">
 <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l.5 2.3 1.7.7 2-1.2 2.8 2.8-1.2 2 .7 1.7L23 11v2l-2.5.7-.7 1.7 1.2 2-2.8 2.8-2-1.2-1.7.7L14 22h-4l-.5-2.3-1.7-.7-2 1.2L3 17.4l1.2-2-.7-1.7L1 13v-2l2.5-.7.7-1.7-1.2-2 2.8-2.8 2 1.2 1.7-.7Z"/><circle cx="12" cy="12" r="3.5"/></svg>
 </button></div>
 </header>
 <dialog id="app-settings" aria-labelledby="settings-title">
  <div class="settings-bar"><h2 id="settings-title">Settings</h2><button type="button" id="settings-done">Done</button></div>
+<section class="panel" id="bluetoothPanel" aria-label="Shared Bluetooth connection">
+<h3>Bluetooth MIDI</h3><div class="row" id="connectionFallback">
+<button id="disconnectMidi" hidden>Disconnect</button><button id="pair" hidden>Pair MD-BT01</button><button id="scanAll" hidden>Find adapter</button></div>
+<div id="connection" role="status" aria-live="polite" class="connectionStatus">Looking for a previously authorized MD-BT01…</div>
+</section>
+
+ <details class="panel" id="co-settings">
+  <summary>AI connection & MIDI channels</summary>
+  <p>Without an OpenAI endpoint, local rhythm templates work immediately; free-form AI music editing and server speech transcription require a secure backend. Never enter your OpenAI API key here.</p>
+  <div class="field"><label for="co-endpoint">Secure AI backend URL (HTTPS)</label>
+   <input id="co-endpoint" type="url" placeholder="https://your-composer.workers.dev" autocomplete="off" spellcheck="false"></div>
+  <div class="field"><label for="co-accessToken">App access token (this Bluefy tab only)</label>
+   <input id="co-accessToken" type="password" autocomplete="off" placeholder="Your private app access token"></div>
+  <button type="button" id="co-saveEndpoint">Save AI connection settings</button>
+  <p id="co-aiSetupHint">No backend configured.</p>
+  <p>If Bluefy reports <code>service-not-allowed</code>, its embedded browser cannot use Web Speech recognition even when the API appears available. The Speak button switches to <strong>Dictate</strong>: tap it, then tap the microphone on the iPhone keyboard and press Send. A configured AI backend uses recorded microphone audio instead of Web Speech.</p>
+  <button type="button" id="co-retrySpeech" style="font-size:12px;min-height:36px;padding:6px 10px">Retry browser speech recognition</button>
+  <p><strong>RD-2000 MIDI receive channels.</strong> Set PART SW to receive notes on these channels. Avoid channel 16, commonly used for Program selection. Voices come from the RD-2000, not the phone.</p>
+  <div class="co-channels">
+   <label>Drums<select id="co-channel-drums"><option>10</option></select></label>
+   <label>Bass<select id="co-channel-bass"></select></label>
+   <label>Piano<select id="co-channel-piano"></select></label>
+   <label>Guitar<select id="co-channel-guitar"></select></label>
+   <label>Organ<select id="co-channel-organ"></select></label>
+   <label>Strings<select id="co-channel-strings"></select></label>
+  </div>
+  <div class="field"><label for="co-toneSearch">Find any Roland native Tone</label>
+<input id="co-toneSearch" type="search" placeholder="e.g. Stage Grand, trumpet, clarinet…" autocomplete="off">
+<div class="sub" id="co-toneCount"></div>
+<div id="co-toneResults" style="display:grid;gap:5px;max-height:240px;overflow:auto;margin-top:7px"></div>
+</div>
+<div class="field"><label for="co-toneFile">Index the complete factory Tone List</label>
+<input id="co-toneFile" type="file" accept=".pdf,.txt,.json,application/pdf" style="padding:7px">
+<p class="sub"><a href="https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf" target="_blank" rel="noopener">Download Roland's official Sound List</a>, then select the PDF here. Processing stays on your phone. Factory tone names and their MIDI banks become searchable locally.</p>
+</div>
+<div class="field"><label for="co-patchMode">Tone selection</label>
+   <select id="co-patchMode">
+    <option value="native" selected>Favorites → Programs → Tones → GM</option>
+    <option value="current">Leave RD-2000 voices unchanged (manual setup)</option>
+    <option value="gm">Force GM/GM2 instead of native Roland tones</option>
+   </select></div>
+  <p>Native selection uses Roland's official bank MSB/LSB/Program values. The app asks permission before recalling a saved Program or applying a Tone to temporary instrument settings. It does not WRITE or save over your Programs. A Program controls all zones: when combining melodic parts or using a factory rhythm, the controller selects native Tones per part.</p>
+ </details>
  <details class="panel" id="library-panel">
  <summary>Backup &amp; restore</summary>
- <p class="sub">Save Programs, indexed Tones, labels, favorites, MIDI channels and the current Compose session. The JSON file includes private notes and recent messages. Keep it safe. Only restore files you trust.</p>
+ <p class="sub">Save Programs, indexed Tones, labels, favorites, MIDI channels and your Compose pieces and chats. The JSON file includes private notes and recent messages. Keep it safe. Only restore files you trust.</p>
  <div class="row">
   <button type="button" id="library-save" class="primary">Full Backup</button>
   <button type="button" id="library-open">Restore Backup</button>
@@ -252,7 +312,7 @@ header.top{gap:4px}header h1{font-size:17px;margin:0}
   <label>Restore mode <select id="library-mode">
    <option value="merge">Merge</option><option value="replace">Replace</option>
   </select></label>
-  <p class="sub">Merge fills empty fields, combines favorites and keeps this device’s values and saved Compose session on conflicts. Replace clears this library first. Neither changes the piano or your sign-in.</p>
+  <p class="sub">Merge fills empty fields, combines favorites and keeps this device’s values and saves imported pieces alongside yours. Replace clears this library first. Neither changes the piano or your sign-in.</p>
   <div class="row"><button type="button" id="library-apply" class="primary">Restore library</button>
    <button type="button" id="library-cancel">Cancel</button></div>
  </div>
@@ -267,11 +327,6 @@ header.top{gap:4px}header h1{font-size:17px;margin:0}
  <button id="tabRhythms" role="tab" type="button" aria-controls="rhythmPane" aria-selected="false" tabindex="-1">Rhythms</button>
  <button id="tabCompose" role="tab" type="button" aria-controls="composePane" aria-selected="false" tabindex="-1">Compose with AI</button>
 </nav>
-<section class="panel" id="bluetoothPanel" aria-label="Shared Bluetooth connection">
-<div class="row" id="connectionFallback"><button id="pair" hidden>Pair MD-BT01</button><button id="scanAll" hidden>Find adapter</button></div>
-<div id="connection" role="status" aria-live="polite" class="connectionStatus">Looking for a previously authorized MD-BT01…</div>
-</section>
-
 <div id="soundsPane" role="tabpanel" aria-labelledby="tabSounds">
 <section aria-label="Search Programs and Roland Tones">
  <div class="so-toolbar">
@@ -287,6 +342,7 @@ header.top{gap:4px}header h1{font-size:17px;margin:0}
   <input id="so-query" type="search" placeholder="Search sounds, tags, notes…" aria-label="Search Sounds" autocomplete="off" spellcheck="false">
   <button id="so-clear" aria-label="Clear Sound search">×</button>
  </div>
+ <p id="midiNotice" class="inline-error" role="alert" hidden></p>
  <div id="so-syncNotice" role="status" aria-live="polite" hidden></div>
  <div id="so-pendingHolder"></div>
 </section>
@@ -439,68 +495,42 @@ header.top{gap:4px}header h1{font-size:17px;margin:0}
 <div id="composePane" role="tabpanel" aria-labelledby="tabCompose" hidden>
 <section class="panel" aria-label="MIDI composing chat">
  <div class="co-head"><h2>Compose with AI</h2><span id="co-aiMode">Offline MIDI composer</span></div>
- <p class="sub">Compose a piece, then send follow-up changes. Tap New piece to start from scratch. Only the Roland RD-2000 produces sound.</p>
- <div id="co-messages" role="log" aria-label="Composition conversation" aria-live="polite"></div>
- <div class="co-exampleRow">
+ <div class="piece-bar">
   <button id="co-newPiece" type="button">＋ New piece</button>
+  <button id="co-pieces" type="button">My pieces</button>
+ </div>
+ <dialog id="co-library" aria-labelledby="co-libraryTitle">
+  <div class="settings-bar"><h2 id="co-libraryTitle">My pieces</h2><button id="co-done">Done</button></div>
+  <p class="sub">The current piece saves automatically on this device.</p>
+  <div id="co-saved"></div>
+ </dialog>
+ <div id="co-messages" role="log" aria-label="Composition conversation" aria-live="polite"></div>
+ <details id="co-examples"><summary>Prompt ideas</summary><div class="co-exampleRow">
   <button id="co-editTempo" type="button">Tempo to 110</button>
   <button id="co-editSnare" type="button">Snare on beat 4</button>
   <button type="button" id="co-example1">12-bar blues · 95 BPM</button>
   <button type="button" id="co-example2">Shuffle drum groove</button>
   <button type="button" id="co-example3">Add piano + bass</button>
- </div>
+ </div></details>
  <div class="co-inputRow">
-  <textarea id="co-input" rows="2" aria-label="Describe the music to compose" placeholder="e.g. 12-bar 4/4 blues at 96 BPM, swinging drums, walking bass and piano"></textarea>
+  <textarea id="co-input" rows="2" aria-label="Describe the music to compose" placeholder="Describe a piece or ask for a change…"></textarea>
   <button type="button" id="co-send">Send</button>
  </div>
  <div class="co-micRow"><button type="button" id="co-mic" aria-pressed="false">🎙 Speak</button>
-  <p id="co-micHint">Voice input · music comes only from RD-2000.</p></div>
+  <p id="co-micHint" aria-live="polite">Voice input · music comes only from RD-2000.</p></div>
  <div id="co-error" role="alert" hidden></div>
- <details id="co-settings">
-  <summary>AI connection & MIDI channels</summary>
-  <p>Without an OpenAI endpoint, local rhythm templates work immediately; free-form AI music editing and server speech transcription require a secure backend. Never enter your OpenAI API key here.</p>
-  <div class="field"><label for="co-endpoint">Secure AI backend URL (HTTPS)</label>
-   <input id="co-endpoint" type="url" placeholder="https://your-composer.workers.dev" autocomplete="off" spellcheck="false"></div>
-  <div class="field"><label for="co-accessToken">App access token (this Bluefy tab only)</label>
-   <input id="co-accessToken" type="password" autocomplete="off" placeholder="Your private app access token"></div>
-  <button type="button" id="co-saveEndpoint">Save AI connection settings</button>
-  <p id="co-aiSetupHint">No backend configured.</p>
-  <p>If Bluefy reports <code>service-not-allowed</code>, its embedded browser cannot use Web Speech recognition even when the API appears available. The Speak button switches to <strong>Dictate</strong>: tap it, then tap the microphone on the iPhone keyboard and press Send. A configured AI backend uses recorded microphone audio instead of Web Speech.</p>
-  <button type="button" id="co-retrySpeech" style="font-size:12px;min-height:36px;padding:6px 10px">Retry browser speech recognition</button>
-  <p><strong>RD-2000 MIDI receive channels.</strong> Set PART SW to receive notes on these channels. Avoid channel 16, commonly used for Program selection. Voices come from the RD-2000, not the phone.</p>
-  <div class="co-channels">
-   <label>Drums<select id="co-channel-drums"><option>10</option></select></label>
-   <label>Bass<select id="co-channel-bass"></select></label>
-   <label>Piano<select id="co-channel-piano"></select></label>
-   <label>Guitar<select id="co-channel-guitar"></select></label>
-   <label>Organ<select id="co-channel-organ"></select></label>
-   <label>Strings<select id="co-channel-strings"></select></label>
-  </div>
-  <div class="field"><label for="co-toneSearch">Find any Roland native Tone</label>
-<input id="co-toneSearch" type="search" placeholder="e.g. Stage Grand, trumpet, clarinet…" autocomplete="off">
-<div class="sub" id="co-toneCount"></div>
-<div id="co-toneResults" style="display:grid;gap:5px;max-height:240px;overflow:auto;margin-top:7px"></div>
-</div>
-<div class="field"><label for="co-toneFile">Index the complete factory Tone List</label>
-<input id="co-toneFile" type="file" accept=".pdf,.txt,.json,application/pdf" style="padding:7px">
-<p class="sub"><a href="https://static.roland.com/assets/media/pdf/RD-2000_Sound_List_eng02_W.pdf" target="_blank" rel="noopener">Download Roland's official Sound List</a>, then select the PDF here. Processing stays on your phone. Factory tone names and their MIDI banks become searchable locally.</p>
-</div>
-<div class="field"><label for="co-patchMode">Tone selection</label>
-   <select id="co-patchMode">
-    <option value="native" selected>Prefer indexed Programs → RD-2000 Tones → GM fallback</option>
-    <option value="current">Leave RD-2000 voices unchanged (manual setup)</option>
-    <option value="gm">Force GM/GM2 instead of native Roland tones</option>
-   </select></div>
-  <p>Native selection uses Roland's official bank MSB/LSB/Program values. The app asks permission before recalling a saved Program or applying a Tone to temporary instrument settings. It does not WRITE or save over your Programs. A Program controls all zones: for multitrack songs, sound selection is done per part using native Tones instead of recalling a separate Program per track.</p>
- </details>
 </section>
 <section class="panel" id="co-preview" hidden aria-label="Generated MIDI composition">
  <h2 id="co-title">Arrangement</h2><p id="co-description"></p>
- <div id="co-voicePlan" class="panel" style="margin:10px 0;background:#102137" aria-live="polite">
- <h2 style="font-size:14px">RD-2000 sound selection</h2>
- <p class="sub">First look for your indexed Programs, then Roland native Tones, then GM only if no RD Tone matches. No phone audio.</p>
+ <section id="co-rhythm" hidden>
+  <label for="co-pattern">Rhythm source</label><select id="co-pattern"></select>
+  <p class="sub" id="co-patternHint"></p>
+  <button type="button" id="co-prepare">Set pattern &amp; tempo on RD-2000</button>
+ </section>
+ <details id="co-voicePlan"><summary>Sound choices</summary>
+ <p class="sub">Matching favorites first, then Programs, Tones and finally GM. One Program can recall all zones.</p>
  <div id="co-voiceList" style="display:grid;gap:8px;margin-top:10px"></div>
-</div>
+</details>
 <div class="co-playRow">
   <button type="button" id="co-play" class="primary">▶ Play on RD-2000</button>
   <button type="button" id="co-stop" disabled>■ Stop</button>
@@ -557,16 +587,17 @@ function log(s){if(typeof console!=="undefined"&&console.debug)console.debug("[R
 function syncBluetoothButtons(){
  var online=connected(),checking=!online&&!!connectingPromise;
  $("pair").hidden=online||checking;$("scanAll").hidden=online||checking;
- // Once connected, the top status button is sufficient: remove the extra
- // Bluetooth/Disconnect panel until a connection needs attention again.
- $("bluetoothPanel").hidden=online;
- $("connectionCheck").disabled=checking;
+ $("disconnectMidi").hidden=!online;
+ $("connectionCheck").setAttribute("aria-label","Bluetooth settings, "+$("connectedLabel").textContent);
 }
 function status(msg,mode){
  $("connection").textContent=msg;
+ const notice=$("midiNotice");
+ notice.hidden=mode!=="err"||!connected()||$("app-settings").open;
+ notice.textContent=notice.hidden?"":msg;
  var online=connected(),checking=!online&&mode==="connecting";
  $("dot").className="statusDot"+(online?" on":mode==="err"?" err":"");
- $("connectedLabel").textContent=online?"Connected":checking?"Connecting…":"Check connection";
+ $("connectedLabel").textContent=online?"Connected":checking?"Connecting…":"Offline";
  syncBluetoothButtons();log(msg);signalRhythmConnection();
 }
 function signalRhythmConnection(){for(const fn of rhythmStatusListeners){try{fn(connected())}catch(e){log("Rhythm connection subscriber failed: "+e.message)}}}
@@ -587,7 +618,7 @@ async function selectTab(tab){
  $("tonePane").hidden=true;
  $("rhythmPane").hidden=!rhythms;
  $("composePane").hidden=!composing;
- $("programChannelRow").hidden=!sounds;
+
  for(const [name,id] of [["sounds","tabSounds"],["rhythms","tabRhythms"],["compose","tabCompose"]]){
   $(id).setAttribute("aria-selected",String(name===tab));
   $(id).setAttribute("tabindex",name===tab?"0":"-1");
@@ -800,7 +831,7 @@ async function connect(unfiltered){
    var next=await navigator.bluetooth.requestDevice(options);
    await attachDevice(next);
   }catch(err){
-   characteristic=null;status("Connection failed: "+err.message+". Tap Pair MD-BT01 to retry.","err");
+   characteristic=null;status("Connection failed: "+err.message+". Choose your adapter to retry.","err");
   }
  })();
  syncBluetoothButtons();
@@ -822,28 +853,24 @@ async function reconnectKnownDevice(){
    }
    if(!found){status(window.RDNative?"Choose Connect MIDI to pair your adapter. Browse your library anytime, even offline.":"Bluefy cannot restore an authorized MD-BT01 automatically. Tap Pair MD-BT01 once to reconnect.","manual");return}
    await attachDevice(found);
-  }catch(e){characteristic=null;status(window.RDNative?"Adapter unavailable. Tap Check connection to retry.":"Bluetooth adapter not ready; retrying while Bluefy is open. Use Check connection to retry now.","err")}
+  }catch(e){characteristic=null;status(window.RDNative?"Adapter unavailable. Choose Connect MIDI to retry.":"Bluetooth adapter not ready; retrying while Bluefy is open. Use Pair MD-BT01 to retry.","err")}
  })();
  syncBluetoothButtons();
  try{await connectingPromise}finally{connectingPromise=null;syncBluetoothButtons();
   if(wantsReconnect&&!connected()&&device)scheduleReconnect()
  }
 }
-$("connectionCheck").addEventListener("click",function(){
- if(connected()){
-  status("Bluetooth link is active. Programs and Rhythms share this connection.","on");
-  var api=window.RD2000RhythmsAPI;
-  if(!$("rhythmPane").hidden&&api&&typeof api.activate==="function")api.activate();
-  return;
- }
- wantsReconnect=true;stopReconnect();
- try{localStorage.setItem(BT_AUTO_KEY,"true")}catch(e){}
- // requestDevice must stay within the actual click if Bluefy cannot recall devices.
- if(window.RDNative||(!device&&(!navigator.bluetooth||typeof navigator.bluetooth.getDevices!=="function")))connect(false);
- else reconnectKnownDevice();
-});
+$("connectionCheck").onclick=()=>{
+ $("app-settings").showModal();
+ $("app-settings").scrollTop=0;
+};
+$("disconnectMidi").onclick=()=>{
+ if(busy||pendingRead){$("connection").textContent="Stop playback or finish the current MIDI operation first.";return}
+ wantsReconnect=false;stopReconnect();
+ try{localStorage.setItem(BT_AUTO_KEY,"false")}catch{}
+ characteristic=null;device?.gatt?.disconnect();status("Disconnected. Select an adapter to reconnect.");
+};
 $("reloadPage").addEventListener("click",function(){
- $("app-settings").close();
  if(busy||rhythmLease){status("Finish the current MIDI operation before reloading.","err");return}
  var url=new URL(window.location.href);url.searchParams.set("reload",String(Date.now()));
  window.location.replace(url.toString());
@@ -1065,17 +1092,17 @@ if(typeof document.addEventListener==="function")document.addEventListener("visi
  if(document.visibilityState==="hidden")stopReconnect();
 });
 try{wantsReconnect=localStorage.getItem(BT_AUTO_KEY)!=="false"}catch(e){}
-if(wantsReconnect)reconnectKnownDevice();else status("Bluetooth manually disconnected. Tap Check connection to resume.");
+if(wantsReconnect)reconnectKnownDevice();else status("Bluetooth manually disconnected. Open Bluetooth settings to reconnect.");
 log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+Boolean(window.isSecureContext));
 })();
 </script>
-<script src="./rhythm-catalog.js?v=20261215styles1"></script>
-<script src="./rhythm-tab.js?v=20261215styles1"></script>
-<script src="./native-sounds.js?v=20261215kits1"></script>
-<script src="./compose-tab.js?v=backup1"></script>
-<script src="./tone-tab.js?v=backup1"></script>
-<script src="./sounds-tab.js?v=20261216map1"></script>
-<script src="./library-backup.js?v=settings1"></script>
+<script src="./rhythm-catalog.js?v=pieces5"></script>
+<script src="./rhythm-tab.js?v=pieces5"></script>
+<script src="./native-sounds.js?v=pieces5"></script>
+<script src="./compose-tab.js?v=pieces5"></script>
+<script src="./tone-tab.js?v=pieces5"></script>
+<script src="./sounds-tab.js?v=pieces5"></script>
+<script src="./library-backup.js?v=pieces5"></script>
 <script>
 try{const tab=sessionStorage.getItem("rd2000_active_tab")||"sounds";window.RD2000SelectTab(tab)}catch(e){window.RD2000SelectTab("sounds")}
 </script>

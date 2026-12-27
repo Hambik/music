@@ -23,6 +23,7 @@ Object.defineProperty(navigator,'bluetooth',{value:{
  getDevices:async()=>(await call('devices')).map(getDevice)
 }});
 window.RDNative={call,receive(event){
+ if(event.type==='speech'){window.RD2000ComposerAPI?.speechUpdate(event);return}
  if(event.type==='midi'){
   const d=devices.get(event.id);if(!d)return;
   d.characteristic.value=new DataView(Uint8Array.from(event.bytes).buffer);
@@ -122,16 +123,10 @@ document.addEventListener('DOMContentLoaded',()=>{
   settings.querySelector('summary').textContent='MIDI channels & sound setup';
   for(const p of settings.querySelectorAll(':scope > p'))if(p.textContent.includes('Bluefy')||p.textContent.includes('Without an OpenAI endpoint'))p.hidden=true;
   document.getElementById('co-retrySpeech').hidden=true;
- }
- const pane=document.getElementById('composePane');
- if(pane){
-  const row=document.createElement('div');row.className='native-settings';
-  const label=document.createElement('small');label.textContent='AI connection & voice';
-  const button=document.createElement('button');button.textContent='AI settings';button.onclick=()=>call('aiSettings').catch(e=>alert(e.message));
-  row.append(label,button);pane.prepend(row);
-  const shortcut=button.cloneNode(true);
-  shortcut.onclick=button.onclick;
-  document.getElementById('settings-actions').prepend(shortcut);
+  const button=document.createElement('button');button.textContent='AI settings';
+  button.onclick=()=>call('aiSettings').catch(e=>alert(e.message));
+  settings.before(button);button.style.width='100%';button.style.marginTop='12px';
+  document.getElementById('scanAll').style.display='none';
  }
 });
 })();

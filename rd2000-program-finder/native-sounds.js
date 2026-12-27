@@ -54,9 +54,11 @@ const synonyms={
 function norm(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
 function familyOf(name){
  const x=norm(name);
+ if(/drum|percussion/.test(x))return "drums";
+ if(/upright bass/.test(x))return "bass";
  if(/piano|grand|upright|rhodes|tine|e pno|electric p|clav|pno|epiano/.test(x))return "piano";
  if(/sax/.test(x))return "sax";
- if(/flute|recorder|shakuhachi/.test(x))return "flute";
+ if(/flute|recorder|shakuhachi|woodwind/.test(x))return "flute";
  if(/organ|harmonica|accordion|musette/.test(x))return "organ";
  if(/bass|contrabass|(?:^|\s)bs(?:\d+)?\b/.test(x))return "bass";
  if(/guitar|gtr|str gt|ukulele|sitar|banjo/.test(x))return "guitar";
@@ -140,6 +142,41 @@ function query(q,{kind="tone",limit=18}={}){
   return {...t,score:Math.max(nameScore,tagScore)};
  }).filter(t=>t.score>=20).sort((a,b)=>b.score-a.score||String(a.name).localeCompare(String(b.name)))
   .slice(0,limit);
+}
+// Rank the whole library before truncation so a favorite is never hidden by paging.
+function voiceMatches(request,part,allowProgram){
+ const family=part==="lead"?"synth":part;
+ const q=norm(request||part);
+ let meta={},categories={},favorites=new Set();
+ try{
+  meta=JSON.parse(localStorage.getItem("rd2000_sounds_metadata_v1")||"{}")||{};
+  categories=JSON.parse(localStorage.getItem("rd2000_program_categories_v1")||"{}")||{};
+  favorites=new Set(JSON.parse(localStorage.getItem("rd2000_tone_favorites_v1")||"[]"));
+ }catch{}
+ const result=[];
+ function add(item,program){
+  const address=[item.msb,item.lsb,item.pc].join(":");
+  const m=meta[program?"p:"+item.index:"t:"+address]||{};
+  const category=m.category||(program?categories[window.RD2000ProgramsAPI?.slot(item.index)]:"");
+  const labels=norm([item.tags,m.tags,category].join(" "));
+  const name=norm(item.name);
+  const exact=name===q||(" "+labels+" ").includes(" "+q+" ");
+  const assigned=familyOf(category);
+  const detected=assigned!=="other"?assigned:program?familyOf(item.name):item.family;
+  const related=detected===family||familyOf(labels)===family||
+    (synonyms[family]||[]).some(tag=>(" "+labels+" ").includes(" "+tag+" "));
+  if(!related&&!exact)return;
+  if(family==="drums"&&!program&&item.family!=="drums")return;
+  const favorite=program?!!item.favorite:favorites.has(address);
+  const detail=norm([name,labels,item.memo,m.memo].join(" "));
+  const hits=q.split(" ").filter(w=>w.length>1&&detail.includes(w)).length;
+  const rank=(exact?500:0)+hits*20+(name.includes(q)?60:0)+(related?5:0);
+  result.push({item,program,favorite,rank});
+ }
+ if(allowProgram)programIndex().forEach(p=>add(p,true));
+ tones.forEach(t=>add(t,false));
+ return result.sort((a,b)=>Number(b.favorite)-Number(a.favorite)||
+  (!a.favorite?Number(b.program)-Number(a.program):0)||b.rank-a.rank);
 }
 function resolve(queryText,family){
  const q=(queryText||family||"").trim(),fam=family||familyOf(q);
@@ -251,5 +288,5 @@ async function importFile(file){
  if(arr.length<10)throw Error("Tone text needs columns Number / Name / MSB / LSB / PC (at least 10 rows).");
  return safeSet(arr);
 }
-window.RD2000NativeSounds=Object.freeze({all,count,query,resolve,programIndex,importFile,parseLines,seedCount:seedData.length});
+window.RD2000NativeSounds=Object.freeze({all,count,query,resolve,voiceMatches,programIndex,importFile,parseLines,seedCount:seedData.length});
 })();

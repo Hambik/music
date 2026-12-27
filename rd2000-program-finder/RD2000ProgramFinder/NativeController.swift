@@ -163,7 +163,11 @@ final class BundledWebResources: NSObject, WKURLSchemeHandler {
         case "compose":
             guard let request = body["request"] as? [String: Any] else { reply(nil, "Missing composition request."); return }
             Task { do { reply(try await ai.compose(request), nil) } catch { reply(nil, error.localizedDescription) } }
-        case "speechStart": Task { await speech.start { result in
+        case "speechStart": Task {
+            let session = body["session"] as? String ?? ""
+            await speech.start(update: { [weak self] text in
+                self?.sendEvent(["type": "speech", "session": session, "text": text])
+            }) { result in
             switch result { case .success(let text): reply(text, nil); case .failure(let error): reply(nil, error.localizedDescription) }
         } }
         case "speechStop": speech.stop(); reply(true, nil)

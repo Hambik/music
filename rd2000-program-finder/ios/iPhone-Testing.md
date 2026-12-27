@@ -14,7 +14,7 @@ The launcher is local to this Mac. It builds the checked-out source using a sepa
 
 ## Five-minute AI test
 
-1. **Connect.** Open **Compose with AI → AI settings → ChatGPT subscription**. Review the sharing permission. If you agree, enable it and choose **Continue with ChatGPT**. Complete the browser sign-in and allow eligible plan access. Wait for the app to show **ChatGPT plan connected**. Do not paste an API key for this test.
+1. **Connect.** Open **Settings → AI settings → ChatGPT subscription**. Review the sharing permission. If you agree, enable it and choose **Continue with ChatGPT**. Complete the browser sign-in and allow eligible plan access. Wait for the app to show **ChatGPT plan connected**. Do not paste an API key for this test.
 2. **Verify.** Tap **Check connection**, confirm at least one model is available and tap **Done**. Look for **ChatGPT plan configured**. If you see **Offline composer**, stop here. Offline mode can create a piece too, so that alone does not prove AI worked.
 3. **Type.** Start a **New piece** in the empty development library. Send “Create an original eight-bar piano and bass piece in D minor, 4/4, at 92 BPM. Leave space after each phrase.” Check that the arrangement and export controls appear. Sending uses your eligible plan allowance. Recent conversation and the current arrangement can be included.
 4. **Speak.** Tap **Speak**, allow Microphone and Speech Recognition, then say “Keep the piano and bass, change the tempo to 108 BPM and add light drums only in the last four bars.” Tap **Stop**, check the transcript and tap **Send**. Look for 108 BPM and the requested parts. Apple may process speech. The composer receives the transcript when sent.

@@ -212,7 +212,7 @@ struct AISettingsView: View {
     private var transcript = ""
     private var generation = UUID()
     var isRecording: Bool { engine?.isRunning == true }
-    func start(reply: @escaping (Result<String, Error>) -> Void) async {
+    func start(update: @escaping (String) -> Void, reply: @escaping (Result<String, Error>) -> Void) async {
         guard finish == nil else { reply(.failure(NativeBluetooth.failure("Voice input is already active."))); return }
         finish = reply; generation = UUID(); let attempt = generation; transcript = ""
         let authorization = await withCheckedContinuation { continuation in SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0) } }
@@ -227,6 +227,10 @@ struct AISettingsView: View {
             try session.setCategory(.record, mode: .measurement, options: [.duckOthers]); try session.setActive(true)
             let engine = AVAudioEngine(); let request = SFSpeechAudioBufferRecognitionRequest()
             request.shouldReportPartialResults = true
+            request.taskHint = .dictation
+            request.contextualStrings = ["BPM", "RD-2000", "bossa nova", "swing", "shuffle", "syncopation",
+                                         "snare", "hi-hat", "kick drum", "walking bass", "Rhodes", "arpeggio",
+                                         "four four", "six eight", "twelve bars", "crescendo", "MIDI"]
             let input = engine.inputNode; let format = input.outputFormat(forBus: 0)
             guard format.sampleRate > 0, format.channelCount > 0 else { throw NativeBluetooth.failure("No microphone is available.") }
             input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in request.append(buffer) }
@@ -234,12 +238,15 @@ struct AISettingsView: View {
             task = recognizer.recognitionTask(with: request) { [weak self] result, error in
                 Task { @MainActor in
                     guard let self, self.finish != nil, self.generation == attempt else { return }
-                    if let result { self.transcript = result.bestTranscription.formattedString }
+                    if let text = result?.bestTranscription.formattedString, !text.isEmpty, text != self.transcript {
+                        self.transcript = text
+                        update(text)
+                    }
                     if result?.isFinal == true { self.finishTranscript() }
                     else if let error { self.complete(self.transcript.isEmpty ? .failure(error) : .success(self.transcript)) }
                 }
             }
-            engine.prepare(); try engine.start()
+            engine.prepare(); try engine.start(); update("")
             timeout = Timer.scheduledTimer(withTimeInterval: 45, repeats: false) { [weak self] _ in Task { @MainActor in self?.stop() } }
         } catch { complete(.failure(error)) }
     }
@@ -248,7 +255,7 @@ struct AISettingsView: View {
         guard let engine, engine.isRunning else { cancel(); return }
         engine.stop(); request?.endAudio(); timeout?.invalidate()
         // Allow the recognition service to return the final words after Stop.
-        timeout = Timer.scheduledTimer(withTimeInterval: 3, repeats: false) { [weak self] _ in Task { @MainActor in self?.finishTranscript() } }
+        timeout = Timer.scheduledTimer(withTimeInterval: transcript.isEmpty ? 3 : 1.5, repeats: false) { [weak self] _ in Task { @MainActor in self?.finishTranscript() } }
     }
     func cancel() { complete(.failure(NativeBluetooth.failure("Voice input cancelled."))) }
     private func finishTranscript() { complete(transcript.isEmpty ? .failure(NativeBluetooth.failure("No speech was recognized. Please try again.")) : .success(transcript)) }

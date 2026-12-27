@@ -164,7 +164,7 @@ async function runAction(label,job,isWrite=false){
  feedbackTarget=feedbackFor(label);
  if(busy){status("actionStatus","Another MIDI operation is still running.",false);return false}
  if(tapSession)resetTapTempo("Tap sequence canceled by another operation.");
- if(!connected()){status("actionStatus","Bluetooth is disconnected. Return to Programs and tap Connect.",false);return false}
+ if(!connected()){status("actionStatus","Bluetooth is disconnected. Open Settings → Bluetooth MIDI.",false);return false}
  if(bridge&&!bridge.acquire(!isWrite)){
   status("actionStatus",bridge.hasPendingRename()?"Finish pending Program-name WRITE verification before changing rhythms.":"The MIDI connection is busy with another operation. Retry.",false);return false;
  }
@@ -656,7 +656,7 @@ function activate(){
  if(!connected()){
   hasRead=false;$("readFlag").textContent="Offline";
   if(window.RDNative)status("actionStatus","",true);
-  else status("actionStatus","Use Check connection above if needed; rhythm data loads automatically after reconnection.",false);
+  else status("actionStatus","",false);
   updateControls();return;
  }
  if(busy)return;
@@ -684,6 +684,12 @@ if(bridge){
 }else status("actionStatus","Shared Bluetooth transport unavailable; reload Controller.",false);
 window.RD2000RhythmsAPI=Object.freeze({
  activate,
+ async preparePattern(number,bpm){
+  if(!catalog.some(r=>r.number===number)||!Number.isInteger(bpm)||bpm<5||bpm>300)return false;
+  if(!await readCurrentSettings())return false;
+  if(!await change("pattern",number,"Pattern"))return false;
+  return await change("tempo",bpm,"Tempo");
+ },
  deactivate:function(){
   if(tapSession)resetTapTempo("Tap sequence canceled on leaving Rhythms.");
   if(tapApplying)tapApplying.canceled=true;
