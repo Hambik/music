@@ -2,6 +2,14 @@ import SwiftUI
 import WebKit
 import UniformTypeIdentifiers
 
+#if DEBUG
+private func launchCheck(_ message: String, reset: Bool = false) {
+    let file = URL.documentsDirectory.appendingPathComponent("launch-check.txt")
+    let previous = reset ? "" : (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+    try? (previous + message + "\n").write(to: file, atomically: true, encoding: .utf8)
+}
+#endif
+
 struct NativeController: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> ControllerHost { ControllerHost() }
     func updateUIViewController(_ controller: ControllerHost, context: Context) {}
@@ -10,10 +18,18 @@ struct NativeController: UIViewControllerRepresentable {
 /// Resources have a stable private origin, shared by the controller and sync page.
 final class BundledWebResources: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
-        guard let url = task.request.url, url.host == "app", let root = Bundle.main.resourceURL?.appendingPathComponent("Web") else {
+        // iOS can spell the bundle path with /private/var or /var. Normalize
+        // both sides before testing containment, including on physical devices.
+        guard let url = task.request.url, url.host == "app",
+              let root = Bundle.main.resourceURL?.appendingPathComponent("Web").standardizedFileURL else {
             task.didFailWithError(URLError(.badURL)); return
         }
         let file = root.appendingPathComponent(url.path).standardizedFileURL
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--launch-check"), file.pathExtension == "html" {
+            launchCheck("RDLaunch: insideRoot=\(file.path.hasPrefix(root.path + "/")) readable=\(FileManager.default.isReadableFile(atPath: file.path))")
+        }
+        #endif
         guard file.path.hasPrefix(root.path + "/"), var bytes = try? Data(contentsOf: file) else { task.didFailWithError(URLError(.fileDoesNotExist)); return }
         if file.pathExtension == "html", let html = String(data: bytes, encoding: .utf8) {
             let policy = "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://static.roland.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'"
@@ -38,6 +54,9 @@ final class BundledWebResources: NSObject, WKURLSchemeHandler {
     #endif
     override func viewDidLoad() {
         super.viewDidLoad()
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--launch-check") { launchCheck("Starting", reset: true) }
+        #endif
         view.backgroundColor = UIColor(red: 0.05, green: 0.067, blue: 0.10, alpha: 1)
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
@@ -177,8 +196,28 @@ final class BundledWebResources: NSObject, WKURLSchemeHandler {
         alert.addAction(UIAlertAction(title: "Continue", style: .default) { _ in completionHandler(true) }); present(alert, animated: true)
     }
     #if DEBUG
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        if ProcessInfo.processInfo.arguments.contains("--launch-check") {
+            launchCheck("RDLaunch: navigation failed \((error as NSError).code)")
+        }
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("--launch-check") {
+            let probe = """
+            ({
+              title: !!document.querySelector('header h1')?.getClientRects().length,
+              sounds: !!window.RD2000SoundsAPI && !!document.querySelector('#soundsPane')?.getClientRects().length,
+              compose: !!window.RD2000ComposerAPI && !!document.querySelector('#tabCompose')?.getClientRects().length,
+              bridge: !!window.RDNative, width: innerWidth, height: innerHeight
+            })
+            """
+            webView.evaluateJavaScript(probe) { value, _ in
+                launchCheck("RDLaunch: interface \(value ?? "unavailable")")
+            }
+            return
+        }
         if arguments.contains("--chatgpt-callback-test") {
             Task { @MainActor in
                 let result = await ChatGPTCallbackListener.runLocalChecks()
