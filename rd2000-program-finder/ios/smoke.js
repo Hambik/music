@@ -12,6 +12,8 @@ const settingsDone=document.getElementById('settings-done');
 check('Backup lives outside Sounds',!document.querySelector('#soundsPane #library-panel')&&!!settingsDialog.querySelector('#library-panel'));
 settingsOpen.click();
 check('Global settings opens from Sounds',settingsDialog.open);
+const bt=document.getElementById('bluetoothPanel');
+check('Bluetooth lives in Settings',bt.closest('dialog')===settingsDialog&&bt.offsetHeight>0);
 document.getElementById('native-help').click();
 const guide=document.getElementById('guide');
 for(const [file,phrase] of [['Support.md','Connect the piano'],['Privacy.md','Your choices'],['Notices.md','Software licenses'],['GPL.txt','GNU GENERAL PUBLIC LICENSE']]){
@@ -52,10 +54,31 @@ search.value='piano';search.dispatchEvent(new Event('input'));await wait(250);
 check('Tone search results',document.getElementById('so-toneList').textContent.toLowerCase().includes('piano'));
 search.value='';search.dispatchEvent(new Event('input'));scope.value='both';scope.dispatchEvent(new Event('change'));
 document.getElementById('tabRhythms').click();await wait(100);
+document.getElementById('connectionCheck').click();
+check('Rhythms status opens Bluetooth settings',settingsDialog.open&&bt.offsetHeight>0);
+settingsDone.click();
 check('Rhythms tab opens',!document.getElementById('rhythmPane').hidden);
 check('Rhythm results rendered',document.getElementById('rt-results').textContent.length>100);
 document.getElementById('tabCompose').click();await wait(100);
 check('Compose tab opens',!document.getElementById('composePane').hidden);
+settingsOpen.click();
+check('Compose settings include MIDI channels and Bluetooth',bt.offsetHeight>0&&settingsDialog.contains(document.getElementById('co-settings')));
+settingsDone.click();
+const mic=document.getElementById('co-mic'),promptField=document.getElementById('co-input');
+const originalCall=window.RDNative.call;
+let finishSpeech;
+window.RDNative.call=(command,args)=>{
+ if(command!=='speechStart')return originalCall(command,args);
+ window.RDNative.receive({type:'speech',session:args.session,text:'piano'});
+ return new Promise(resolve=>{finishSpeech=resolve});
+};
+try{
+ promptField.value='add';
+ mic.click();
+ check('Partial speech appears immediately',promptField.value==='add piano'&&document.getElementById('co-send').disabled);
+ finishSpeech('piano and bass');await wait(40);
+ check('Dictation waits for review',promptField.value==='add piano and bass'&&!document.getElementById('co-send').disabled);
+}finally{window.RDNative.call=originalCall}
 check('Native voice control',document.getElementById('co-mic').textContent==='Speak');
 check('Web credentials hidden',document.getElementById('co-accessToken').closest('.field').hidden);
 // Local starter composition, then a follow-up edit must retain the arrangement.
@@ -68,7 +91,31 @@ document.getElementById('co-input').value='change tempo to 110 BPM';document.get
 saved=JSON.parse(localStorage.getItem('rd2000_composer_v1'));
 check('Follow-up tempo edit persists',saved?.composition?.bpm===110);
 check('Follow-up preserves parts',saved.composition.tracks.map(t=>t.id).sort().join(',')===parts);
+const co=id=>document.getElementById('co-'+id);
+check('Blues chooses an RD pattern first',co('pattern').selectedOptions[0].textContent.includes('Blues'));
+const oldConfirm=window.confirm;
+try{
+ window.confirm=()=>false;
+ await co('newPiece').onclick();
+ check('New piece cancellation retains music',!co('preview').hidden);
+ window.confirm=()=>true;
+ await co('newPiece').onclick();
+ check('New piece clears active arrangement and chat',co('preview').hidden&&!co('messages').textContent.includes('110 BPM'));
+ co('input').value='Create a fast bossa nova groove at 150 bpm';co('send').click();await wait(100);
+ check('Fast bossa uses factory pattern 162',co('pattern').value==='162');
+ co('pieces').click();
+ await co('saved').querySelector('button').onclick();
+ const recalled=JSON.parse(localStorage.getItem('rd2000_composer_v1'));
+ check('Recall restores previous chat and arrangement',recalled.composition.bpm===110&&co('messages').textContent.includes('110 BPM'));
+ check('Switching pieces preserves other work',recalled.pieces.some(p=>p.composition?.bpm===150));
+ co('pieces').click();
+ co('saved').querySelector('div button:last-child').click();
+ check('Delete removes only saved entry',!JSON.parse(localStorage.getItem('rd2000_composer_v1')).pieces.some(p=>p.composition?.bpm===150));
+ co('done').click();
+}finally{window.confirm=oldConfirm}
 document.getElementById('export').click();
+co('pattern').value='midi';co('pattern').dispatchEvent(new Event('change'));
+check('Manual MIDI drums remain selectable',co('prepare').hidden&&co('pattern').value==='midi');
 document.getElementById('co-exportMidi').click();
 for(let i=0;i<30;i++){if((await window.RDNative.call('testExports')).length===2)break;await wait(100)}
 const exports=await window.RDNative.call('testExports');

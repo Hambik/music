@@ -45,10 +45,16 @@ function validate(d,composerAPI){
  if(d.channels!==null)check(object(d.channels)&&Object.entries(d.channels).every(([part,n])=>
   composerAPI.parts.includes(part)&&integer(n,1,15)),"part channels");
  if(d.composer!==null){
-  const c=d.composer;
+  const saved=d.composer.pieces??[];
+  check(Array.isArray(saved)&&saved.every(x=>object(x)&&Number.isFinite(x.savedAt)&&!Object.hasOwn(x,"pieces")),"saved pieces");
+  for(const c of [d.composer,...saved]){
+   check((c.stylePrompt==null||typeof c.stylePrompt==="string")&&
+   (c.patternChoice==null||c.patternChoice==="midi"||integer(c.patternChoice,1,189))&&
+   (c.toneOverrides==null||object(c.toneOverrides)&&Object.entries(c.toneOverrides).every(([k,v])=>composerAPI.parts.includes(k)&&typeof v==="string")),"piece controls");
   check(object(c)&&Array.isArray(c.chat)&&c.chat.length<=24&&c.chat.every(m=>object(m)&&
    ["user","assistant"].includes(m.role)&&typeof m.text==="string"),"Compose history");
   if(c.composition!==null)composerAPI.validateArrangement(c.composition);
+  }
  }
  return d;
 }
@@ -91,6 +97,22 @@ function combine(local,incoming){
   out.tones={version:1,tones:[...map.values()]};
  }
  for(const k of ["toneStars","rhythmStars"])if(local[k]&&incoming[k])out[k]=[...new Set([...local[k],...incoming[k]])];
+ if(local.composer&&incoming.composer){
+  const existing=local.composer,imported=incoming.composer;
+  const {pieces:library=[],...active}=existing;
+  const {pieces:additional=[],...other}=imported;
+  const work=x=>!!x.composition||x.chat.some(m=>m.role==="user");
+  const current=work(active)?active:other;
+  const items=[...library,...additional];
+  if(work(active)&&work(other))items.push({...other,savedAt:Date.now()});
+  const signature=({savedAt,...x})=>JSON.stringify(x);
+  const seen=new Set([signature(current)]);
+  const pieces=items.filter(x=>{
+   const key=signature(x);if(seen.has(key))return false;
+   seen.add(key);return true;
+  });
+  out.composer={...current,pieces};
+ }
  if(local.channels&&incoming.channels)out.channels={...incoming.channels,...local.channels};
  if(local.labels&&incoming.labels){
   out.labels={...incoming.labels};
@@ -131,7 +153,7 @@ function summary(d){
  return [p.filter(x=>x.name).length+" named Programs",p.filter(x=>x.tags||x.memo||x.favorite).length+" annotated or starred Programs",
   (d.tones?.tones.length||0)+" indexed Tones",Object.keys(d.labels||{}).length+" sound labels",
   (d.toneStars?.length||0)+" Tone favorites",(d.rhythmStars?.length||0)+" rhythm favorites",
-  d.composer?.composition?"1 arrangement":"No arrangement",(d.composer?.chat.length||0)+" messages",
+  (d.composer?.pieces?.length||0)+" saved pieces",d.composer?.composition?"1 arrangement":"No arrangement",(d.composer?.chat.length||0)+" messages",
   ((d.programChannel?1:0)+(d.toneChannel?1:0)+Object.keys(d.channels||{}).length)+" channel settings"].join(" · ");
 }
 if(typeof module!=="undefined"&&module.exports){module.exports={keys,read,encode,decode,restore,combine};return}

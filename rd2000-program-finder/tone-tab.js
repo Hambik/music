@@ -119,7 +119,7 @@ async function writeMessage(bytes){
 async function selectTone(tone,preview=false){
  error("");
  if(loading)return;
- if(!bridge?.connected()){error("Connect the MD-BT01 at the top of the Controller first.");return}
+ if(!bridge?.connected()){error("Connect the adapter in Settings → Bluetooth MIDI.");return}
  const chan=Number($("channel").value);
  if(chan<1||chan>15){error("Choose a MIDI receive channel from 1–15.");return}
  if(!allowTemporaryChanges){

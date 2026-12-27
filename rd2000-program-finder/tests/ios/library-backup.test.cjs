@@ -80,3 +80,16 @@ test('quota failure rolls back prior deletions and writes',()=>{
  assert.throws(()=>restore(s,b,'replace',api),/preserved/);
  assert.deepEqual(read(s,api),old);
 });
+test('piece history survives repeated merges and invalid saved pieces are rejected',()=>{
+ const s=fixture(),b=snapshot();
+ b.data.composer.chat[0].text='Imported';
+ b.data.composer.pieces=[{composition:{bpm:110},chat:[],savedAt:123,patternChoice:163,toneOverrides:{piano:'native:84:16:1'}}];
+ restore(s,b,'merge',api);
+ const c=restore(s,b,'merge',api).composer;
+ assert.equal(c.pieces.length,2);
+ assert.equal(c.pieces[0].patternChoice,163);
+ assert.equal(c.pieces[1].chat[0].text,'Imported');
+ assert.deepEqual(decode(encode(s,api),api).data.composer,c);
+ b.data.composer.pieces[0].composition.bpm=-1;
+ assert.throws(()=>decode(JSON.stringify(b),api));
+});

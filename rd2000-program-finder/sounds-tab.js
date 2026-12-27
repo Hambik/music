@@ -220,7 +220,7 @@ function saveTone(){
 function selectSound(item){
  status("");
  if(!window.RD2000Bridge?.connected()){
-  status("Connect MD-BT01 using the top Check connection button to select a sound on the RD-2000.",true);return;
+  status("Open Settings → Bluetooth MIDI to connect the RD-2000.",true);return;
  }
  if(item.kind==="program"){
   programAPI()?.select(item.index);return;
@@ -386,7 +386,7 @@ function toneToolsSetup(){
  if(index)t.appendChild(index);
  if(status)$("toneFeedback").appendChild(status);
  if(error)$("toneFeedback").appendChild(error);
- if(midi)channel.appendChild(midi);
+ if(midi)document.getElementById("co-settings").appendChild(midi);
  if(info)channel.appendChild(info);
  if(coverage)coverage.hidden=true;
 }
@@ -395,7 +395,7 @@ function programToolsSetup(){
  const channel=document.getElementById("programChannelRow");
  const pending=document.getElementById("pendingBox");
  if(pending)$("pendingHolder").appendChild(pending);
- if(channel)root.appendChild(channel);
+ if(channel)document.getElementById("co-settings").appendChild(channel);
  for(const [id,origin] of [["export","export"],["import","import"],["reset","reset"]]){
   $(id).onclick=()=>document.getElementById(origin)?.click();
  }

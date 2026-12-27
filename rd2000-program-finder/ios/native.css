@@ -16,17 +16,12 @@ input,select,textarea{font-size:16px!important}
 #co-messages{min-height:220px;max-height:40vh;background:#101722;border-color:#2e3b4f}
 .co-bubble{font-size:16px;line-height:1.5}
 #co-input{min-height:88px}
-.native-settings{margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.native-settings button{font-size:14px}.native-settings small{max-width:55%}
 .dialog{max-height:85vh;overflow:auto}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 #scanAll{display:none!important}
 /* Keep the conversation and prompt above the fold on an iPhone. */
-main:has(#tabCompose[aria-selected=true]) #bluetoothPanel,
-main:has(#tabRhythms[aria-selected=true]) #bluetoothPanel{display:none!important}
 #composePane>.panel:first-of-type>.sub{display:none}
-#composePane .native-settings{margin:0 0 12px}
 #composePane .panel{margin-top:8px}
 #co-messages{height:clamp(170px,27vh,270px);min-height:170px;max-height:270px}
 .co-exampleRow{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}

@@ -8,7 +8,7 @@ The installed app is **RD-2000++**. The repository and Xcode project keep their 
 2. Select the `RD2000ProgramFinder` scheme and an iPhone simulator, then Run.
 3. For a physical iPhone, choose your team under Signing & Capabilities. The default bundle identifier is `com.hambik.rd2000plusplus`; change it if your team needs a different identifier.
 4. Pair the iPhone with Xcode, enable Developer Mode if requested, select it, and Run.
-5. In the app, choose **Connect MIDI** and select the powered Yamaha MD-BT01 or another standard BLE MIDI adapter. Match the RD-2000 Program Control Channel (default 16).
+5. In the app, choose **Settings → Bluetooth MIDI → Connect MIDI** and select the powered Yamaha MD-BT01 or another standard BLE MIDI adapter. Match the RD-2000 Program Control Channel (default 16).
 
 In Xcode 27.3, simulator windows are in **Device Hub** (`Xcode.app/Contents/Applications/DeviceHub.app`).
 
@@ -27,7 +27,7 @@ These workflows are bundled, not all hardware-validated. See the completion chec
 
 ## Connect your ChatGPT subscription
 
-Open **Compose with AI → AI settings**. **ChatGPT subscription** is the default. Review and enable the prompt-sharing permission, then choose **Continue with ChatGPT**. Sign in on OpenAI's system-browser page and allow eligible ChatGPT plan usage. The app never asks for your ChatGPT password.
+Open **Settings → AI settings**. **ChatGPT subscription** is the default. Review and enable the prompt-sharing permission, then choose **Continue with ChatGPT**. Sign in on OpenAI's system-browser page and allow eligible ChatGPT plan usage. The app never asks for your ChatGPT password.
 
 The native implementation follows OpenAI's open-source dynamic registration flow: a temporary listener accepts the authorization callback only on `127.0.0.1`, and the app verifies the returned identity before saving the connection. Each account registration has separate Keychain credentials. Returning sign-ins reuse the issued registration; token refresh runs serially. The embedded controller receives neither OAuth tokens nor API keys.
 

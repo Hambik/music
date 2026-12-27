@@ -79,5 +79,35 @@
   for(const [i,expected] of Object.entries(checks)){
     if(rows[+i].name!==expected)throw Error("Catalog mismatch at "+i+": "+rows[+i].name+" != "+expected);
   }
+  // Match only published metadata. Numbered variants have no documented feel.
+  function words(text){
+    return String(text).toLowerCase().replace(/r\s*(?:&|and|n)\s*b\b/g,"rnb")
+      .replace(/bossa\s*nova/g,"bossa").replace(/hip[\s-]*hop/g,"hiphop")
+      .replace(/(\d+)[ -]?b(?:ea)?t/g,"$1beat").replace(/elecdance/g,"electronic dance")
+      .replace(/shufflepop/g,"shuffle pop").replace(/straightrock/g,"straight rock")
+      .replace(/([a-z])(\d)/g,"$1 $2").replace(/[^a-z0-9]+/g," ").trim();
+  }
+  const index=rows.filter(r=>r.group!=="Metronome").map(r=>({r,name:words(r.name)}));
+  root.RD2000MatchRhythms=function(prompt,bpm,meter,stars=[]){
+    const q=" "+words(prompt)+" ";
+    const fast=/\b(fast|upbeat|uptempo|brisk)\b/.test(q)||bpm>=145&&!/\b(slow|gentle|relaxed)\b/.test(q);
+    const triple=meter[0]===3&&meter[1]===4;
+    if(!triple&&!(meter[0]===4&&meter[1]===4||meter[0]===2&&meter[1]===4))return [];
+    const result=[];
+    for(const {r,name} of index){
+      if(triple!==name.includes("waltz"))continue;
+      if(name.includes("polka")&&meter[0]!==2)continue;
+      const tags=name.split(" ").filter(w=>!/^\d+$/.test(w)&&!["fast","slow","beat","free","simple","straight","piano","big","back","west","coast"].includes(w));
+      const base=name.replace(/ \d+( \d+)?$/,"");
+      const full=q.includes(" "+name+" "),phrase=q.includes(" "+base+" ");
+      const hits=tags.filter(w=>q.includes(" "+w+" ")).length;
+      if(!full&&!phrase&&!hits)continue;
+      const variant=full&&name!==base?150:0;
+      const speed=name==="fast bossa"?(fast?80:-60):0;
+      const score=variant+(phrase?30:0)+hits*20+speed+(stars.includes(r.number)?15:0)-tags.length;
+      result.push({r,score});
+    }
+    return result.sort((a,b)=>b.score-a.score||a.r.number-b.r.number).map(x=>x.r);
+  };
   root.RD2000_RHYTHMS=Object.freeze(rows.map(x=>Object.freeze(x)));
 })(typeof window!=="undefined"?window:this);
