@@ -5,7 +5,7 @@ dest="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Web"
 mkdir -p "$dest/data"
 # Remove build 1 resources left by incremental Xcode builds.
 rm -f "$dest/Apache.txt" "$dest/vendor/pdf.min.js" "$dest/vendor/pdf.worker.min.js" "$dest/vendor/PDFJS-LICENSE"
-for item in phone.html library-backup.js sync.html rhythm-catalog.js rhythm-tab.js native-sounds.js compose-tab.js tone-tab.js sounds-tab.js; do
+for item in phone.html midi-clock.js library-backup.js sync.html rhythm-catalog.js rhythm-tab.js native-sounds.js compose-tab.js tone-tab.js sounds-tab.js; do
   cp "$base/$item" "$dest/$item"
 done
 cp "$base/data/program-categories.json" "$dest/data/"

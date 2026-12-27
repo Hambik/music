@@ -32,7 +32,11 @@ Open Compose with AI. Try “Create an original eight-bar piano waltz in D major
 
 Sound choices ranks matching favorites first, then a suitable Program, a native Tone and finally a GM fallback. A Program can change all zones, so the controller uses individual Tones for multiple melodic parts and when preparing factory rhythms.
 
-Try “Fast bossa nova with drums and bass at 150 BPM.” Rhythm source suggests a factory pattern using the prompt, tempo, meter and starred patterns. Choose a variant, then tap Set pattern & tempo and confirm. Start and stop the rhythm on the piano. The phone skips its drum part in this mode. The piano and app have independent clocks. For synchronized playback or custom drum edits, select Composed MIDI drums and stop the keyboard rhythm. MIDI export can include the composed drums, not the piano’s pattern data.
+Try “Fast bossa nova with drums and bass at 150 BPM.” Rhythm source suggests a factory pattern using the prompt, tempo, meter and starred patterns. Choose a variant, then tap Set pattern & tempo and confirm. Start and stop the rhythm on the piano. The phone skips its drum part in this mode. Normal Play uses an independent clock. For synchronized playback or custom drum edits, select Composed MIDI drums and stop the keyboard rhythm. MIDI export can include the composed drums, not the piano’s pattern data.
+
+**Follow piano (beta)** requires MIDI Start, Clock and Stop from the keyboard. First enable Clock Out on the RD-2000 and connect the adapter. Open Settings → Bluetooth MIDI → Rhythm sync test, reset the counts, play two bars of rhythm and stop. Look for one Start, rising Clocks and one Stop. A running clock alone cannot identify beat one.
+
+After setting the factory pattern and tempo, tap Follow piano, confirm any sound changes and wait for Ready. Start the rhythm from the beginning on the piano within 30 seconds. Each quarter note follows 24 incoming pulses. Bluetooth can add delay. The app stops on MIDI Stop or clock loss. Tap Follow piano again to re-arm. App Stop and the end of the piece only stop the composition. Stop the factory rhythm on the piano.
 
 For playback, match part channels to enabled zones in MIDI channels & sound setup. Stop playback before switching apps.
 
