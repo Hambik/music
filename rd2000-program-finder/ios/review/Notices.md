@@ -14,4 +14,4 @@ Online composition is optional. Your provider’s terms, account eligibility, us
 
 The [project source](https://github.com/Hambik/music/tree/main/rd2000-program-finder) is distributed under the GNU General Public License version 3. See the bundled license for redistribution rights and warranty terms. These notices do not restrict rights under the applicable licenses.
 
-The bundled PDF.js 3.11.174 reader and worker are copyright 2023 Mozilla Foundation and distributed under Apache License 2.0. The Roland Sound List PDF is obtained separately.
+The iOS app reads tone lists locally using Apple PDFKit. The Roland Sound List PDF is obtained separately.

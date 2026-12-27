@@ -8,7 +8,7 @@ check('Native bridge loaded',!!window.RDNative);
 check('App title',document.querySelector('header h1')?.textContent==='RD-2000++');
 document.getElementById('native-help').click();
 const guide=document.getElementById('guide');
-for(const [file,phrase] of [['Support.md','Connect the piano'],['Privacy.md','Your choices'],['Notices.md','Software licenses'],['GPL.txt','GNU GENERAL PUBLIC LICENSE'],['Apache.txt','Apache License']]){
+for(const [file,phrase] of [['Support.md','Connect the piano'],['Privacy.md','Your choices'],['Notices.md','Software licenses'],['GPL.txt','GNU GENERAL PUBLIC LICENSE']]){
  guide.querySelector('[data-file="'+file+'"]').click();
  for(let i=0;i<20&&!guide.querySelector('article p,pre');i++)await wait(50);
  check('Offline document '+file,guide.open&&guide.textContent.includes(phrase)&&guide.scrollWidth<=guide.clientWidth+1);
@@ -74,7 +74,7 @@ check('MIDI export reaches native file preparation',!!midiExport&&atob(midiExpor
 localStorage.setItem('rd2000_ios_test_ready','true');
 document.activeElement?.blur();
 check('No horizontal overflow',document.documentElement.scrollWidth<=innerWidth+1);
-// A synthetic local three-page PDF exercises bundled PDF.js without any remote script.
+// A synthetic local three-page PDF exercises Apple PDFKit without any remote script.
 const objects=[
  '<< /Type /Catalog /Pages 2 0 R >>',
  '<< /Type /Pages /Kids [3 0 R 6 0 R 7 0 R] /Count 3 >>',
@@ -84,7 +84,7 @@ const objects=[
  '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
  '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>'
 ];
-const stream='BT /F1 10 Tf 40 500 Td (0001 Concert Piano 84 0 1) Tj ET';
+const stream='BT /F1 10 Tf 40 500 Td (0001 Concert Piano 84 0 1) Tj 300 0 Td (84 0 2 0002 Bright Piano) Tj ET';
 objects[3]='<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream';
 let pdf='%PDF-1.4\n',offsets=[0];
 objects.forEach((object,index)=>{offsets.push(pdf.length);pdf+=(index+1)+' 0 obj\n'+object+'\nendobj\n'});
@@ -93,7 +93,7 @@ for(const offset of offsets.slice(1))pdf+=String(offset).padStart(10,'0')+' 0000
 pdf+='trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
 let pdfResult='';
 try{await window.RD2000NativeSounds.importFile(new File([pdf],'fixture.pdf',{type:'application/pdf'}))}catch(error){pdfResult=error.message}
-check('Bundled PDF parser rejects incomplete catalog after parsing',pdfResult.startsWith('Only 1 Tones'));
+check('PDFKit rejects incomplete catalog after parsing',pdfResult.startsWith('Only 2 Tones'));
 
 return {checks,page:location.href,viewport:{width:innerWidth,height:innerHeight}};
 

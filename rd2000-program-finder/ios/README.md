@@ -14,7 +14,7 @@ In Xcode 27.3, simulator windows are in **Device Hub** (`Xcode.app/Contents/Appl
 
 Minimum deployment target: iOS 17. Full Xcode is required. Set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` when the Mac's selected developer directory still points to CommandLineTools.
 
-The build bundles the controller, sync page, JavaScript modules, category data and PDF reader. There is no hosted website dependency for the controller UI. The complete factory Tone catalog still requires the official Roland PDF to be downloaded/indexed or imported once. The initial bundled catalog is the browser's starter set. Subsequent catalog browsing uses the local cache.
+The build bundles the controller, sync page, JavaScript modules, category data and uses Apple PDFKit for local PDF imports. There is no hosted website dependency for the controller UI. The complete factory Tone catalog still requires the official Roland PDF to be downloaded/indexed or imported once. The initial bundled catalog is the browser's starter set. Subsequent catalog browsing uses the local cache.
 
 ## Included workflows
 
