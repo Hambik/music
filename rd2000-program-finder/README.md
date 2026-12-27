@@ -6,6 +6,15 @@ The **Sounds** tab now unifies Roland RD-2000 **saved Programs** and **native fa
 
 **Status:** iPhone Bluefy + Yamaha MD-BT01 Program selection and SysEx Program-name reading were confirmed on actual RD-2000 hardware previously. The combined Sounds interface, native Tone selection and phone-side Tone metadata have passed simulated JavaScript/MIDI tests but still need verification on a physical keyboard.
 
+## Move your library between Bluefy and iOS
+
+On the device with your data, open Sounds → Backup & restore → Full Backup. In Bluefy, use the same site where you indexed your sounds. Check that the counts look right. Choose Save to Files and keep the dated .backup.json file private. Leave the original library intact until you check the restored data.
+
+On the destination, open Sounds → Backup & restore → Restore Backup. Choose the file and compare both summaries. Merge fills empty fields, combines favorites and keeps this device’s existing values, including any saved Compose session. For an exact copy, back up the destination first, choose Replace, then tap Restore library and confirm. For Merge, tap Restore library to apply. The controller reloads and rebuilds search. Check a familiar tag, a Tone and a favorite rhythm. Program names are cached until verified with the instrument.
+
+Full Backup includes saved Program names, tags, memos, category overrides, indexed Tones and their labels, Program, Tone and rhythm favorites, MIDI channel preferences, the current saved arrangement and up to 24 saved chat messages. The factory rhythm list and default categories come with the app. Sign-ins, endpoints, Bluetooth pairings, pending keyboard writes and unsaved edits stay out of the file. Use the piano’s backup function for instrument settings. Older Program-only JSON files still work under Program tools → Import Program JSON.
+
+
 ## Unified Sounds index (December 2026)
 
 Open [phone.html](phone.html) in Bluefy and choose **Sounds**. The default filter is **Both**. The toolbar above search contains the **Both / Programs / Tones** dropdown, category selector, favorites star and index refresh. With an empty search, tap a category row to expand or collapse it. Each count reflects the current filters. Typing shows matches directly below search. Clearing the field restores the open categories. In Both mode, matching Programs appear in a group above matching Tones, with progressive **Show more** paging to avoid loading a thousand rows at once. Each item has a distinguishable Program or Tone symbol, a favorite star and a pencil to edit metadata.

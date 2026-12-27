@@ -47,7 +47,7 @@ Tap **Speak**, allow microphone and speech recognition, speak a prompt, then Sto
 
 ## Storage and backups
 
-The controller uses persistent app-local WebKit storage. Program metadata and compositions survive ordinary app restarts. Browser storage from Bluefy is separate: export a JSON catalog there and import it in the app. Deleting the app removes its library; keep exported backups. Use **Sign out of ChatGPT** for subscription credentials, or **Disconnect & remove credentials** for advanced API/service keys.
+The controller uses persistent app-local WebKit storage. Program metadata and compositions survive ordinary app restarts. Browser storage from Bluefy is separate: use Sounds → Backup & restore → Full Backup there and Restore Backup in the app. See the [migration guide](review/Support.md). Deleting the app removes its library; keep exported backups. Use **Sign out of ChatGPT** for subscription credentials, or **Disconnect & remove credentials** for advanced API/service keys.
 
 Exports open the iOS share sheet. Import controls use Files. Data parsing and MIDI confirmation/WRITE safeguards remain shared with the browser code.
 

@@ -8,7 +8,7 @@ You can browse sounds, organize Programs and make offline MIDI sketches without 
 
 ## Bluetooth and files
 
-Bluetooth discovers nearby MIDI adapters. The app remembers an adapter identifier on this device and exchanges MIDI commands, notes, names and settings with the instrument. Files you select are read locally. Requesting the Roland sound list contacts Roland, which receives normal network information such as your IP address. You can import a local PDF instead. When you export, the destination you select receives the file. Catalog exports may include notes and tags.
+Bluetooth discovers nearby MIDI adapters. The app remembers an adapter identifier on this device and exchanges MIDI commands, notes, names and settings with the instrument. Files you select are read locally. Requesting the Roland sound list contacts Roland, which receives normal network information such as your IP address. You can import a local PDF instead. When you export, the destination you select receives the file. Full Backup creates a readable JSON file with your library, notes, tags, preferences, saved arrangement and recent Compose messages. Keep the file private. It excludes account credentials and connection settings. Restored messages can be included in future AI requests when you choose to send them.
 
 ## Optional speech
 

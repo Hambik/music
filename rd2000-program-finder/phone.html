@@ -249,6 +249,26 @@ header.top{gap:4px}header h1{font-size:17px;margin:0}
  <div id="so-pendingHolder"></div>
 </section>
 
+<details class="panel so-toolPanel" id="library-panel">
+ <summary>Backup &amp; restore</summary>
+ <p class="sub">Save Programs, indexed Tones, labels, favorites, MIDI channels and the current Compose session. The JSON file includes private notes and recent messages. Keep it safe. Only restore files you trust.</p>
+ <div class="row">
+  <button type="button" id="library-save" class="primary">Full Backup</button>
+  <button type="button" id="library-open">Restore Backup</button>
+  <input hidden id="library-file" type="file" accept=".json,application/json">
+ </div>
+ <div id="library-preview" hidden>
+  <h3>From backup</h3><p class="sub" id="library-incoming"></p>
+  <h3>On this device</h3><p class="sub" id="library-current"></p>
+  <label>Restore mode <select id="library-mode">
+   <option value="merge">Merge</option><option value="replace">Replace</option>
+  </select></label>
+  <p class="sub">Merge fills empty fields, combines favorites and keeps this device’s values and saved Compose session on conflicts. Replace clears this library first. Neither changes the piano or your sign-in.</p>
+  <div class="row"><button type="button" id="library-apply" class="primary">Restore library</button>
+   <button type="button" id="library-cancel">Cancel</button></div>
+ </div>
+ <p id="library-status" role="status" aria-live="polite" class="sub"></p>
+</details>
 <div id="so-browse"></div>
 <p id="so-empty" class="sub" role="status" hidden>No sounds match these filters.</p>
 <section class="so-group" id="so-programSection" aria-label="Programs">
@@ -280,8 +300,8 @@ header.top{gap:4px}header h1{font-size:17px;margin:0}
  <div id="so-programAdvanced" style="margin-top:10px">
   <p class="sub">Program names are cached from the keyboard. Renaming requires sending the name and verifying the physical RD-2000 WRITE operation.</p>
   <div class="row" style="margin:11px 0"><a href="./sync.html" class="so-link">Sync Program names</a>
-   <button id="so-export" type="button">Export JSON</button>
-   <button id="so-import" type="button">Import JSON</button>
+   <button id="so-export" type="button">Export Program JSON</button>
+   <button id="so-import" type="button">Import Program JSON</button>
    <button id="so-reset" type="button">Clear my labels</button>
   </div>
  </div>
@@ -1004,6 +1024,7 @@ window.RD2000ProgramsAPI=Object.freeze({
  edit:function(i){return openEdit(i)},
  favorite:function(i){if(data[i]){data[i].favorite=!data[i].favorite;saveCatalog();render()}},
  refresh:function(){load();render();window.RD2000SoundsAPI?.refresh?.()},
+ isBusy:function(){return !!(busy||pendingRead)},
  getPending:function(){return pendingRename},
  slot:slot
 });
@@ -1028,9 +1049,10 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 <script src="./rhythm-catalog.js?v=20261215styles1"></script>
 <script src="./rhythm-tab.js?v=20261215styles1"></script>
 <script src="./native-sounds.js?v=20261215kits1"></script>
-<script src="./compose-tab.js?v=20261212tones4"></script>
-<script src="./tone-tab.js?v=20261214sounds3"></script>
+<script src="./compose-tab.js?v=backup1"></script>
+<script src="./tone-tab.js?v=backup1"></script>
 <script src="./sounds-tab.js?v=20261216map1"></script>
+<script src="./library-backup.js?v=1"></script>
 <script>
 try{const tab=sessionStorage.getItem("rd2000_active_tab")||"sounds";window.RD2000SelectTab(tab)}catch(e){window.RD2000SelectTab("sounds")}
 </script>
