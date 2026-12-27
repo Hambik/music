@@ -853,6 +853,36 @@ async function transcribeMic(){
 }
 function init(){
  scroller=$("messages");
+ let savedChannels={};
+ try{savedChannels=JSON.parse(localStorage.getItem("rd2000_compose_channels_v1")||"{}")||{}}catch(e){}
+ for(const part of PARTS){
+  if(!$("channel-"+part)){
+   const container=document.querySelector("#co-settings .co-channels");
+   if(container){
+    const label=document.createElement("label");label.textContent=part[0].toUpperCase()+part.slice(1);
+    const select=document.createElement("select");select.id="co-channel-"+part;
+    label.appendChild(select);container.appendChild(label);
+   }
+  }
+  const field=$("channel-"+part);
+  if(!field)continue;
+  field.textContent="";
+  for(let channel=1;channel<=15;channel++){
+   const option=document.createElement("option");
+   option.value=String(channel);option.textContent="Ch "+channel;
+   field.appendChild(option);
+  }
+  const chosen=Number(savedChannels[part]);
+  field.value=String(Number.isInteger(chosen)&&chosen>=1&&chosen<=15?chosen:channelsDefault[part]);
+  field.addEventListener("change",()=>{
+   try{localStorage.setItem("rd2000_compose_channels_v1",JSON.stringify(selectedChannels()))}catch(e){}
+   if(composition){
+    try{composition=normalize({...composition,tracks:composition.tracks});displayComposition();persist()}
+    catch(e){showError(e.message)}
+   }
+  });
+ }
+
  try{
   const state=JSON.parse(localStorage.getItem(STORE)||"null");
   if(state?.composition)composition=normalize(state.composition);
@@ -896,35 +926,6 @@ function init(){
  for(const [id,txt] of [["example1","Make a 12-bar blues in 4/4 at 95 BPM"],["example2","Create a shuffle drum beat at 105 BPM"],["example3","Add piano and bass to the groove"]]){
   $(id).onclick=()=>handleCommand(txt);
  }
- let savedChannels={};
- try{savedChannels=JSON.parse(localStorage.getItem("rd2000_compose_channels_v1")||"{}")||{}}catch(e){}
- for(const part of PARTS){
-  if(!$("channel-"+part)){
-   const container=document.querySelector("#co-settings .co-channels");
-   if(container){
-    const label=document.createElement("label");label.textContent=part[0].toUpperCase()+part.slice(1);
-    const select=document.createElement("select");select.id="co-channel-"+part;
-    label.appendChild(select);container.appendChild(label);
-   }
-  }
-  const field=$("channel-"+part);
-  if(!field)continue;
-  field.textContent="";
-  for(let channel=1;channel<=15;channel++){
-   const option=document.createElement("option");
-   option.value=String(channel);option.textContent="Ch "+channel;
-   field.appendChild(option);
-  }
-  const chosen=Number(savedChannels[part]);
-  field.value=String(Number.isInteger(chosen)&&chosen>=1&&chosen<=15?chosen:channelsDefault[part]);
-  field.addEventListener("change",()=>{
-   try{localStorage.setItem("rd2000_compose_channels_v1",JSON.stringify(selectedChannels()))}catch(e){}
-   if(composition){
-    try{composition=normalize({...composition,tracks:composition.tracks});displayComposition();persist()}
-    catch(e){showError(e.message)}
-   }
-  });
- }
  if(bridge)bridge.subscribeConnection(on=>{
   if(!on&&running)stopPlayback();
   playingUI();
@@ -932,6 +933,9 @@ function init(){
  if(!bridge)showError("MIDI bridge unavailable. Reload the controller.");
 }
 window.RD2000ComposerAPI=Object.freeze({
+ parts:Object.freeze([...PARTS]),
+ validateArrangement:normalize,
+ isBusy:()=>!!(running||requesting||listening||stopPromise),
  chooseTone(tone){
   if(!tone||!Number.isInteger(tone.msb)||!Number.isInteger(tone.lsb)||!Number.isInteger(tone.pc))return false;
   const family=tone.family&&PARTS.includes(tone.family)?tone.family:"piano",requested=tone.name||family;

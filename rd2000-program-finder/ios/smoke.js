@@ -71,6 +71,23 @@ const exportedCatalog=JSON.parse(atob(jsonExport.base64));
 check('Exported catalog retains imported content',exportedCatalog.version===1&&exportedCatalog.programs.length===300&&exportedCatalog.programs[0].name==='Simulator Blues');
 const midiExport=exports.find(x=>x.name.endsWith('.mid'));
 check('MIDI export reaches native file preparation',!!midiExport&&atob(midiExport.base64).startsWith('MThd'));
+document.getElementById('library-save').click();
+let full;
+for(let i=0;i<30&&!full;i++){
+ await wait(100);
+ full=(await window.RDNative.call('testExports')).find(x=>x.name.startsWith('RD2000-Full-'));
+}
+check('Full backup reaches the native share sheet',!!full);
+const fullText=new TextDecoder().decode(Uint8Array.from(atob(full.base64),c=>c.charCodeAt(0)));
+const library=JSON.parse(fullText).data;
+check('Full backup includes Program metadata and current composition',library.programs.programs[0].tags==='test piano'&&library.composer.composition.bpm===110);
+const picker=document.getElementById('library-file');
+const backupTransfer=new DataTransfer();
+backupTransfer.items.add(new File([fullText],'backup.json',{type:'application/json'}));
+picker.files=backupTransfer.files;
+await picker.onchange();
+check('Restore previews without applying',!document.getElementById('library-preview').hidden&&document.getElementById('library-incoming').textContent.includes('1 arrangement'));
+document.getElementById('library-cancel').click();
 localStorage.setItem('rd2000_ios_test_ready','true');
 document.activeElement?.blur();
 check('No horizontal overflow',document.documentElement.scrollWidth<=innerWidth+1);

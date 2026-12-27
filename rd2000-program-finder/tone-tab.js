@@ -194,6 +194,7 @@ function init(){
  if(bridge)bridge.subscribeConnection(()=>{if(active&&toneSelection)render()});
 }
 window.RD2000TonesAPI=Object.freeze({
+ isBusy:()=>loading,
  activate(){
   active=true;categories();render();
   // On first opening Tones, attempt to index Roland's complete factory list.
