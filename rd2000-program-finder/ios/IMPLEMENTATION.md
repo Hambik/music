@@ -85,3 +85,13 @@ The user explicitly requested merging all current changes before the remaining l
 - The four-stage simulator suite passes after these fixes (42 checks).
 - The actual OpenAI browser handoff reached Google verification, but no successful saved ChatGPT connection or plan-backed composition has been observed. User-approved prompt-sharing permission is enabled only in the test simulator. No account passwords, tokens, or private login screenshots are committed.
 - Physical iPhone/MD-BT01 testing, voice, signing, accessibility, and release privacy/distribution gates remain open.
+
+### Physical iPhone launch check
+
+Run the Debug scheme with the launch argument `--launch-check` on a paired iPhone.
+Inspect `Documents/launch-check.txt` in the development app container. Expect
+`insideRoot=true`, `readable=true`, a nonzero viewport and values of 1 for
+title, sounds, compose and bridge. The check reads layout and module availability
+without connecting MIDI, sending prompts or changing the library. Remove the
+argument for ordinary use. On-device testing matters because iOS may use
+different aliases for the bundle path than the simulator.
