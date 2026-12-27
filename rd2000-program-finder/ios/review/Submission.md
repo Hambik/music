@@ -40,7 +40,7 @@ No developer account or app login is needed for browsing, favorites, offline com
 
 1. In Sounds choose Tones, search for piano and expand a category. In Rhythms choose a style and inspect the pattern list.
 2. In Compose with AI, leave AI settings disconnected. Enter “Create an original eight-bar piano waltz in D major at 96 BPM” and tap Send. Send “Change tempo to 110 BPM” and choose Export .mid to open the share sheet.
-3. Help opens the built-in guide, privacy policy and licenses. Speak requests microphone and speech recognition access. Users review transcripts before sending.
+3. Tap the gear, then Help, privacy and licenses to open the built-in guide and policies. Speak requests microphone and speech recognition access. Users review transcripts before sending.
 4. For hardware control, connect a powered RD-2000 through a Bluetooth MIDI adapter, select Connect MIDI in Sounds and match the Program Control Channel. Start at low volume. Selecting a Program may replace unsaved edits. There is no need to press WRITE to browse.
 5. Optional online composition uses a user-authorized external service. The app has no purchase screen. AI settings explains data sharing and provides disconnection controls.
 

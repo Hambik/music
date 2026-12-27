@@ -6,6 +6,12 @@ try {
 await wait(800);
 check('Native bridge loaded',!!window.RDNative);
 check('App title',document.querySelector('header h1')?.textContent==='RD-2000++');
+const settingsDialog=document.getElementById('app-settings');
+const settingsOpen=document.getElementById('settings-open');
+const settingsDone=document.getElementById('settings-done');
+check('Backup lives outside Sounds',!document.querySelector('#soundsPane #library-panel')&&!!settingsDialog.querySelector('#library-panel'));
+settingsOpen.click();
+check('Global settings opens from Sounds',settingsDialog.open);
 document.getElementById('native-help').click();
 const guide=document.getElementById('guide');
 for(const [file,phrase] of [['Support.md','Connect the piano'],['Privacy.md','Your choices'],['Notices.md','Software licenses'],['GPL.txt','GNU GENERAL PUBLIC LICENSE']]){
@@ -15,6 +21,7 @@ for(const [file,phrase] of [['Support.md','Connect the piano'],['Privacy.md','Yo
  guide.querySelector('button').click();
 }
 guide.querySelector('div button:last-child').click();
+settingsDone.click();
 check('Help closes without leaving Sounds',!guide.open&&!document.getElementById('soundsPane').hidden);
 check('Bundled Sounds module',!!window.RD2000SoundsAPI);
 check('Bundled Rhythms module',!!window.RD2000RhythmsAPI);
@@ -71,6 +78,9 @@ const exportedCatalog=JSON.parse(atob(jsonExport.base64));
 check('Exported catalog retains imported content',exportedCatalog.version===1&&exportedCatalog.programs.length===300&&exportedCatalog.programs[0].name==='Simulator Blues');
 const midiExport=exports.find(x=>x.name.endsWith('.mid'));
 check('MIDI export reaches native file preparation',!!midiExport&&atob(midiExport.base64).startsWith('MThd'));
+settingsOpen.click();
+document.querySelector('#library-panel summary').click();
+check('Backup accessible from Compose',settingsDialog.open&&document.getElementById('library-save').offsetWidth>0);
 document.getElementById('library-save').click();
 let full;
 for(let i=0;i<30&&!full;i++){
@@ -87,7 +97,10 @@ backupTransfer.items.add(new File([fullText],'backup.json',{type:'application/js
 picker.files=backupTransfer.files;
 await picker.onchange();
 check('Restore previews without applying',!document.getElementById('library-preview').hidden&&document.getElementById('library-incoming').textContent.includes('1 arrangement'));
+check('Preview fits Settings',settingsDialog.scrollWidth<=settingsDialog.clientWidth+1);
 document.getElementById('library-cancel').click();
+settingsDone.click();
+check('Done returns to Compose',!settingsDialog.open&&!document.getElementById('composePane').hidden);
 localStorage.setItem('rd2000_ios_test_ready','true');
 document.activeElement?.blur();
 check('No horizontal overflow',document.documentElement.scrollWidth<=innerWidth+1);

@@ -137,6 +137,12 @@ function summary(d){
 if(typeof module!=="undefined"&&module.exports){module.exports={keys,read,encode,decode,restore,combine};return}
 const $=id=>document.getElementById("library-"+id);
 const api=window.RD2000ComposerAPI;
+const settings=document.getElementById("app-settings");
+document.getElementById("settings-open").onclick=()=>settings.showModal();
+document.getElementById("settings-done").onclick=()=>settings.close();
+settings.addEventListener("close",()=>{
+ cancel();message("");$("panel").open=false;
+});
 let pending=null;
 function message(text){$("status").textContent=text}
 function cancel(){pending=null;$("preview").hidden=true;$("file").value="";$("mode").value="merge"}
@@ -189,7 +195,7 @@ $("apply").onclick=()=>{
 };
 try{
  if(sessionStorage.getItem("rd2000_restored")==="yes"){
-  sessionStorage.removeItem("rd2000_restored");$("panel").open=true;
+  sessionStorage.removeItem("rd2000_restored");$("panel").open=true;settings.showModal();
   message("Library restored. "+summary(read(localStorage,api))+". Sync names to verify against your keyboard.");
  }
 }catch{}
