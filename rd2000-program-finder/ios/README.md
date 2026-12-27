@@ -47,7 +47,7 @@ Tap **Speak**, allow microphone and speech recognition, speak a prompt, then Sto
 
 ## Storage and backups
 
-The controller uses persistent app-local WebKit storage. Program metadata and compositions survive ordinary app restarts. Browser storage from Bluefy is separate: use Sounds → Backup & restore → Full Backup there and Restore Backup in the app. See the [migration guide](review/Support.md). Deleting the app removes its library; keep exported backups. Use **Sign out of ChatGPT** for subscription credentials, or **Disconnect & remove credentials** for advanced API/service keys.
+The controller uses persistent app-local WebKit storage. Program metadata and compositions survive ordinary app restarts. Browser storage from Bluefy is separate: use Settings → Backup & restore → Full Backup there and Restore Backup in the app. See the [migration guide](review/Support.md). Deleting the app removes its library; keep exported backups. Use **Sign out of ChatGPT** for subscription credentials, or **Disconnect & remove credentials** for advanced API/service keys.
 
 Exports open the iOS share sheet. Import controls use Files. Data parsing and MIDI confirmation/WRITE safeguards remain shared with the browser code.
 
@@ -78,7 +78,7 @@ The app includes an app-local UserDefaults and elapsed-time required-reason decl
 
 ## App Store package
 
-[Submission materials](review/Submission.md) include draft listing copy, review steps, screenshots and a privacy worksheet. The app bundles the same [user guide](review/Support.md), [privacy policy](review/Privacy.md) and [notices](review/Notices.md) available here, plus full license texts. Open **Help** in the header. For an advanced service, explicitly allow sharing before saving. Changing the service address clears the draft token and requires fresh permission.
+[Submission materials](review/Submission.md) include draft listing copy, review steps, screenshots and a privacy worksheet. The app bundles the same [user guide](review/Support.md), [privacy policy](review/Privacy.md) and [notices](review/Notices.md) available here, plus full license texts. Tap the gear and select **Help, privacy and licenses**. For an advanced service, explicitly allow sharing before saving. Changing the service address clears the draft token and requires fresh permission.
 
 Run from the project directory with a new archive path. The second command uses Xcode automatic provisioning with an enrolled team ID supplied in the environment.
 

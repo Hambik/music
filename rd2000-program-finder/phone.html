@@ -172,8 +172,6 @@ header.top{gap:4px}header h1{font-size:17px;margin:0}
 .so-category[open] summary{color:#89c5ff}
 .so-category .so-list{margin-bottom:6px}
 @media(max-width:389px){
- .reloadButton span{display:none}
- .connectionActions .reloadButton{width:38px;font-size:17px;padding:0}
 }
 @media(max-width:360px){
  header h1{font-size:15px}.connectionActions button{padding:5px}
@@ -214,12 +212,56 @@ header.top{gap:4px}header h1{font-size:17px;margin:0}
 .so-toneChannel .to-channel{margin:3px 0}
 .so-toneChannel select{font-size:14px}
 @media(max-width:385px){.so-name{font-size:15px}.so-kind{width:30px;min-width:30px;height:30px;font-size:17px}.so-pick{padding:9px 7px;gap:7px}}
+#settings-open{display:grid;place-items:center;width:44px;height:44px;padding:0;color:var(--blue);background:transparent;border-color:transparent}
+#app-settings{width:min(92vw,480px);max-height:85dvh;padding:0 16px 16px;border:1px solid var(--line);border-radius:20px;color:var(--ink);background:var(--bg);overscroll-behavior:contain}
+#app-settings::backdrop{background:#020711bf}
+.settings-bar{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--bg);padding-top:8px}
+.settings-bar h2{margin:0;font-size:21px}
+#settings-done{background:transparent;border:0;color:var(--blue);font-weight:600;padding-right:4px}
+#library-panel{margin-top:8px;padding:0 14px}
+#library-panel summary{font-weight:600;cursor:pointer;padding:15px 0}
+#library-panel .sub{font-size:14px;line-height:1.45;margin:0 0 14px}
+#library-panel .row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#library-panel button{flex:1 1 auto;font-size:14px}
+#library-panel h3{font-size:15px;margin:12px 0 5px}
+#library-status:empty{display:none}
+#library-status{color:var(--green)}
+#settings-actions{display:grid;gap:8px;margin-top:12px}
+#settings-actions button{text-align:left}
 </style></head>
 <body><main>
 <header class="top">
 <h1>RD-2000 Controller</h1>
-<div class="connectionActions"><button id="connectionCheck" class="connectionCheck" aria-label="Check Bluetooth connection or reconnect"><span id="dot" class="statusDot"></span><span id="connectedLabel">Checking…</span></button><button id="reloadPage" class="reloadButton" title="Reload controller" aria-label="Reload controller">↻<span> Reload</span></button></div>
+<div class="connectionActions"><button id="connectionCheck" class="connectionCheck" aria-label="Check Bluetooth connection or reconnect"><span id="dot" class="statusDot"></span><span id="connectedLabel">Checking…</span></button><button id="settings-open" type="button" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="app-settings">
+<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l.5 2.3 1.7.7 2-1.2 2.8 2.8-1.2 2 .7 1.7L23 11v2l-2.5.7-.7 1.7 1.2 2-2.8 2.8-2-1.2-1.7.7L14 22h-4l-.5-2.3-1.7-.7-2 1.2L3 17.4l1.2-2-.7-1.7L1 13v-2l2.5-.7.7-1.7-1.2-2 2.8-2.8 2 1.2 1.7-.7Z"/><circle cx="12" cy="12" r="3.5"/></svg>
+</button></div>
 </header>
+<dialog id="app-settings" aria-labelledby="settings-title">
+ <div class="settings-bar"><h2 id="settings-title">Settings</h2><button type="button" id="settings-done">Done</button></div>
+ <details class="panel" id="library-panel">
+ <summary>Backup &amp; restore</summary>
+ <p class="sub">Save Programs, indexed Tones, labels, favorites, MIDI channels and the current Compose session. The JSON file includes private notes and recent messages. Keep it safe. Only restore files you trust.</p>
+ <div class="row">
+  <button type="button" id="library-save" class="primary">Full Backup</button>
+  <button type="button" id="library-open">Restore Backup</button>
+  <input hidden id="library-file" type="file" accept=".json,application/json">
+ </div>
+ <div id="library-preview" hidden>
+  <h3>From backup</h3><p class="sub" id="library-incoming"></p>
+  <h3>On this device</h3><p class="sub" id="library-current"></p>
+  <label>Restore mode <select id="library-mode">
+   <option value="merge">Merge</option><option value="replace">Replace</option>
+  </select></label>
+  <p class="sub">Merge fills empty fields, combines favorites and keeps this device’s values and saved Compose session on conflicts. Replace clears this library first. Neither changes the piano or your sign-in.</p>
+  <div class="row"><button type="button" id="library-apply" class="primary">Restore library</button>
+   <button type="button" id="library-cancel">Cancel</button></div>
+ </div>
+ <p id="library-status" role="status" aria-live="polite" class="sub"></p>
+</details>
+ <div id="settings-actions">
+  <button type="button" id="reloadPage" class="reloadButton">Reload controller</button>
+ </div>
+</dialog>
 <nav class="mainTabs" role="tablist" aria-label="RD-2000 functions">
  <button id="tabSounds" role="tab" type="button" aria-controls="soundsPane" aria-selected="true" tabindex="0">Sounds</button>
  <button id="tabRhythms" role="tab" type="button" aria-controls="rhythmPane" aria-selected="false" tabindex="-1">Rhythms</button>
@@ -249,26 +291,6 @@ header.top{gap:4px}header h1{font-size:17px;margin:0}
  <div id="so-pendingHolder"></div>
 </section>
 
-<details class="panel so-toolPanel" id="library-panel">
- <summary>Backup &amp; restore</summary>
- <p class="sub">Save Programs, indexed Tones, labels, favorites, MIDI channels and the current Compose session. The JSON file includes private notes and recent messages. Keep it safe. Only restore files you trust.</p>
- <div class="row">
-  <button type="button" id="library-save" class="primary">Full Backup</button>
-  <button type="button" id="library-open">Restore Backup</button>
-  <input hidden id="library-file" type="file" accept=".json,application/json">
- </div>
- <div id="library-preview" hidden>
-  <h3>From backup</h3><p class="sub" id="library-incoming"></p>
-  <h3>On this device</h3><p class="sub" id="library-current"></p>
-  <label>Restore mode <select id="library-mode">
-   <option value="merge">Merge</option><option value="replace">Replace</option>
-  </select></label>
-  <p class="sub">Merge fills empty fields, combines favorites and keeps this device’s values and saved Compose session on conflicts. Replace clears this library first. Neither changes the piano or your sign-in.</p>
-  <div class="row"><button type="button" id="library-apply" class="primary">Restore library</button>
-   <button type="button" id="library-cancel">Cancel</button></div>
- </div>
- <p id="library-status" role="status" aria-live="polite" class="sub"></p>
-</details>
 <div id="so-browse"></div>
 <p id="so-empty" class="sub" role="status" hidden>No sounds match these filters.</p>
 <section class="so-group" id="so-programSection" aria-label="Programs">
@@ -821,6 +843,7 @@ $("connectionCheck").addEventListener("click",function(){
  else reconnectKnownDevice();
 });
 $("reloadPage").addEventListener("click",function(){
+ $("app-settings").close();
  if(busy||rhythmLease){status("Finish the current MIDI operation before reloading.","err");return}
  var url=new URL(window.location.href);url.searchParams.set("reload",String(Date.now()));
  window.location.replace(url.toString());
@@ -1052,7 +1075,7 @@ log("Web Bluetooth supported: "+Boolean(navigator.bluetooth)+". Page secure: "+B
 <script src="./compose-tab.js?v=backup1"></script>
 <script src="./tone-tab.js?v=backup1"></script>
 <script src="./sounds-tab.js?v=20261216map1"></script>
-<script src="./library-backup.js?v=1"></script>
+<script src="./library-backup.js?v=settings1"></script>
 <script>
 try{const tab=sessionStorage.getItem("rd2000_active_tab")||"sounds";window.RD2000SelectTab(tab)}catch(e){window.RD2000SelectTab("sounds")}
 </script>

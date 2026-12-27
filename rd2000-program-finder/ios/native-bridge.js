@@ -65,9 +65,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  const heading=document.querySelector('header h1');if(heading)heading.textContent='RD-2000++';
  if(heading){
-  const help=document.createElement('button');help.id='native-help';help.textContent='Help';
+  const help=document.createElement('button');help.id='native-help';help.textContent='Help, privacy and licenses';
   help.setAttribute('aria-label','Help, privacy and licenses');
-  document.querySelector('.connectionActions').append(help);
+  document.getElementById('settings-actions').append(help);
   const description=document.querySelector('#soundsPane > p.sub');
   if(description)description.textContent=description.textContent.replace('this browser','this iPhone');
   const footer=document.querySelector('main > footer.sub');
@@ -129,6 +129,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   const label=document.createElement('small');label.textContent='AI connection & voice';
   const button=document.createElement('button');button.textContent='AI settings';button.onclick=()=>call('aiSettings').catch(e=>alert(e.message));
   row.append(label,button);pane.prepend(row);
+  const shortcut=button.cloneNode(true);
+  shortcut.onclick=button.onclick;
+  document.getElementById('settings-actions').prepend(shortcut);
  }
 });
 })();
